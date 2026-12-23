@@ -27,4 +27,4 @@ path = [
   "vite.config.ts",
 ]
 SPDX-FileCopyrightText = "2025 Jan-Luca Klees <email@janlucaklees.de>"
-SPDX-License-Identifier = "MPL-2.0"
+SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
