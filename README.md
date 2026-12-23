@@ -88,8 +88,8 @@ If setting up a domain and DNS provider isn't an option for you, two fallbacks e
 
 ## Donations
 
-The most valuable contribution to this project is your time and ideas. Open source becomes
-meaningful through people participating in it.
+The most valuable contribution to this project is your time and ideas. A project
+becomes meaningful through people participating in it.
 
 If you would like to support the project financially, you can do so through the following options:
 
@@ -102,7 +102,11 @@ to you.
 
 ## License
 
-The source code for this project is licensed under the Mozilla Public License 2.0.
+The source code for this project is free for noncommercial use under the
+[PolyForm Noncommercial License 1.0.0](./LICENSES/PolyForm-Noncommercial-1.0.0.txt). For commercial
+use, a separate license is available on request: <email@janlucaklees.de>. Versions published before
+23 December 2026, v0.3.0 included, stay available under the Mozilla Public License 2.0.
+
 For details on third-party licensing, Docker image usage, bundled libraries, and UI asset rights,
 please refer to the [NOTICE.md](./NOTICE.md) file.
 

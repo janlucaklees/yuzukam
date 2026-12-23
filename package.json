@@ -5,8 +5,8 @@
 	"type": "module",
 	"licenses": [
 		{
-			"type": "MPL-2.0",
-			"url": "https://www.mozilla.org/MPL/2.0/"
+			"type": "PolyForm-Noncommercial-1.0.0",
+			"url": "https://polyformproject.org/licenses/noncommercial/1.0.0"
 		},
 		{
 			"type": "CC-BY-NC-4.0",
