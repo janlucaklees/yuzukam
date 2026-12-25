@@ -1,10 +1,13 @@
 import {
 	allRemoteScreens,
+	chosenIn,
 	closeSettings,
 	confirmDeviceSelection,
 	expect,
 	expectOwnPicture,
+	offeredIn,
 	openSettings,
+	reopenDevice,
 	screenOf,
 	test,
 	watcherOf
@@ -53,7 +56,7 @@ test.describe('Mode', () => {
 		await expectMovingPicture(screenOf(monitor, switching));
 
 		await openSettings(switching.page);
-		await switching.page.getByTestId('settings-mode').selectOption({ label: 'Receive' });
+		await switching.page.getByTestId('settings-mode').selectOption('monitor');
 
 		await expectMovingPicture(screenOf(switching, camera));
 		await expect(switching.page.getByTestId('local-screen')).toHaveCount(0);
@@ -68,7 +71,7 @@ test.describe('Mode', () => {
 		await expect(monitor.page.getByTestId('message-no-camera')).toBeVisible();
 
 		await openSettings(switching.page);
-		await switching.page.getByTestId('settings-mode').selectOption({ label: 'Send' });
+		await switching.page.getByTestId('settings-mode').selectOption('camera');
 		await closeSettings(switching.page);
 		await confirmDeviceSelection(switching.page);
 
@@ -104,24 +107,20 @@ test.describe('Settings are kept', () => {
 		await expectOwnPicture(page);
 		await openSettings(page);
 		await expect(page.getByTestId('settings-name')).toHaveValue('Playroom');
-		await expect(page.getByTestId('settings-microphone').locator('option:checked')).toHaveText(
-			'Fake Audio Input 2'
-		);
-		await expect(page.getByTestId('settings-camera').locator('option:checked')).toHaveText(
-			'fake_device_1'
-		);
+		await expect
+			.poll(() => chosenIn(page.getByTestId('settings-microphone')))
+			.toBe('Fake Audio Input 2');
+		await expect.poll(() => chosenIn(page.getByTestId('settings-camera'))).toBe('fake_device_1');
 	});
 
 	test('S-2 the mode survives closing and opening the app', async ({ devices }) => {
 		const device = await devices.openCamera('Nursery');
 		const camera = await devices.openCamera('Playroom');
 		await openSettings(device.page);
-		await device.page.getByTestId('settings-mode').selectOption({ label: 'Receive' });
+		await device.page.getByTestId('settings-mode').selectOption('monitor');
 		await expectMovingPicture(screenOf(device, camera));
 
-		await device.page.close();
-		device.page = await device.context.newPage();
-		await device.page.goto('/');
+		await reopenDevice(device);
 
 		await expectMovingPicture(screenOf(device, camera));
 		await expect(watcherOf(camera, device)).toHaveText('Nursery is watching');
@@ -134,7 +133,8 @@ test.describe('Choosing camera and microphone', () => {
 	}) => {
 		const { page } = await devices.openUnpreparedCamera('Nursery');
 
-		await expect(page.getByTestId('device-selection-microphone').locator('option')).toHaveText([
+		await expect(page.getByTestId('device-selection-microphone')).toBeVisible();
+		expect(await offeredIn(page.getByTestId('device-selection-microphone'))).toEqual([
 			'Fake Default Audio Input',
 			'Fake Audio Input 1',
 			'Fake Audio Input 2'
@@ -156,18 +156,16 @@ test.describe('Choosing camera and microphone', () => {
 			await page
 				.getByTestId('device-selection-microphone')
 				.selectOption({ label: 'Fake Audio Input 1' });
-			await page.getByTestId('device-selection-camera-choice').nth(1).check();
+			await page.getByTestId('device-selection-camera-choice-fake_device_1').check();
 			await page.getByTestId(`device-selection-confirm-${button}`).click();
 
 			await expectOwnPicture(page);
 			await expect(page.getByTestId('device-selection')).toHaveCount(0);
 			await openSettings(page);
-			await expect(page.getByTestId('settings-microphone').locator('option:checked')).toHaveText(
-				'Fake Audio Input 1'
-			);
-			await expect(page.getByTestId('settings-camera').locator('option:checked')).toHaveText(
-				'fake_device_1'
-			);
+			await expect
+				.poll(() => chosenIn(page.getByTestId('settings-microphone')))
+				.toBe('Fake Audio Input 1');
+			await expect.poll(() => chosenIn(page.getByTestId('settings-camera'))).toBe('fake_device_1');
 		});
 	}
 

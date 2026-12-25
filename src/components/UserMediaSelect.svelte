@@ -97,7 +97,7 @@
 
 						<div class="bg-yellow-200 py-2 pr-2 pl-4">
 							<input
-								data-testid="device-selection-camera-choice"
+								data-testid="device-selection-camera-choice-{device.label}"
 								type="radio"
 								name="camera"
 								value={device.deviceId}

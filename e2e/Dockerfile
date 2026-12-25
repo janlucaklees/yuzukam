@@ -2,7 +2,7 @@
 # Playwright package.
 ARG PLAYWRIGHT_VERSION
 
-FROM oven/bun:1-alpine AS packages
+FROM oven/bun:1.5.0-alpine AS packages
 WORKDIR /e2e
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile

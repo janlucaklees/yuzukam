@@ -67,6 +67,17 @@ async function openDevice(
 	return { name, uuid: await uuidOf(page), page, context };
 }
 
+/** Closes the app and opens it again on the same device, which keeps what it has stored. */
+export async function reopenDevice(
+	device: Device,
+	whileClosed?: () => Promise<void>
+): Promise<void> {
+	await device.page.close();
+	await whileClosed?.();
+	device.page = await device.context.newPage();
+	await device.page.goto('/');
+}
+
 /** The id under which the other devices know this one. The app gives it to itself on first start. */
 async function uuidOf(page: Page): Promise<string> {
 	const stored = await page.waitForFunction(() => localStorage.getItem('uuid'));
@@ -152,4 +163,16 @@ export async function openSettings(page: Page): Promise<void> {
 export async function closeSettings(page: Page): Promise<void> {
 	await page.getByTestId('settings-toggle').click();
 	await expect(page.getByTestId('settings-panel')).toHaveCount(0);
+}
+
+/** The text of the option that a selection field shows. */
+export function chosenIn(select: Locator): Promise<string> {
+	return select.evaluate((node) => (node as HTMLSelectElement).selectedOptions[0]?.label);
+}
+
+/** The texts of all options that a selection field offers. */
+export function offeredIn(select: Locator): Promise<string[]> {
+	return select.evaluate((node) =>
+		Array.from((node as HTMLSelectElement).options, ({ label }) => label)
+	);
 }

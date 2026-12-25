@@ -126,13 +126,11 @@ server tells the others about it.
 
 ## Not covered
 
-The app does not do these yet. Each gets its test together with the fix:
+The app does not do these yet, tried with the fake devices. Each gets its test together with the fix:
 
 - Muting the microphone or switching the camera off reaches a monitor that was already open before
   the camera.
 - Choosing another camera or microphone in the settings reaches a monitor that is already watching.
-- The chosen camera and microphone are the ones in use. The tests only check that the choice is
-  offered and remembered.
 - A microphone or camera that was switched off stays off when another one is chosen.
 - A device whose connection to the server breaks off is found by the others again.
 - Switching a camera to monitor turns its camera and microphone off.
@@ -142,6 +140,9 @@ The app does not do these yet. Each gets its test together with the fix:
 
 These the test environment cannot show, or their behaviour is about to change:
 
+- Whether the chosen camera and microphone are the ones in use. With the fake devices the browser
+  always opens the first ones; whether that also happens with real devices is not known. The tests only
+  check that the choice is offered and remembered.
 - The message shown while the browser asks for permission: the automated browser answers at once.
 - The message for a camera that fails although it is permitted (used by another program): the fake
   cameras do not fail.

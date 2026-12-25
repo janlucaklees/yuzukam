@@ -3,6 +3,7 @@ import {
 	allWatchers,
 	expect,
 	expectOwnPicture,
+	reopenDevice,
 	screenOf,
 	test,
 	watcherOf
@@ -79,12 +80,11 @@ test('W-5 a camera that leaves disappears, and is back when it is opened again',
 	const monitor = await devices.openMonitor('Kitchen');
 	await expectMovingPicture(screenOf(monitor, camera));
 
-	await camera.page.close();
-	await expect(monitor.page.getByTestId('message-no-camera')).toBeVisible();
-	await expect(allRemoteScreens(monitor)).toHaveCount(0);
+	await reopenDevice(camera, async () => {
+		await expect(monitor.page.getByTestId('message-no-camera')).toBeVisible();
+		await expect(allRemoteScreens(monitor)).toHaveCount(0);
+	});
 
-	camera.page = await camera.context.newPage();
-	await camera.page.goto('/');
 	await expectOwnPicture(camera.page);
 	await expectMovingPicture(screenOf(monitor, camera));
 	await expect(allRemoteScreens(monitor)).toHaveCount(1);
