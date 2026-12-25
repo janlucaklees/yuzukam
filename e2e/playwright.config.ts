@@ -36,10 +36,20 @@ export default defineConfig({
 		},
 		{
 			// Chromium itself keeps foreign pages away from a server in the local network, so only here
-			// it is the server that refuses them.
+			// it is the server that refuses them. And only Firefox hides the ids of the devices.
 			name: 'firefox',
 			testDir: './specs/firefox',
-			use: devices['Desktop Firefox']
+			use: {
+				...devices['Desktop Firefox'],
+				launchOptions: {
+					firefoxUserPrefs: {
+						// One camera and one microphone, and the permission to use them is remembered.
+						'media.navigator.streams.fake': true,
+						'permissions.default.camera': 1,
+						'permissions.default.microphone': 1
+					}
+				}
+			}
 		}
 	]
 });

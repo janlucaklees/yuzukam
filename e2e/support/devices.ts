@@ -47,7 +47,10 @@ async function openDevice(
 ): Promise<Device> {
 	const stored = { ...(mode && { type: mode, name }), ...options.stored };
 	const context = await browser.newContext({
-		permissions: options.permissions ?? ['camera', 'microphone'],
+		// Firefox knows no such permissions; there the settings of the browser allow it.
+		...(browser.browserType().name() === 'chromium' && {
+			permissions: options.permissions ?? ['camera', 'microphone']
+		}),
 		// Not an init script: that would run again on a reload and undo changed settings.
 		storageState: {
 			cookies: [],

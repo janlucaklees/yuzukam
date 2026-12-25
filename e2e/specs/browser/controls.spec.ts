@@ -342,3 +342,56 @@ test('C-18 what is switched off stays off when a camera was a monitor in between
 	await pressBothButtons(camera.page);
 	await expectArrivals(monitor.page, EVERYTHING);
 });
+
+test('C-19 the buttons work when the browser cannot store what they say', async ({ devices }) => {
+	const camera = await devices.openCamera('Nursery', {
+		prepare: async (context) => {
+			await context.addInitScript(() => {
+				const setItem = Storage.prototype.setItem;
+				Storage.prototype.setItem = function (key, value): void {
+					if (this === sessionStorage) {
+						throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+					}
+					setItem.call(this, key, value);
+				};
+			});
+		}
+	});
+	const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+
+	await switchOffBoth(camera, monitor);
+
+	await expectArrivals(monitor.page, NOTHING);
+	await expectButtonsShow(camera.page, 'off');
+});
+
+test('C-20 a camera starts switched on when what is stored makes no sense', async ({ devices }) => {
+	const { page } = await devices.openCamera('Nursery');
+
+	for (const stored of ['', '{', 'null', '7', '{}', '{"audio":false}', '{"audio":0,"video":1}']) {
+		await page.evaluate((stored) => sessionStorage.setItem('enabledState', stored), stored);
+		await page.reload();
+		await expectOwnPicture(page);
+		await expectButtonsShow(page, 'on');
+	}
+});
+
+test('C-21 a camera starts switched on when the browser cannot read what is stored', async ({
+	devices
+}) => {
+	const { page } = await devices.openCamera('Nursery', {
+		prepare: async (context) => {
+			await context.addInitScript(() => {
+				Object.defineProperty(window, 'sessionStorage', {
+					get: () => {
+						throw new DOMException('The operation is insecure.', 'SecurityError');
+					}
+				});
+			});
+		}
+	});
+
+	await expectButtonsShow(page, 'on');
+	await page.getByTestId('toggle-camera').click();
+	await expectBlackPicture(page.getByTestId('local-screen'));
+});

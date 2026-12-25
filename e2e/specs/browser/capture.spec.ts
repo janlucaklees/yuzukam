@@ -2,18 +2,21 @@ import type { Page } from '@playwright/test';
 
 import { expectArrivals, forgetArrivals, recordArrivals } from '../../support/arrivals';
 import {
+	blockDevice,
 	expectInUse,
 	expectRequest,
 	expectSent,
 	holdNextCapture,
 	recordCaptures,
 	recordCapturesHoldingTheFirst,
+	recordCapturesOfHiddenDevices,
 	releaseCapture,
 	unplug
 } from '../../support/captures';
 import {
 	chooseCamera,
 	chooseMicrophone,
+	chosenIn,
 	closeSettings,
 	confirmDeviceSelection,
 	expect,
@@ -230,3 +233,71 @@ for (const { id, gone, instead } of [
 		await expectArrivals(monitor.page, { picture: true, sound: true });
 	});
 }
+
+test('U-14 a chosen device that does not open is explained, until another one opens', async ({
+	devices
+}) => {
+	const { page } = await devices.openCamera('Nursery', { prepare: recordCaptures });
+	await blockDevice(page, 'fake_device_2');
+	await openSettings(page);
+
+	await chooseCamera(page, 'fake_device_2');
+	await expect(page.getByTestId('message-camera-error')).toContainText(
+		'Maybe this message will help you: OverconstrainedError'
+	);
+	await expectInUse(page, []);
+
+	await chooseCamera(page, 'fake_device_0');
+	await expectOwnPicture(page);
+	await expect(page.getByTestId('message-camera-error')).toHaveCount(0);
+});
+
+test('U-15 the first start offers every device, also when the browser hides them', async ({
+	devices
+}) => {
+	const { page } = await devices.openUnpreparedCamera('Nursery', {
+		prepare: recordCapturesOfHiddenDevices
+	});
+
+	await expect(page.getByTestId('device-selection-camera')).toHaveText([
+		'fake_device_0',
+		'fake_device_1',
+		'fake_device_2'
+	]);
+	await page
+		.getByTestId('device-selection-microphone')
+		.selectOption({ label: 'Fake Audio Input 1' });
+	await page.getByTestId('device-selection-camera-choice-fake_device_2').check();
+	await confirmDeviceSelection(page);
+
+	await expectInUse(page, ['Fake Audio Input 1', 'fake_device_2']);
+	await openSettings(page);
+	await expect
+		.poll(() => chosenIn(page.getByTestId('settings-microphone')))
+		.toBe('Fake Audio Input 1');
+	await expect.poll(() => chosenIn(page.getByTestId('settings-camera'))).toBe('fake_device_2');
+
+	await page.reload();
+	await expectOwnPicture(page);
+	await expectInUse(page, ['Fake Audio Input 1', 'fake_device_2']);
+});
+
+test('U-18 what is switched off stays off after a reload when the browser hides the devices', async ({
+	devices
+}) => {
+	const camera = await devices.openCamera('Nursery', { prepare: recordCapturesOfHiddenDevices });
+	const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+	const screen = screenOf(monitor, camera);
+	await expectMovingPicture(screen);
+	await camera.page.getByTestId('toggle-camera').click();
+	await camera.page.getByTestId('toggle-microphone').click();
+	await expectBlackPicture(screen);
+	await expectSilence(screen);
+	await forgetArrivals(monitor.page);
+
+	await camera.page.reload();
+
+	await expectOwnPicture(camera.page);
+	await expectInUse(camera.page, ['Fake Default Audio Input', 'fake_device_0']);
+	await expectArrivals(monitor.page, { picture: false, sound: false });
+});

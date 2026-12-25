@@ -16,11 +16,39 @@ interface UserMediaServiceEventMap extends Record<string, unknown[]> {
 
 const ENABLED_STATE_KEY = 'enabledState';
 
-function loadEnabledState(): EnabledState {
-	const stored = sessionStorage.getItem(ENABLED_STATE_KEY);
+function isEnabledState(value: unknown): value is EnabledState {
+	const { audio, video } = (value ?? {}) as Partial<EnabledState>;
 
-	return stored ? JSON.parse(stored) : { audio: true, video: true };
+	return typeof audio === 'boolean' && typeof video === 'boolean';
 }
+
+function loadEnabledState(): EnabledState {
+	try {
+		const stored: unknown = JSON.parse(sessionStorage.getItem(ENABLED_STATE_KEY) ?? 'null');
+		if (isEnabledState(stored)) {
+			return { audio: stored.audio, video: stored.video };
+		}
+	} catch (error: unknown) {
+		console.error(error);
+	}
+
+	// As in an app that was just opened.
+	return { audio: true, video: true };
+}
+
+function storeEnabledState(state: EnabledState): void {
+	try {
+		sessionStorage.setItem(ENABLED_STATE_KEY, JSON.stringify(state));
+	} catch (error: unknown) {
+		// It still holds until the page is reloaded.
+		console.error(error);
+	}
+}
+
+// Whether microphone and camera are switched on. Belongs to the device, not to a stream or to one
+// service: the camera view is built anew after every loss of the network. Kept for as long as the tab
+// lives, because the app also reloads by itself, and what was switched off must not be sent again then.
+const enabledState = loadEnabledState();
 
 function isGone(
 	constraint: MediaStreamConstraints['audio' | 'video'],
@@ -53,11 +81,6 @@ export default class UserMediaService {
 
 	private stream: MediaStream | undefined;
 
-	// Whether microphone and camera are switched on. Belongs to the device, not to a stream or to one
-	// service. Kept for as long as the tab lives, because the app also reloads by itself, and what was
-	// switched off must not be sent again then.
-	private enabledState: EnabledState = loadEnabledState();
-
 	private latestRestart = 0;
 
 	public async updateConstraints(constraints: MediaStreamConstraints): Promise<void> {
@@ -67,20 +90,21 @@ export default class UserMediaService {
 	}
 
 	public getEnabledState(): EnabledState {
-		return { ...this.enabledState };
+		return { ...enabledState };
 	}
 
 	public setEnabledState(state: Partial<EnabledState>): void {
-		Object.assign(this.enabledState, state);
-		sessionStorage.setItem(ENABLED_STATE_KEY, JSON.stringify(this.enabledState));
+		Object.assign(enabledState, state);
 		this.applyEnabledState(this.stream);
 
 		this.eventSystem.dispatch('enabled-state', [this.getEnabledState()]);
+
+		storeEnabledState(enabledState);
 	}
 
 	private applyEnabledState(stream: MediaStream | undefined): void {
-		stream?.getAudioTracks().forEach((track) => (track.enabled = this.enabledState.audio));
-		stream?.getVideoTracks().forEach((track) => (track.enabled = this.enabledState.video));
+		stream?.getAudioTracks().forEach((track) => (track.enabled = enabledState.audio));
+		stream?.getVideoTracks().forEach((track) => (track.enabled = enabledState.video));
 	}
 
 	private async restartStream(): Promise<void> {

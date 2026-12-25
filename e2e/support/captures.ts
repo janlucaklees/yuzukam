@@ -7,6 +7,8 @@ type Captures = {
 	connections: RTCPeerConnection[];
 	/** Devices that are no longer there, see `unplug`. */
 	unplugged: string[];
+	/** Devices that are there but do not open, see `blockDevice`. */
+	blocked: string[];
 	/** How often a camera or microphone was asked for, and how often the answer is still open. */
 	requested: number;
 	pending: number;
@@ -24,6 +26,7 @@ export async function recordCaptures(context: BrowserContext): Promise<void> {
 			tracks: [],
 			connections: [],
 			unplugged: [],
+			blocked: [],
 			requested: 0,
 			pending: 0
 		};
@@ -41,10 +44,10 @@ export async function recordCaptures(context: BrowserContext): Promise<void> {
 			}
 		};
 
-		// The browser itself refuses an unplugged device: it is asked for one that does not exist.
-		const replaceUnplugged = (constraints?: MediaStreamConstraints): MediaStreamConstraints =>
+		// The browser itself refuses such a device: it is asked for one that does not exist.
+		const replaceUnusable = (constraints?: MediaStreamConstraints): MediaStreamConstraints =>
 			JSON.parse(JSON.stringify(constraints), (_, value) =>
-				captures.unplugged.includes(value) ? 'unplugged' : value
+				[...captures.unplugged, ...captures.blocked].includes(value) ? 'unusable' : value
 			);
 		const enumerate = navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices);
 		navigator.mediaDevices.enumerateDevices = async (): Promise<MediaDeviceInfo[]> =>
@@ -57,7 +60,7 @@ export async function recordCaptures(context: BrowserContext): Promise<void> {
 			captures.requested++;
 			captures.pending++;
 			try {
-				const stream = await open(replaceUnplugged(constraints));
+				const stream = await open(replaceUnusable(constraints));
 				captures.tracks.push(...stream.getTracks());
 				await gate;
 				return stream;
@@ -146,4 +149,38 @@ export async function unplug(page: Page, name: string): Promise<void> {
 		track.stop();
 		track.dispatchEvent(new Event('ended'));
 	}, name);
+}
+
+/** From now on the browser refuses the device with this name, although it still lists it. */
+export async function blockDevice(page: Page, name: string): Promise<void> {
+	await page.evaluate(async (name) => {
+		const { blocked } = (window as unknown as CapturingWindow).captures;
+		const devices = await navigator.mediaDevices.enumerateDevices();
+		blocked.push(devices.find(({ label }) => label === name)!.deviceId);
+	}, name);
+}
+
+/**
+ * Pass as `prepare`: like recordCaptures, in a browser that only tells that there are a camera and a
+ * microphone, until the page has used them once.
+ */
+export async function recordCapturesOfHiddenDevices(context: BrowserContext): Promise<void> {
+	await recordCaptures(context);
+	await context.addInitScript(() => {
+		if (!navigator.mediaDevices) {
+			return;
+		}
+
+		const { captures } = window as unknown as CapturingWindow;
+		const enumerate = navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices);
+		navigator.mediaDevices.enumerateDevices = async (): Promise<MediaDeviceInfo[]> => {
+			if (captures.tracks.length > 0) {
+				return enumerate();
+			}
+
+			return ['audioinput', 'videoinput'].map(
+				(kind) => ({ kind, deviceId: '', groupId: '', label: '' }) as MediaDeviceInfo
+			);
+		};
+	});
 }

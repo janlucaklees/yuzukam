@@ -24,9 +24,22 @@
 	const userMediaService = new UserMediaService();
 	let enabledState = $state(userMediaService.getEnabledState());
 
+	// Without an id, because the browser hides it, any device will do.
+	function exactly(deviceId: string): ConstrainDOMString | undefined {
+		return deviceId === '' ? undefined : { exact: deviceId };
+	}
+
+	// Not every error a browser gives here is an `Error`, and some come without a message.
+	function describeError(error: unknown): string {
+		const { name, message } = error as Partial<Error>;
+
+		return message || name || String(error);
+	}
+
 	onMount(() => {
 		userMediaService.on('stream', (newStream) => {
 			stream = newStream;
+			error = undefined;
 		});
 
 		userMediaService.on('enabled-state', (newState) => {
@@ -34,20 +47,15 @@
 		});
 
 		userMediaService.on('error', (newError) => {
-			if (newError instanceof Error) {
-				error = newError.message;
-			} else if (typeof newError === 'string') {
-				error = newError;
-			} else {
-				console.error(newError);
-			}
+			console.error(newError);
+			error = describeError(newError);
 		});
 
 		// Starts the stream, and starts it again whenever another device is chosen.
 		$effect(() => {
 			void userMediaService.updateConstraints({
-				audio: { deviceId: { exact: $selectedAudioInput } },
-				video: { deviceId: { exact: $selectedVideoInput } }
+				audio: { deviceId: exactly($selectedAudioInput) },
+				video: { deviceId: exactly($selectedVideoInput) }
 			});
 		});
 
