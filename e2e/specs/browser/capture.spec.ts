@@ -301,3 +301,36 @@ test('U-18 what is switched off stays off after a reload when the browser hides 
 	await expectInUse(camera.page, ['Fake Default Audio Input', 'fake_device_0']);
 	await expectArrivals(monitor.page, { picture: false, sound: false });
 });
+
+test('U-19 looking for hidden devices leaves nothing running when it fails', async ({
+	devices
+}) => {
+	const { page } = await devices.openUnpreparedCamera('Nursery', {
+		prepare: async (context) => {
+			await recordCapturesOfHiddenDevices(context);
+			await context.addInitScript(() => {
+				if (!navigator.mediaDevices) {
+					return;
+				}
+				const enumerate = navigator.mediaDevices.enumerateDevices;
+				navigator.mediaDevices.enumerateDevices = async (): Promise<MediaDeviceInfo[]> => {
+					const { captures } = window as unknown as { captures: { tracks: MediaStreamTrack[] } };
+					if (captures.tracks.length > 0) {
+						throw new DOMException('The devices cannot be listed.', 'NotFoundError');
+					}
+					return enumerate();
+				};
+			});
+		}
+	});
+
+	// The first microphone and camera that were opened are the ones opened only for the look.
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const { captures } = window as unknown as { captures: { tracks: MediaStreamTrack[] } };
+				return captures.tracks.slice(0, 2).map(({ readyState }) => readyState);
+			})
+		)
+		.toEqual(['ended', 'ended']);
+});
