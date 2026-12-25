@@ -12,9 +12,9 @@
 </script>
 
 <label
-	class="flex min-w-0 overflow-clip rounded-lg bg-white outline-yellow-400 focus-within:outline-4"
+	class="flex min-w-0 overflow-clip max-[400px]:flex-col rounded-lg bg-white outline-yellow-400 focus-within:outline-4"
 >
-	<div class="bg-yellow-200 py-2 pr-2 pl-4 {labelClass}">{label}</div>
+	<div class="shrink-0 bg-yellow-200 py-2 pr-2 pl-4 {labelClass}">{label}</div>
 	<input
 		data-testid={testId}
 		type="text"

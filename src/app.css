@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './japanese-font.css';
 
 /* Self-hosted so the app never contacts a third party (no Google Fonts). */
 @font-face {
@@ -31,6 +32,13 @@
 	font-style: normal;
 
 	@apply text-gray-800;
+}
+
+:root:lang(ja) {
+	/* First, but only for the characters it has: the rest, like Latin, stays with the others. */
+	font-family: 'Mochiy Pop One', 'Chewy', system-ui;
+	/* Breaks lines between words instead of anywhere. */
+	word-break: auto-phrase;
 }
 
 body {

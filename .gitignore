@@ -7,6 +7,8 @@ node_modules
 .wrangler
 /.svelte-kit
 /build
+/src/paraglide
+/project.inlang/cache
 /e2e/test-results
 
 # OS

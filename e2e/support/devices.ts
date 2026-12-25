@@ -20,6 +20,8 @@ type Options = {
 	address?: string;
 	/** The device has not entered the PIN yet. */
 	signedOut?: boolean;
+	/** The language of the browser, if not English. */
+	language?: string;
 	/** Runs before the device opens the app. */
 	prepare?: (context: BrowserContext) => Promise<void>;
 };
@@ -55,6 +57,7 @@ async function openDevice(
 	const { address = 'http://localhost:3000' } = options;
 	const context = await browser.newContext({
 		baseURL: address,
+		locale: options.language ?? 'en-US',
 		// Firefox knows no such permissions; there the settings of the browser allow it.
 		...(browser.browserType().name() === 'chromium' && {
 			permissions: options.permissions ?? ['camera', 'microphone']

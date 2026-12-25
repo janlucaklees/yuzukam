@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { m } from '$paraglide/messages';
 	import Message from '$components/Message.svelte';
-	import pickOne from '$lib/pickOne';
+	import pickLine from '$lib/pickLine';
 
 	interface Props {
 		children: Snippet;
@@ -25,11 +26,7 @@
 	<Message
 		testId="message-offline"
 		imageSource="yuzu_disconnected.png"
-		message={pickOne([
-			'Yikes! The internet ran off!',
-			'Hello? Internet? Where’d you go?',
-			'Uh-oh… Internet is hiding again!'
-		])}
-		hint="There’s no internet connection. Please check your Wi-Fi or network settings."
+		message={pickLine(m.offline())}
+		hint={m.offline_hint()}
 	/>
 {/if}

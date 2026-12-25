@@ -20,6 +20,7 @@ const config = {
 			strict: true
 		}),
 		alias: {
+			$paraglide: 'src/paraglide',
 			$components: 'src/components',
 			$lib: 'src/lib',
 			$types: 'src/types',

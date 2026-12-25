@@ -2,8 +2,12 @@
 	import { fade, slide } from 'svelte/transition';
 	import { CloseOutline, SettingsOutline } from 'svelte-ionicons';
 
+	import { m } from '$paraglide/messages';
+	import type { Locale } from '$paraglide/runtime';
+
 	import { type } from '$stores/type';
 	import { name } from '$stores/name';
+	import { chosenLocale, locale } from '$stores/locale';
 	import { selectedVideoInput } from '$stores/selectedVideoInput';
 	import { selectedAudioInput } from '$stores/selectedAudioInput';
 	import { mediaDevices } from '$stores/mediaDevices';
@@ -12,6 +16,13 @@
 
 	import LabeledTextInput from './LabeledTextInput.svelte';
 	import LabeledSelectInput from './LabeledSelectInput.svelte';
+
+	// Each in its own language, so that everyone finds theirs.
+	const LANGUAGES: { value: Locale; label: string }[] = [
+		{ value: 'en', label: 'English' },
+		{ value: 'de', label: 'Deutsch' },
+		{ value: 'ja', label: '日本語' }
+	];
 
 	let isMenuOpen = $state(false);
 
@@ -50,61 +61,73 @@
 			class="overflow-clip shadow-2xl shadow-gray-900"
 		>
 			<div
-				class="flex h-screen w-[500px] max-w-screen shrink flex-col gap-4 rounded-bl-lg bg-gray-300 px-4 py-4"
+				class="flex h-dvh w-[500px] max-w-screen shrink flex-col gap-3 rounded-bl-lg bg-gray-300 pt-4"
 			>
-				<div class="mb-2 flex items-center justify-between">
-					<div class="pl-14 text-2xl">Settings</div>
+				<div class="mb-2 flex items-center justify-between px-4">
+					<div class="pl-14 text-2xl">{m.settings_title()}</div>
 				</div>
 
-				<LabeledSelectInput
-					label="This device stays:"
-					testId="settings-mode"
-					labelClass="min-w-38"
-					placeholder="Not chosen yet"
-					bind:value={$type}
-					options={[
-						{
-							value: 'camera',
-							label: 'With the baby'
-						},
-						{
-							value: 'monitor',
-							label: 'With me'
-						}
-					]}
-				/>
-
-				<LabeledTextInput
-					label="Device Name:"
-					testId="settings-name"
-					labelClass="min-w-38"
-					maxLength={MAX_NAME_LENGTH}
-					bind:value={$name}
-				/>
-
-				{#if $type === 'camera'}
+				<!-- The heading stays, or the fields would scroll under the button. The space at the top is for the
+				     outline of a focused field. -->
+				<div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pt-1 pb-4">
 					<LabeledSelectInput
-						label="Microphone:"
-						testId="settings-microphone"
+						label={m.settings_mode()}
+						testId="settings-mode"
 						labelClass="min-w-38"
-						bind:value={$selectedAudioInput}
-						options={availableAudioDevices.map((device) => ({
-							value: device.deviceId,
-							label: device.label
-						}))}
+						placeholder={m.settings_mode_not_chosen()}
+						bind:value={$type}
+						options={[
+							{
+								value: 'camera',
+								label: m.mode_camera()
+							},
+							{
+								value: 'monitor',
+								label: m.mode_monitor()
+							}
+						]}
+					/>
+
+					<LabeledTextInput
+						label={m.settings_name()}
+						testId="settings-name"
+						labelClass="min-w-38"
+						maxLength={MAX_NAME_LENGTH}
+						bind:value={$name}
 					/>
 
 					<LabeledSelectInput
-						label="Camera:"
-						testId="settings-camera"
+						label={m.settings_language()}
+						testId="settings-language"
 						labelClass="min-w-38"
-						bind:value={$selectedVideoInput}
-						options={availableVideoDevices.map((device) => ({
-							value: device.deviceId,
-							label: device.label
-						}))}
+						bind:value={() => $locale, (chosen) => chosenLocale.set(chosen)}
+						options={LANGUAGES}
 					/>
-				{/if}
+
+					{#if $type === 'camera'}
+						<LabeledSelectInput
+							label={m.microphone()}
+							testId="settings-microphone"
+							labelClass="min-w-38"
+							bind:value={$selectedAudioInput}
+							options={availableAudioDevices.map((device) => ({
+								value: device.deviceId,
+								label: device.label
+							}))}
+						/>
+
+						<LabeledSelectInput
+							label={m.camera()}
+							testId="settings-camera"
+							labelClass="min-w-38"
+							bind:value={$selectedVideoInput}
+							options={availableVideoDevices.map((device) => ({
+								value: device.deviceId,
+								label: device.label
+							}))}
+						/>
+					{/if}
+				</div>
 			</div>
 		</div>
 	{/if}

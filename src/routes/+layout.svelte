@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 
+	import '$stores/locale';
 	import { access } from '$stores/access';
 
 	import Settings from '$components/Settings.svelte';

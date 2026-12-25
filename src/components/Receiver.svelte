@@ -3,6 +3,8 @@
 	import type { SvelteMap } from 'svelte/reactivity';
 	import { ContractOutline, ExpandOutline, VolumeHigh, VolumeMute } from 'svelte-ionicons';
 
+	import { m } from '$paraglide/messages';
+
 	import type { Peer } from '$types/Peer';
 
 	import type SignalingSocket from '$lib/SignalingSocket';
@@ -133,7 +135,7 @@
 				class="flex cursor-pointer items-center gap-3 rounded-xl bg-yellow-200 px-6 py-4 text-2xl"
 			>
 				<VolumeMute size="32" />
-				The sound is off! Tap to hear {peer.name}
+				{m.sound_blocked({ name: peer.name })}
 			</button>
 		{/if}
 	{/snippet}

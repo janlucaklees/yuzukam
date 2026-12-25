@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { m } from '$paraglide/messages';
+
 	import type { ClientType } from '$types/ClientMetadata';
 
-	import pickOne from '$lib/pickOne';
+	import pickLine from '$lib/pickLine';
 
 	import Message from '$components/Message.svelte';
 
@@ -11,29 +13,25 @@
 
 	let { onSelect }: Props = $props();
 
-	const options: { mode: ClientType; label: string; description: string }[] = [
+	const options: { mode: ClientType; label: string; description: string }[] = $derived([
 		{
 			mode: 'camera',
-			label: 'With the baby',
-			description: 'I film and listen.'
+			label: m.mode_camera(),
+			description: m.mode_camera_description()
 		},
 		{
 			mode: 'monitor',
-			label: 'With me',
-			description: 'I show you your little one.'
+			label: m.mode_monitor(),
+			description: m.mode_monitor_description()
 		}
-	];
+	]);
 </script>
 
 <Message
 	testId="mode-selection"
 	imageSource="yuzu_confused.png"
-	message={pickOne([
-		'Where do I stay? With your little one, or with you?',
-		'Hmm... do I stay with the baby, or with you?',
-		'Ooh, a new friend! Who do I stay with?'
-	])}
-	hint="You can always change this in the settings."
+	message={pickLine(m.mode_question())}
+	hint={m.mode_hint()}
 >
 	<div class="mb-6 grid w-full max-w-lg shrink-0 grid-cols-2 gap-4">
 		{#each options as { mode, label, description } (mode)}
