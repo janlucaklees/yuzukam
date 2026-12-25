@@ -2,18 +2,18 @@ import { expect, test } from '@playwright/test';
 
 for (const { id, title, address, result } of [
 	{
-		id: 'F-1',
+		id: 'B-3',
 		title: 'a foreign page cannot join',
 		address: 'http://evil.example/',
 		result: 'refused'
 	},
 	{
-		id: 'F-2',
+		id: 'B-4',
 		title: 'a page of another service on the same host cannot join',
 		address: 'http://localhost:4000/',
 		result: 'refused'
 	},
-	{ id: 'F-3', title: 'the own page can join', address: '/', result: 'connection-confirmed' }
+	{ id: 'B-5', title: 'the own page can join', address: '/', result: 'connection-confirmed' }
 ]) {
 	test(`${id} ${title}`, async ({ page }) => {
 		if (result === 'refused') {

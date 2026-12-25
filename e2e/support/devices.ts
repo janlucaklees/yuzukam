@@ -33,17 +33,19 @@ type Devices = {
 	openMonitor: (name: string, options?: Options) => Promise<Device>;
 	/** Opens a device set to camera, and stops at whatever the app shows first. */
 	openUnpreparedCamera: (name: string, options?: Options) => Promise<Device>;
+	/** Opens a device that has never used the app, and stops at the choice between the modes. */
+	openNewDevice: (options?: Options) => Promise<Device>;
 };
 
 // The one place that knows how a device gets into its mode. What will come in front of the app (a
-// mode selection, a PIN) is handled here and nowhere else.
+// PIN) is handled here and nowhere else. Without a mode the device is a new one, with nothing stored.
 async function openDevice(
 	browser: Browser,
-	mode: Mode,
+	mode: Mode | undefined,
 	name: string,
 	options: Options = {}
 ): Promise<Device> {
-	const stored = { type: mode, name, ...options.stored };
+	const stored = { ...(mode && { type: mode, name }), ...options.stored };
 	const context = await browser.newContext({
 		permissions: options.permissions ?? ['camera', 'microphone'],
 		// Not an init script: that would run again on a reload and undo changed settings.
@@ -106,7 +108,7 @@ export const test = base.extend<{ devices: Devices }>({
 		const opened: Device[] = [];
 		const errors: string[] = [];
 
-		async function open(mode: Mode, name: string, options?: Options): Promise<Device> {
+		async function open(mode: Mode | undefined, name: string, options?: Options): Promise<Device> {
 			const device = await openDevice(browser, mode, name, {
 				...options,
 				prepare: async (context) => {
@@ -130,7 +132,8 @@ export const test = base.extend<{ devices: Devices }>({
 				return device;
 			},
 			openMonitor: (name, options) => open('monitor', name, options),
-			openUnpreparedCamera: (name, options) => open('camera', name, options)
+			openUnpreparedCamera: (name, options) => open('camera', name, options),
+			openNewDevice: (options) => open(undefined, 'New device', options)
 		});
 
 		for (const device of opened) {

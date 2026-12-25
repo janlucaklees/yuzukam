@@ -24,7 +24,7 @@ export class Client {
 
 	private readonly socket: WebSocket;
 
-	constructor({ version = APP_VERSION, uuid = crypto.randomUUID() }: Identity) {
+	constructor({ version = APP_VERSION, uuid = crypto.randomUUID() }: Identity = {}) {
 		this.uuid = uuid;
 		this.socket = new WebSocket(`ws://${HOST}/api/connect?version=${version}&uuid=${this.uuid}`);
 		this.socket.addEventListener('message', (event) => {
