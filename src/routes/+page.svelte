@@ -9,6 +9,7 @@
 	import Camera from '$components/Camera.svelte';
 	import RequireCameraPeerPresence from '$components/guards/RequireCameraPeerPresence.svelte';
 	import Monitor from '$components/Monitor.svelte';
+	import RequireUserMediaDevices from '$components/guards/RequireUserMediaDevices.svelte';
 	import RequireUserMediaPermission from '$components/guards/RequireUserMediaPermission.svelte';
 	import RequireUserMediaSelection from '$components/guards/RequireUserMediaSelection.svelte';
 </script>
@@ -19,11 +20,13 @@
 			<RequireSignalingSocketConnection>
 				<PeerProvider>
 					{#if $type === 'camera'}
-						<RequireUserMediaPermission>
-							<RequireUserMediaSelection>
-								<Camera />
-							</RequireUserMediaSelection>
-						</RequireUserMediaPermission>
+						<RequireUserMediaDevices>
+							<RequireUserMediaPermission>
+								<RequireUserMediaSelection>
+									<Camera />
+								</RequireUserMediaSelection>
+							</RequireUserMediaPermission>
+						</RequireUserMediaDevices>
 					{:else}
 						<RequireCameraPeerPresence>
 							<Monitor />
