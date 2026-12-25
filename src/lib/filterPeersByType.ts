@@ -1,4 +1,4 @@
-import type { ClientType } from '$types/ClientMetadata';
+import type { ClientType } from '$types/ClientType';
 import type { Peer } from '$types/Peer';
 import type { SvelteMap } from 'svelte/reactivity';
 

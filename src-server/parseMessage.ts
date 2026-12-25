@@ -21,7 +21,7 @@ const MAX_IV_LENGTH = 32;
 /** Everything else is unknown, or only for the server to say. */
 const SUBJECTS = [
 	'introduction',
-	'metadata',
+	'presence',
 	'description',
 	'icecandidate',
 	'join-request',

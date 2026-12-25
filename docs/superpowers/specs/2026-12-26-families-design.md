@@ -15,25 +15,32 @@ internet.
 
 ## Approaches
 
-1. **A family code made on the first device (chosen).** 12 characters, shown as text and as a QR code. All
-   protection comes from it, and the server never gets it.
-2. **A PIN chosen by the user.** Easier to type, but the server could simply try all of them, and with it
-   everybody who gets hold of what the server stores or sees.
-3. **A short PIN that changes, checked with a password-authenticated key exchange.** Shortest to type, but it
-   needs cryptography that browsers don't have built in, and both devices awake at the same time.
+1. **A one-time code that hands over a random secret (chosen).** 8 characters, as text and as a QR code, valid for one
+   device and ten minutes. What protects the family is a random 256-bit secret nobody ever sees or types.
+2. **A lasting family code.** Simpler, and a device can join while all others are off. But the code is then the
+   secret itself: whoever reads it once, stays in. JLK asked for something safer after the pairing.
+3. **A PIN chosen by the user.** Easier to type, but the server could simply try all of them.
 
 ## How it works
 
-- **The code:** 11 random characters (55 bits) of an alphabet without look-alikes, and a check character that
-  finds typing errors. It is stored on the device and stays there until someone leaves the family.
+- **The code:** 8 random characters (40 bits) of an alphabet without look-alikes. PBKDF2 (600,000 rounds) turns it
+  into a room on the server for just this pairing, and a key for the messages in it.
+- **The handover:** both devices make a key pair for this one time (ECDH, P-256). The family's secret is encrypted with
+  what results from them, inside messages that are already protected by the code. Someone who records all of it and
+  finds the code later still can't read the secret.
 - **The link in the QR code** carries the code behind the `#`, which browsers don't send to the server. The app
   always asks before it joins: otherwise a link from a stranger could make a camera theirs.
-- **Two secrets from one code:** PBKDF2 (600,000 rounds), then HKDF. One is the id of the family's room on the
-  server, the other the key for the messages. Neither tells anything about the other.
+- **Two uses of the secret** (HKDF): the id of the family's room on the server, and the key for the messages.
+  Neither tells anything about the other.
+- **On the device** the secret is stored encrypted, with a key the browser does not give out. A script inside the page
+  could still use it; the page's rules keep foreign scripts out.
+- **Over the connection itself:** names and battery levels go from device to device over a data channel of the video
+  connection. Over the server go only a device's presence with its type (a camera connects to monitors only), the
+  descriptions and addresses for the connection, and the pairing.
 - **The server** passes messages on within a room. It sees who sends to whom and what kind of message it is,
   not what is in it.
 - **Messages** are encrypted and authenticated (AES-256-GCM), together with their sender, recipient and kind. They
-  contain the fingerprints that a video connection is checked against, so nobody without the code can put
+  contain the fingerprints that a video connection is checked against, so nobody without the secret can put
   themselves in between.
 - **Only in the home network:** the app hands out and accepts only addresses of private networks and the
   `.local` names of browsers. Without any other address, a connection to the outside can't come about.
@@ -42,7 +49,7 @@ internet.
 
 ## Limits, to be said openly
 
-- The app comes from the server. Whoever takes over the server could deliver a changed app that gives the code
+- The app comes from the server. Whoever takes over the server could deliver a changed app that gives the secret
   away. No web app can prevent that.
 - The server sees the internet address of each family and when it is connected. It stores and logs neither.
 - Messages can be held back or repeated by the server. That can interrupt, but not listen in.

@@ -179,7 +179,7 @@ test.describe('Connecting', () => {
 		const { uuid } = old;
 
 		const renewed = await connect({ uuid });
-		const payload = { uuid, type: 'camera', name: 'Nursery' };
+		const payload = { type: 'camera' };
 		renewed.send('all', 'introduction', payload);
 
 		await observer.expectMessage({ sender: uuid, subject: 'introduction', payload });
@@ -216,7 +216,7 @@ test.describe('Rooms', () => {
 			})
 		);
 		await stranger.expectMessage({ error: 'Invalid Recipient.' });
-		stranger.send('all', 'introduction', { uuid: stranger.uuid });
+		stranger.send('all', 'introduction', { type: 'camera' });
 		await stranger.close();
 
 		// Whatever the server had to say about the stranger came before this.
@@ -282,7 +282,7 @@ test.describe('Passing messages on', () => {
 
 			const offer = { type: 'offer', sdp: 'v=0\r\n' };
 			sender.send(recipient.uuid, 'description', offer);
-			sender.send('all', 'metadata', { uuid: sender.uuid, type: 'camera', name: 'Nursery' });
+			sender.send('all', 'presence', { type: 'camera' });
 
 			await recipient.expectMessage({
 				sender: sender.uuid,
@@ -291,7 +291,7 @@ test.describe('Passing messages on', () => {
 				payload: offer
 			});
 			// Sent later, so the offer would have arrived before it.
-			await bystander.expectMessage({ subject: 'metadata' });
+			await bystander.expectMessage({ subject: 'presence' });
 			expect(bystander.received.map(({ subject }) => subject)).not.toContain('description');
 		}
 	);
@@ -300,7 +300,7 @@ test.describe('Passing messages on', () => {
 		const sender = await connect();
 		const others = [await connect(), await connect()];
 
-		const payload = { uuid: sender.uuid, type: 'camera', name: 'Nursery' };
+		const payload = { type: 'camera' };
 		sender.send('all', 'introduction', payload);
 
 		for (const other of others) {
@@ -356,12 +356,12 @@ test.describe('Passing messages on', () => {
 		'an empty payload': () => ({ recipient: 'all', subject: 'description', payload: null }),
 		'a content that is not sealed': () => ({
 			recipient: 'all',
-			subject: 'metadata',
+			subject: 'presence',
 			payload: { name: 'Nursery' }
 		}),
 		'a content that is no text': () => ({
 			recipient: 'all',
-			subject: 'metadata',
+			subject: 'presence',
 			payload: { iv: 'AAAA', data: { toString: 1 } }
 		}),
 		'an announcement only the server makes': () => ({

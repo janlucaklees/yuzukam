@@ -1,7 +1,12 @@
-import type { ClientMetadata } from './ClientMetadata';
+import type { ClientType } from './ClientType';
+import type { DeviceDetails } from './DeviceDetails';
 
 /** Another device as this one knows it. */
-type Peer = ClientMetadata & {
+type Peer = {
+	uuid: string;
+	type: ClientType;
+	/** Not known before the two are connected. */
+	details?: DeviceDetails;
 	/** Changes when the other device opens the app anew. Everything from before is of no use then. */
 	session: number;
 	/**

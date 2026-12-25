@@ -11,7 +11,8 @@ import {
 	openSettings,
 	reopenDevice,
 	screenOf,
-	test
+	test,
+	watcherOf
 } from '../../support/devices';
 import { FAMILY, OTHER_FAMILY } from '../../support/family';
 import { expectMovingPicture } from '../../support/media';
@@ -246,6 +247,23 @@ test.describe('What the server gets to know', () => {
 		}
 	);
 
+	test('K-12 names go from device to device, not over the server', async ({ devices }) => {
+		const traffic: string[] = [];
+		const camera = await devices.openCamera('Nursery', { prepare: recordTraffic(traffic) });
+		const monitor = await devices.openMonitor('Kitchen');
+		await expectMovingPicture(screenOf(monitor, camera));
+		await expect(screenOf(monitor, camera)).toContainText('Nursery');
+		await expect(watcherOf(camera, monitor)).toContainText('Kitchen is watching');
+
+		const before = traffic.length;
+		await openSettings(camera.page);
+		await camera.page.getByTestId('settings-name').fill('Playroom');
+		await expect(screenOf(monitor, camera)).toContainText('Playroom');
+
+		const since = traffic.slice(before).filter((entry) => !/"(ping|pong)"/.test(entry));
+		expect(since).toEqual([]);
+	});
+
 	type Forgery = (message: Record<string, unknown>) => Record<string, unknown>;
 
 	// The server as an attacker: it replaces each message with a forged one.
@@ -279,11 +297,11 @@ test.describe('What the server gets to know', () => {
 		},
 		{
 			title: 'a camera of its own',
-			subject: 'metadata',
+			subject: 'presence',
 			forgery: (message) => ({
 				...message,
 				sender: CAMERA,
-				payload: { uuid: CAMERA, type: 'camera', name: 'Spy' }
+				payload: { type: 'camera' }
 			})
 		},
 		{
@@ -295,7 +313,7 @@ test.describe('What the server gets to know', () => {
 	for (const { title, subject, forgery } of forgeries) {
 		test(`K-11 the monitor does not fall for ${title}`, async ({ devices }) => {
 			const warnings: string[] = [];
-			const camera = await devices.openCamera('Nursery');
+			await devices.openCamera('Nursery');
 			const monitor = await devices.openMonitor('Kitchen', {
 				prepare: async (context) => {
 					await recordCaptures(context);
@@ -303,10 +321,6 @@ test.describe('What the server gets to know', () => {
 					await forge(subject, forgery)(context);
 				}
 			});
-			// Makes the camera send metadata.
-			await openSettings(camera.page);
-			await camera.page.getByTestId('settings-name').fill('Playroom');
-
 			await expect.poll(() => warnings.join()).toContain('Ignored a message');
 			await expect(allRemoteScreens(monitor)).toHaveCount(1);
 			await expect(monitor.page.getByTestId(`remote-screen-${CAMERA}`)).toHaveCount(0);

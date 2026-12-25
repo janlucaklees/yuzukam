@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ClientType } from '$types/ClientMetadata';
+	import type { ClientType } from '$types/ClientType';
 
 	import pickOne from '$lib/pickOne';
 

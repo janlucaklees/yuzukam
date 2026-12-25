@@ -161,7 +161,7 @@ export default class SignalingSocket {
 			{ sender, recipient, subject },
 			payload as SealedPayload
 		);
-		const parsedPayload = parsePayload(subject, content, sender);
+		const parsedPayload = parsePayload(subject, content);
 		if (parsedPayload === null) {
 			console.warn('Ignored a message that no device of this room can have sent.');
 			return;

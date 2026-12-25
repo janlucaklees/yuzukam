@@ -82,19 +82,11 @@ test.describe('Home network', () => {
 	test('H-1 a device hands out only addresses of the home network', async ({ devices }) => {
 		const observer = new Client();
 		await observer.expectMessage({ subject: 'connection-confirmed' });
-		observer.send('all', 'introduction', {
-			uuid: observer.uuid,
-			type: 'monitor',
-			name: 'Observer'
-		});
+		observer.send('all', 'introduction', { type: 'monitor' });
 		const camera = await devices.openCamera('Nursery', {
 			prepare: claimAddresses(PUBLIC_ADDRESSES)
 		});
-		observer.send('all', 'introduction', {
-			uuid: observer.uuid,
-			type: 'monitor',
-			name: 'Observer'
-		});
+		observer.send('all', 'introduction', { type: 'monitor' });
 
 		await observer.expectMessage({ sender: camera.uuid, subject: 'icecandidate' });
 		const monitor = await devices.openMonitor('Kitchen');
@@ -126,7 +118,7 @@ test.describe('Home network', () => {
 		await observer.expectMessage({ subject: 'connection-confirmed' });
 		const { uuid } = observer;
 		const monitor = await devices.openMonitor('Kitchen', { prepare: recordAccepted });
-		observer.send('all', 'introduction', { uuid, type: 'camera', name: 'Nursery' });
+		observer.send('all', 'introduction', { type: 'camera' });
 		await expect(monitor.page.getByTestId(`remote-screen-${uuid}`)).toBeVisible();
 
 		// A real offer, with addresses added to it.
