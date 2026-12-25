@@ -1,4 +1,4 @@
-import type { ClientMetadata } from '../src/types/ClientMetadata';
+import { MAX_NAME_LENGTH, type ClientMetadata } from '../src/types/ClientMetadata';
 
 type Fields = Record<string, unknown>;
 
@@ -15,7 +15,6 @@ type ClientMessage = {
  */
 const MAX_MESSAGE_SIZE = 64 * 1024;
 
-const MAX_NAME_LENGTH = 200;
 const MAX_CANDIDATE_LENGTH = 1024;
 const MAX_ID_LENGTH = 256;
 

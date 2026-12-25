@@ -33,11 +33,13 @@ Unless a case says otherwise:
 
 ## Device name
 
-| Id  | Given                                       | Steps                                                    | Expected                                                                        |
-| --- | ------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| N-1 | —                                           | open camera "Nursery" and monitor "Kitchen"              | the monitor labels the picture "Nursery"; the camera says "Kitchen is watching" |
-| N-2 | camera "Nursery" and monitor "Kitchen" open | type "Yuzu-chan 🍋" as the name in the camera's settings | the monitor shows the new name without a reload, and still the picture          |
-| N-3 | camera "Nursery" and monitor "Kitchen" open | type "Papa" as the name in the monitor's settings        | the camera says "Papa is watching" without a reload                             |
+| Id  | Given                                                    | Steps                                                             | Expected                                                                        |
+| --- | -------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| N-1 | —                                                        | open camera "Nursery" and monitor "Kitchen"                       | the monitor labels the picture "Nursery"; the camera says "Kitchen is watching" |
+| N-2 | camera "Nursery" and monitor "Kitchen" open              | type "Yuzu-chan 🍋" as the name in the camera's settings          | the monitor shows the new name without a reload, and still the picture          |
+| N-3 | camera "Nursery" and monitor "Kitchen" open              | type "Papa" as the name in the monitor's settings                 | the camera says "Papa is watching" without a reload                             |
+| N-4 | camera with a name of 198 characters and monitor open    | type three more characters into the name in the camera's settings | the field takes two of them; the monitor shows the name of 200 characters       |
+| N-5 | a camera whose stored name is longer than 200 characters | open the camera, then a monitor                                   | the monitor shows the picture and the first 200 characters                      |
 
 ## First start
 
