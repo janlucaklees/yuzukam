@@ -2,4 +2,5 @@ import { type ClientType } from '$types/ClientMetadata';
 
 import createPersistentRune from '$stores/persistentStore';
 
-export const type = createPersistentRune<ClientType>('type', 'camera');
+/** `null` until someone has chosen what this device is for. */
+export const type = createPersistentRune<ClientType | null>('type', null);
