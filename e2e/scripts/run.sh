@@ -61,5 +61,6 @@ trap finish EXIT
 mkdir -p "$RESULTS_DIR"
 
 compose build --quiet
-compose up --detach --wait --quiet-pull app app-guessing app-wrong-pin app-other-pin app-short-pin app-no-pin
+compose up --detach --wait --quiet-pull app app-guessing app-wrong-pin app-other-pin app-short-pin app-no-pin \
+	app-other-secret app-no-secret app-short-secret
 compose run --rm --no-deps -T tests node_modules/.bin/playwright test "${filter[@]}" "$@"

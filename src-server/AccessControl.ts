@@ -1,10 +1,16 @@
-import { createHash, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { MIN_PIN_LENGTH, type AccessDenial, type AccessDenialReason } from '../src/types/Access';
 
 import AttemptLimiter from './AttemptLimiter';
 
+// In characters. Enough that nobody can guess it.
+export const MIN_SECRET_LENGTH = 32;
+
 const COOKIE_NAME = 'yuzukam-access';
+// Browsers let a page opened over HTTP neither use nor replace a cookie from HTTPS. With one name for
+// both, such a device could not sign in.
+const SECURE_COOKIE_NAME = `__Host-${COOKIE_NAME}`;
 // The longest that browsers keep a cookie. It is renewed with every connection.
 const COOKIE_MAX_AGE = 400 * 24 * 60 * 60;
 
@@ -23,24 +29,25 @@ function normalize(pin: string): string {
 export default class AccessControl {
 	private readonly pin: string | undefined;
 	private readonly token: string | undefined;
+	/** Whether devices stay signed in when the server restarts. */
+	public readonly isSecretSet: boolean;
 	private readonly limiter = new AttemptLimiter();
 
-	constructor(pin = '') {
+	constructor(pin = '', secret = '') {
+		this.isSecretSet = secret.length >= MIN_SECRET_LENGTH;
+
 		const normalizedPin = normalize(pin);
 		if ([...normalizedPin].length < MIN_PIN_LENGTH) {
 			return;
 		}
 
 		this.pin = normalizedPin;
-		// Made from the PIN, so that devices stay signed in when the server restarts, and have to sign
-		// in again when the PIN changes. Slow to compute, so that a stolen cookie is of little use for
-		// guessing the PIN.
-		this.token = scryptSync(normalizedPin, COOKIE_NAME, 32, {
-			N: 2 ** 15,
-			r: 8,
-			p: 1,
-			maxmem: 64 * 1024 * 1024
-		}).toString('base64url');
+		// Made from the settings, so that devices stay signed in when the server restarts, and have to
+		// sign in again when one of the two changes. Without the secret, anyone could make the cookies of
+		// all short PINs and try them here, where a limit would lock out the devices that are in.
+		this.token = createHmac('sha256', this.isSecretSet ? secret : randomBytes(32))
+			.update(normalizedPin)
+			.digest('base64url');
 	}
 
 	public isPinSet(): boolean {
@@ -49,12 +56,16 @@ export default class AccessControl {
 
 	/** Returns why the device that sent the request may not come in, or null when it may. */
 	public check(request: Request): AccessDenial | null {
-		if (this.token === undefined) {
+		const { token } = this;
+		if (token === undefined) {
 			return this.deny('pin-not-set');
 		}
 
 		const cookies = new Bun.CookieMap(request.headers.get('cookie') ?? '');
-		return isSame(cookies.get(COOKIE_NAME) ?? '', this.token) ? null : this.deny('pin-required');
+		const isKnown = [COOKIE_NAME, SECURE_COOKIE_NAME].some((name) =>
+			isSame(cookies.get(name) ?? '', token)
+		);
+		return isKnown ? null : this.deny('pin-required');
 	}
 
 	/** Returns why the PIN is refused, or null when it is the right one. */
@@ -82,7 +93,7 @@ export default class AccessControl {
 		const isSecure = request.headers.get('origin')?.startsWith('https://') ?? false;
 
 		return {
-			'Set-Cookie': new Bun.Cookie(COOKIE_NAME, this.token!, {
+			'Set-Cookie': new Bun.Cookie(isSecure ? SECURE_COOKIE_NAME : COOKIE_NAME, this.token!, {
 				path: '/',
 				maxAge: COOKIE_MAX_AGE,
 				httpOnly: true,

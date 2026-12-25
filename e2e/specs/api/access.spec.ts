@@ -1,7 +1,20 @@
-import { ACCESS_COOKIE, COOKIE_NAME, PIN, sendPin } from '../../support/access';
+import { createHmac, scryptSync } from 'node:crypto';
+
+import { ACCESS_COOKIE, askAccess, COOKIE_NAME, PIN, sendPin } from '../../support/access';
 import { expect, requestConnection, test } from '../../support/server';
 
 const HOST = 'localhost:3000';
+
+/** Everything here is public but the PIN, so anyone could try the cookies of all short PINs. */
+function cookieFromPinAlone(): string {
+	const options = { N: 2 ** 15, r: 8, p: 1, maxmem: 2 ** 26 };
+	const token = scryptSync(PIN, COOKIE_NAME, 32, options).toString('base64url');
+	return `${COOKIE_NAME}=${token}`;
+}
+
+function cookieFromSecret(secret: string): string {
+	return `${COOKIE_NAME}=${createHmac('sha256', secret).update(PIN).digest('base64url')}`;
+}
 
 const OWN_PAGE = { Origin: `http://${HOST}` };
 
@@ -12,12 +25,14 @@ test.describe('PIN', () => {
 		{ title: 'an empty cookie', headers: { Cookie: `${COOKIE_NAME}=` } },
 		{ title: 'an invented cookie', headers: { Cookie: `${COOKIE_NAME}=${'A'.repeat(43)}` } },
 		{ title: 'the PIN as the cookie', headers: { Cookie: `${COOKIE_NAME}=${encodeURI(PIN)}` } },
+		{ title: 'a cookie made from the right PIN alone', headers: { Cookie: cookieFromPinAlone() } },
 		{ title: 'an unreadable cookie', headers: { Cookie: `${COOKIE_NAME}=%E0%A4%A; =;;` } }
 	]) {
-		test(`A-1 no connection with ${title}`, { tag: '@smoke' }, async ({ connect }) => {
+		test(`K-1 no connection with ${title}`, { tag: '@smoke' }, async ({ connect }) => {
 			const known = await connect();
 
 			expect((await requestConnection(headers, { uuid: known.uuid })).status).toBe(401);
+			expect(await askAccess(HOST, headers.Cookie)).toBe(401);
 
 			// The device whose uuid was used has not been pushed out.
 			const other = await connect();
@@ -25,7 +40,7 @@ test.describe('PIN', () => {
 		});
 	}
 
-	test('A-2 the right PIN gives a cookie that lets the device in', async () => {
+	test('K-2 the right PIN gives a cookie that lets the device in', async () => {
 		const { status, setCookie, cookie } = await sendPin(HOST, PIN, OWN_PAGE);
 
 		expect(status).toBe(204);
@@ -42,7 +57,7 @@ test.describe('PIN', () => {
 		expect(connection.setCookie).toBe(setCookie);
 	});
 
-	test('A-3 behind HTTPS the cookie is only for HTTPS', async () => {
+	test('K-3 behind HTTPS the cookie is only for HTTPS', async () => {
 		const headers = { Host: 'yuzukam.example', Origin: 'https://yuzukam.example' };
 
 		const connection = await requestConnection(headers);
@@ -51,26 +66,59 @@ test.describe('PIN', () => {
 		expect(connection.setCookie).toContain('; Secure');
 	});
 
-	test('A-4 a foreign page cannot send a PIN', async () => {
+	test('K-4 a foreign page cannot send a PIN', async () => {
 		const answer = await sendPin(HOST, PIN, { Origin: 'http://evil.example' });
 
 		expect(answer.status).toBe(403);
 		expect(answer.setCookie).toBeUndefined();
 	});
 
-	test('A-5 the same PIN typed with other characters is right', async () => {
+	test('K-5 the same PIN typed with other characters is right', async () => {
 		expect(PIN.normalize('NFD')).not.toBe(PIN);
 
 		expect((await sendPin(HOST, PIN.normalize('NFD'))).status).toBe(204);
 	});
 
-	test('A-6 a cookie works after a restart, but not with another PIN', async () => {
-		// Two servers that never knew each other, with the same PIN: the same as a restart.
-		expect((await requestConnection({}, { host: 'app-guessing:3000' })).status).toBe(101);
-		expect((await requestConnection({}, { host: 'app-other-pin:3000' })).status).toBe(401);
+	for (const { title, host, status } of [
+		// Two servers that never knew each other, with the same settings: the same as a restart.
+		{ title: 'works after a restart', host: 'app-guessing:3000', status: 101 },
+		{ title: 'does not work with another PIN', host: 'app-other-pin:3000', status: 401 },
+		{ title: 'does not work with another secret', host: 'app-other-secret:3000', status: 401 },
+		{ title: 'does not work without a secret', host: 'app-no-secret:3000', status: 401 }
+	]) {
+		test(`K-6 a cookie ${title}`, async () => {
+			expect((await requestConnection({}, { host })).status).toBe(status);
+			expect(await askAccess(host, ACCESS_COOKIE)).toBe(status === 101 ? 204 : 401);
+		});
+	}
+
+	for (const { title, host, secret } of [
+		{ title: 'a missing', host: 'app-no-secret:3000', secret: '' },
+		{ title: 'too short a', host: 'app-short-secret:3000', secret: process.env.SHORT_SECRET! }
+	]) {
+		test(`K-18 ${title} secret is not used for the cookie`, async () => {
+			const cookie = cookieFromSecret(secret);
+			expect((await requestConnection({ Cookie: cookie }, { host })).status).toBe(401);
+			expect(await askAccess(host, cookie)).toBe(401);
+			expect(await askAccess(host, cookieFromPinAlone())).toBe(401);
+
+			expect(await askAccess(host, (await sendPin(host, PIN)).cookie)).toBe(204);
+		});
+	}
+
+	test('K-20 HTTPS and HTTP on the same host do not get in the way of each other', async () => {
+		const secure = await sendPin(HOST, PIN, { Origin: `https://${HOST}` });
+		const plain = await sendPin(HOST, PIN, OWN_PAGE);
+
+		// A browser refuses to replace a cookie from HTTPS over HTTP, and does not send it there.
+		expect(secure.cookie.split('=')[0]).toBe(`__Host-${COOKIE_NAME}`);
+		expect(plain.cookie.split('=')[0]).toBe(COOKIE_NAME);
+		for (const { cookie } of [secure, plain]) {
+			expect(await askAccess(HOST, cookie)).toBe(204);
+		}
 	});
 
-	test('A-7 guessing is slowed down, also in parallel', { tag: '@smoke' }, async ({ connect }) => {
+	test('K-7 guessing is slowed down, also in parallel', { tag: '@smoke' }, async ({ connect }) => {
 		const host = 'app-guessing:3000';
 		const signedIn = await connect({ host });
 
@@ -96,7 +144,7 @@ test.describe('PIN', () => {
 		});
 	});
 
-	test('A-8 an oversized PIN is refused, and the server goes on', async () => {
+	test('K-8 an oversized PIN is refused, and the server goes on', async () => {
 		expect((await sendPin(HOST, 'x'.repeat(1_000_000))).status).toBe(413);
 
 		expect((await sendPin(HOST, PIN)).status).toBe(204);
@@ -106,7 +154,7 @@ test.describe('PIN', () => {
 		{ title: 'no PIN', host: 'app-no-pin:3000', pins: ['', 'undefined', PIN] },
 		{ title: 'a PIN of five characters', host: 'app-short-pin:3000', pins: ['12345', '', PIN] }
 	]) {
-		test(`A-9 a server with ${title} lets nobody in`, { tag: '@smoke' }, async () => {
+		test(`K-9 a server with ${title} lets nobody in`, { tag: '@smoke' }, async () => {
 			for (const pin of pins) {
 				expect(await sendPin(host, pin)).toMatchObject({ status: 401, reason: 'pin-not-set' });
 			}
@@ -116,7 +164,7 @@ test.describe('PIN', () => {
 		});
 	}
 
-	test('A-10 an outdated app without a cookie is only told to renew itself', async ({
+	test('K-10 an outdated app without a cookie is only told to renew itself', async ({
 		connect
 	}) => {
 		const observer = await connect();

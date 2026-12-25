@@ -50,7 +50,7 @@ test.describe('PIN', () => {
 		entrance = undefined;
 	});
 
-	test('A-11 a device enters the PIN once', { tag: '@smoke' }, async ({ devices }) => {
+	test('K-11 a device enters the PIN once', { tag: '@smoke' }, async ({ devices }) => {
 		const observer = new Client();
 		await observer.expectMessage({ subject: 'connection-confirmed' });
 		const camera = await devices.openCamera('Nursery');
@@ -75,7 +75,7 @@ test.describe('PIN', () => {
 		await observer.close();
 	});
 
-	test('A-12 a new device is asked for the PIN before its mode', async ({ devices }) => {
+	test('K-12 a new device is asked for the PIN before its mode', async ({ devices }) => {
 		const { page } = await devices.openNewDevice({ signedOut: true });
 		await expect(page.getByTestId('pin-entry')).toBeVisible();
 		await expect(page.getByTestId('mode-selection')).toHaveCount(0);
@@ -88,7 +88,7 @@ test.describe('PIN', () => {
 		await expect(page.getByTestId('mode-selection')).toBeVisible();
 	});
 
-	test('A-13 wrong PINs are explained, and after five there is a break', async ({ devices }) => {
+	test('K-13 wrong PINs are explained, and after five there is a break', async ({ devices }) => {
 		// The break lasts a minute.
 		test.setTimeout(150_000);
 		entrance = await openEntrance('app-wrong-pin:3000');
@@ -122,7 +122,7 @@ test.describe('PIN', () => {
 		{ title: 'without a PIN', host: 'app-no-pin:3000' },
 		{ title: 'with too short a PIN', host: 'app-short-pin:3000' }
 	]) {
-		test(`A-14 a server ${title} is explained until it has one`, async ({ devices }) => {
+		test(`K-14 a server ${title} is explained until it has one`, async ({ devices }) => {
 			entrance = await openEntrance(host);
 			const { page } = await devices.openNewDevice({ address: entrance.address });
 			await expect(page.getByTestId('message-pin-not-set')).toContainText(PIN_NOT_SET);
@@ -134,7 +134,7 @@ test.describe('PIN', () => {
 		});
 	}
 
-	test('A-15 after a change of the PIN every device asks for it again', async ({ devices }) => {
+	test('K-15 after a change of the PIN every device asks for it again', async ({ devices }) => {
 		entrance = await openEntrance('localhost:3000');
 		const { address } = entrance;
 		const camera = await devices.openCamera('Nursery', { address, prepare: recordTracks });
@@ -161,7 +161,24 @@ test.describe('PIN', () => {
 		await expectMovingPicture(screenOf(monitor, camera));
 	});
 
-	test('A-16 a server that is gone for a while ends nothing', async ({ devices }) => {
+	test('K-19 without a secret every device asks again after a restart', async ({ devices }) => {
+		entrance = await openEntrance('app-no-secret:3000');
+		const { page } = await devices.openMonitor('Kitchen', {
+			address: entrance.address,
+			signedOut: true
+		});
+		await enterPin(page, PIN);
+		await expect(page.getByTestId('message-no-camera')).toBeVisible();
+
+		// Another server without a proper secret and with the same PIN: the same as a restart.
+		entrance.leadTo('app-short-secret:3000');
+
+		await expect(page.getByTestId('pin-entry')).toBeVisible();
+		await enterPin(page, PIN);
+		await expect(page.getByTestId('message-no-camera')).toBeVisible();
+	});
+
+	test('K-16 a server that is gone for a while ends nothing', async ({ devices }) => {
 		entrance = await openEntrance('localhost:3000');
 		const { address } = entrance;
 		const camera = await devices.openCamera('Nursery', { address });
@@ -188,7 +205,7 @@ test.describe('PIN', () => {
 		expect(await monitor.page.evaluate(() => 'isSamePage' in window)).toBe(true);
 	});
 
-	test('A-17 a server that does not answer at the start is waited for', async ({ devices }) => {
+	test('K-17 a server that does not answer at the start is waited for', async ({ devices }) => {
 		entrance = await openEntrance('localhost:3000');
 		const { page } = await devices.openNewDevice({ address: entrance.address });
 		await page.evaluate(async () => {

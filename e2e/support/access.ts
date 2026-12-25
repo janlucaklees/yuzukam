@@ -32,6 +32,11 @@ export async function sendPin(
 	};
 }
 
+/** Asks a server whether a device with this cookie may come in. Settles with the status. */
+export async function askAccess(host: string, cookie: string): Promise<number> {
+	return (await fetch(`http://${host}/api/access`, { headers: { Cookie: cookie } })).status;
+}
+
 /** What a device that knows the PIN has. Signing in is only shown where it is what a test is about. */
 export const ACCESS_COOKIE = (await sendPin('localhost:3000', PIN)).cookie;
 

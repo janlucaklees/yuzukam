@@ -6,7 +6,7 @@ import { validate as isValidUuid } from 'uuid';
 import { MIN_PIN_LENGTH, type AccessDenial } from '../src/types/Access';
 import CloseCodes from '../src/types/CloseCodes';
 
-import AccessControl from './AccessControl';
+import AccessControl, { MIN_SECRET_LENGTH } from './AccessControl';
 import createSecurityHeaders from './securityHeaders';
 import isOwnPage from './isOwnPage';
 import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
@@ -18,7 +18,7 @@ const SECURITY_HEADERS = createSecurityHeaders(PUBLIC_DIRECTORY);
 // In bytes. Only the PIN is ever sent as the body of a request.
 const MAX_REQUEST_SIZE = 4096;
 
-const accessControl = new AccessControl(process.env.YUZUKAM_PIN);
+const accessControl = new AccessControl(process.env.YUZUKAM_PIN, process.env.YUZUKAM_SECRET);
 
 type ClientData = {
 	version: string;
@@ -267,5 +267,11 @@ console.log(`Server running on http://localhost:${PORT}`);
 if (!accessControl.isPinSet()) {
 	console.error(
 		`Nobody can use Yuzukam yet: set YUZUKAM_PIN to at least ${MIN_PIN_LENGTH} characters and restart.`
+	);
+}
+
+if (!accessControl.isSecretSet) {
+	console.error(
+		`Every device has to enter the PIN again after each restart: YUZUKAM_SECRET is missing or shorter than ${MIN_SECRET_LENGTH} characters. Make one with "openssl rand -hex 32", set it and restart.`
 	);
 }

@@ -11,29 +11,44 @@ x-app: &app
 services:
   app:
     <<: *app
-    environment:
+    environment: &settings
       YUZUKAM_PIN: &pin 'yuzu-Größe 1'
+      YUZUKAM_SECRET: 'only for tests, but long enough to count'
 
   # Servers for the tests of the PIN. Wrong PINs block a server for minutes, so each test that enters
   # them has one of its own.
   app-guessing:
     <<: *app
-    environment:
-      YUZUKAM_PIN: *pin
+    environment: *settings
   app-wrong-pin:
     <<: *app
-    environment:
-      YUZUKAM_PIN: *pin
+    environment: *settings
   app-other-pin:
     <<: *app
     environment:
+      <<: *settings
       YUZUKAM_PIN: 'another PIN'
   app-short-pin:
     <<: *app
     environment:
+      <<: *settings
       YUZUKAM_PIN: '12345'
   app-no-pin:
     <<: *app
+  app-other-secret:
+    <<: *app
+    environment:
+      <<: *settings
+      YUZUKAM_SECRET: 'just as long as the one of the others, but another'
+  app-no-secret:
+    <<: *app
+    environment:
+      YUZUKAM_PIN: *pin
+  app-short-secret:
+    <<: *app
+    environment:
+      YUZUKAM_PIN: *pin
+      YUZUKAM_SECRET: &short-secret 'thirty-one characters, too few.'
 
   tests:
     build:
@@ -49,6 +64,7 @@ services:
     environment:
       HOME: /tmp
       YUZUKAM_PIN: *pin
+      SHORT_SECRET: *short-secret
       APP_VERSION: '${APP_VERSION:?start this through mise}'
       CI: '${CI:-}'
     volumes:

@@ -40,8 +40,13 @@ Traefik - which also can create and renew the certificate automatically. The pro
 `Host` header unchanged (Traefik does); otherwise Yuzukam refuses its own page as a foreign one.
 A detailed guide is in the making.
 
-Choose a PIN and give it to Yuzukam in the environment variable `YUZUKAM_PIN`. Without one, nobody can
-use it.
+Yuzukam needs two environment variables:
+
+- `YUZUKAM_PIN` is what you enter once on every device. Choose it yourself. Without one, nobody can use
+  Yuzukam.
+- `YUZUKAM_SECRET` is what Yuzukam recognises a device by that has entered the PIN. You never enter it
+  anywhere. Without one of at least 32 characters, every device asks for the PIN again after each
+  restart.
 
 ```yaml
 services:
@@ -49,7 +54,15 @@ services:
     image: ghcr.io/janlucaklees/yuzukam:latest
     restart: unless-stopped
     environment:
-      YUZUKAM_PIN: '${YUZUKAM_PIN}' # from a file named .env next to this one
+      # Both from a file named .env next to this one.
+      YUZUKAM_PIN: '${YUZUKAM_PIN}'
+      YUZUKAM_SECRET: '${YUZUKAM_SECRET}'
+```
+
+This adds a random secret to the `.env` file:
+
+```bash
+echo "YUZUKAM_SECRET='$(openssl rand -hex 32)'" >> .env
 ```
 
 - The PIN has at least 6 characters. Letters and symbols are fine too. In the `.env` file, put it in
@@ -57,7 +70,8 @@ services:
 - Take a long one, such as four random words, if your Yuzukam can be reached from the internet.
 - Every device asks for the PIN once and remembers that it may come in.
 - To change the PIN, change the variable and start the container anew. Every device then asks for the
-  new one. Do this when a device gets lost.
+  new one. Do this when a device gets lost. A new secret signs every device out as well, with the PIN
+  staying the same.
 - After five wrong PINs, only one more try per minute is possible, for all devices together. Devices
   that are already in don't notice.
 
@@ -114,7 +128,8 @@ If setting up a domain and DNS provider isn't an option for you, two fallbacks e
 named `.env`, which git ignores:
 
 ```bash
-echo "YUZUKAM_PIN='choose-one'" > .env
+echo "YUZUKAM_PIN='choose-one'" >> .env
+echo "YUZUKAM_SECRET='$(openssl rand -hex 32)'" >> .env
 ```
 
 ## Tests
