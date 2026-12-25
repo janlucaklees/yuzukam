@@ -199,15 +199,21 @@ and the permission to use them is remembered. In U-15, U-18 and U-19 the test hi
 
 ## Missing devices
 
-| Id  | Given                                                  | Steps                                                                 | Expected                                                                                                                     |
-| --- | ------------------------------------------------------ | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| G-1 | camera "Nursery" open; a new device without a camera   | press "Send"; press "Watch instead"; close the page and open it again | the message that the device has no camera, instead of the selection; then the picture of "Nursery", also after opening again |
-| G-2 | as G-1, without a microphone                           | as G-1                                                                | as G-1, naming the microphone                                                                                                |
-| G-3 | as G-1, without both                                   | as G-1                                                                | as G-1, naming both                                                                                                          |
-| G-4 | a camera without a camera device, the message is shown | plug one in                                                           | the selection of camera and microphone appears without a reload                                                              |
-| G-5 | a camera; the browser itself finds no camera device    | open the app; press "Watch instead"                                   | the message that the device has no camera; then the device is a monitor                                                      |
+| Id  | Given                                                                                                | Steps                                                                 | Expected                                                                                                                     |
+| --- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| G-1 | camera "Nursery" open; a new device without a camera                                                 | press "Send"; press "Watch instead"; close the page and open it again | the message that the device has no camera, instead of the selection; then the picture of "Nursery", also after opening again |
+| G-2 | as G-1, without a microphone                                                                         | as G-1                                                                | as G-1, naming the microphone                                                                                                |
+| G-3 | as G-1, without both                                                                                 | as G-1                                                                | as G-1, saying that a camera, a microphone or both are missing                                                               |
+| G-4 | a camera without a camera device, the message is shown                                               | plug one in                                                           | the selection of camera and microphone appears without a reload                                                              |
+| G-5 | a camera; the browser itself finds no camera device                                                  | open the app; press "Watch instead"                                   | the message that the device has no camera; then the device is a monitor                                                      |
+| G-6 | as G-4; the permission is undecided and the browser lists nothing                                    | as G-4                                                                | as G-4                                                                                                                       |
+| G-7 | monitor open; a camera whose devices work; the permission is undecided and the browser lists nothing | open the app; confirm camera and microphone                           | the monitor shows the picture                                                                                                |
+| G-8 | as G-5; the permission is undecided and the browser lists nothing                                    | as G-5                                                                | the message that a camera, a microphone or both are missing; then the device is a monitor                                    |
 
-In G-1 to G-4 the test hides the devices from the app. In G-5 the browser runs without a fake camera.
+In G-1 to G-4 and G-6 the test hides the devices and refuses them in place of the browser. In G-5 and G-8
+the browser runs without a fake camera, and refuses by itself. The automated browser never leaves a
+permission undecided, so in G-6 to G-8 the test pretends that it is, until the app has opened camera and
+microphone.
 
 ## Offline and outdated
 

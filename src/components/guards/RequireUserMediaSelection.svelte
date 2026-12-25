@@ -18,8 +18,6 @@
 
 	let isDeviceSelectionRequired: boolean | undefined = $state(undefined);
 
-	// TODO: Check for input devices, if none are found message to offer switching to monitor mode.
-
 	onMount(async () => {
 		await loadMediaDevices();
 		isInitializing = false;

@@ -2,6 +2,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 
 import { expect, reopenDevice, screenOf, test } from '../../support/devices';
 import { expectMovingPicture } from '../../support/media';
+import { leavePermissionUndecided } from '../../support/permission';
 
 type Kind = 'videoinput' | 'audioinput';
 
@@ -13,10 +14,20 @@ function without(...kinds: Kind[]): (context: BrowserContext) => Promise<void> {
 			if (!navigator.mediaDevices) {
 				return;
 			}
+			const missing = (): string[] =>
+				(window as unknown as { missingKinds: string[] }).missingKinds;
 			const enumerate = navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices);
-			navigator.mediaDevices.enumerateDevices = async (): Promise<MediaDeviceInfo[]> => {
-				const { missingKinds } = window as unknown as { missingKinds: string[] };
-				return (await enumerate()).filter(({ kind }) => !missingKinds.includes(kind));
+			navigator.mediaDevices.enumerateDevices = async (): Promise<MediaDeviceInfo[]> =>
+				(await enumerate()).filter(({ kind }) => !missing().includes(kind));
+			const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+			navigator.mediaDevices.getUserMedia = async (constraints): Promise<MediaStream> => {
+				if (
+					(constraints?.video && missing().includes('videoinput')) ||
+					(constraints?.audio && missing().includes('audioinput'))
+				) {
+					throw new DOMException('Requested device not found', 'NotFoundError');
+				}
+				return open(constraints);
 			};
 		}, kinds);
 	};
@@ -36,7 +47,7 @@ for (const { id, title, missing, message } of [
 		id: 'G-3',
 		title: 'both',
 		missing: ['videoinput', 'audioinput'],
-		message: 'has neither a camera nor a microphone.'
+		message: 'is missing a camera, a microphone or both.'
 	}
 ] satisfies { id: string; title: string; missing: Kind[]; message: string }[]) {
 	test(`${id} a device without ${title} is told so and can watch`, async ({ devices }) => {
@@ -55,14 +66,33 @@ for (const { id, title, missing, message } of [
 	});
 }
 
-test('G-4 a camera that is plugged in later is noticed', async ({ devices }) => {
-	const { page } = await devices.openUnpreparedCamera('Nursery', {
-		prepare: without('videoinput')
+for (const { id, title, prepare } of [
+	{ id: 'G-4', title: 'after the permission was given', prepare: without('videoinput') },
+	{
+		id: 'G-6',
+		title: 'before the permission was given',
+		prepare: async (context: BrowserContext) => {
+			await without('videoinput')(context);
+			await leavePermissionUndecided(context);
+		}
+	}
+]) {
+	test(`${id} a camera plugged in later is noticed, ${title}`, async ({ devices }) => {
+		const { page } = await devices.openUnpreparedCamera('Nursery', { prepare });
+		await expect(page.getByTestId('message-no-device')).toBeVisible();
+
+		await plugIn(page);
+
+		await expect(page.getByTestId('device-selection')).toBeVisible();
+		await expect(page.getByTestId('message-no-device')).toHaveCount(0);
 	});
-	await expect(page.getByTestId('message-no-device')).toBeVisible();
+}
 
-	await plugIn(page);
+test('G-7 a browser that lists nothing before the permission is given can send', async ({
+	devices
+}) => {
+	const monitor = await devices.openMonitor('Kitchen');
+	const camera = await devices.openCamera('Nursery', { prepare: leavePermissionUndecided });
 
-	await expect(page.getByTestId('device-selection')).toBeVisible();
-	await expect(page.getByTestId('message-no-device')).toHaveCount(0);
+	await expectMovingPicture(screenOf(monitor, camera));
 });

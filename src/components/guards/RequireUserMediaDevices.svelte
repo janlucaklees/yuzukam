@@ -1,74 +1,48 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 
-	import { type } from '$stores/type';
+	import {
+		findMissingDevice,
+		findUnlistedDevice,
+		type MissingDevice
+	} from '$lib/findMissingDevice';
 
-	import pickOne from '$lib/pickOne';
-
-	import Message from '$components/Message.svelte';
+	import MissingDeviceMessage from '$components/MissingDeviceMessage.svelte';
 
 	interface Props {
 		children: Snippet;
 	}
 
+	// Needs the permission to use camera and microphone.
 	let { children }: Props = $props();
 
-	let deviceKinds: MediaDeviceKind[] | undefined = $state();
-	const hasCamera = $derived(deviceKinds?.includes('videoinput'));
-	const hasMicrophone = $derived(deviceKinds?.includes('audioinput'));
-
-	const missing = $derived.by(() => {
-		if (!hasCamera && !hasMicrophone) {
-			return 'neither a camera nor a microphone';
-		}
-
-		return hasCamera ? 'no microphone' : 'no camera';
-	});
+	let isChecked = $state(false);
+	let missingDevice: MissingDevice | undefined = $state();
+	let latestCheck = 0;
 
 	onMount(() => {
-		void updateDeviceKinds();
+		void check();
 
-		navigator.mediaDevices?.addEventListener('devicechange', updateDeviceKinds);
+		navigator.mediaDevices.addEventListener('devicechange', check);
 
-		return (): void => {
-			navigator.mediaDevices?.removeEventListener('devicechange', updateDeviceKinds);
-		};
+		return (): void => navigator.mediaDevices.removeEventListener('devicechange', check);
 	});
 
-	async function updateDeviceKinds(): Promise<void> {
-		// On an insecure page there is nothing to ask. The permission is denied there, which is explained
-		// elsewhere.
-		if (!navigator.mediaDevices) {
-			deviceKinds = ['videoinput', 'audioinput'];
-			return;
-		}
+	async function check(): Promise<void> {
+		const thisCheck = ++latestCheck;
 
-		// The kinds are known even before any permission is given.
-		const devices = await navigator.mediaDevices.enumerateDevices();
-		deviceKinds = devices.map(({ kind }) => kind);
+		// With both listed there is no need to open them.
+		const result = (await findUnlistedDevice()) && (await findMissingDevice());
+
+		if (thisCheck === latestCheck) {
+			missingDevice = result;
+			isChecked = true;
+		}
 	}
 </script>
 
-{#if hasCamera && hasMicrophone}
+{#if missingDevice}
+	<MissingDeviceMessage {missingDevice} />
+{:else if isChecked}
 	{@render children()}
-{:else if deviceKinds}
-	<Message
-		testId="message-no-device"
-		imageSource="yuzu_searching.png"
-		message={pickOne([
-			'Uh-oh... I can’t find everything I need!',
-			'Hmm... something is missing here!',
-			'Huh? I looked everywhere, but something is missing!'
-		])}
-		hint="This device has {missing}. To send from it, please connect what is missing. I’ll go on by myself then."
-	>
-		<button
-			type="button"
-			data-testid="watch-instead"
-			onclick={() => type.set('monitor')}
-			class="mb-6 cursor-pointer rounded-xl bg-yellow-300 px-6 py-3 text-2xl outline-offset-2 outline-gray-800 hover:bg-yellow-400 focus-visible:outline-4"
-		>
-			Watch instead
-		</button>
-	</Message>
 {/if}

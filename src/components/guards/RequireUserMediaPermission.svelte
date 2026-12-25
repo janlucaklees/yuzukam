@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Message from '$components/Message.svelte';
+	import MissingDeviceMessage from '$components/MissingDeviceMessage.svelte';
+	import { findMissingDevice, type MissingDevice } from '$lib/findMissingDevice';
 	import pickOne from '$lib/pickOne';
 	import UserMediaPermissionHelper, {
 		type UserMediaPermissionState
@@ -13,6 +15,7 @@
 		isSupported: undefined,
 		state: undefined
 	});
+	let missingDevice: MissingDevice | undefined = $state();
 
 	onMount(() => {
 		//
@@ -26,23 +29,36 @@
 		});
 
 		// Initialize the helper and prompt for permissions if not already granted
-		void userMediaPermissionHelper.initialize().then(() => {
-			const state = userMediaPermissionHelper!.getState();
+		void userMediaPermissionHelper.initialize().then(promptForPermissions);
 
-			if (state.isSupported && state.state === 'prompt') {
-				userMediaPermissionHelper!.promptForPermissions();
-			}
-		});
+		navigator.mediaDevices?.addEventListener('devicechange', promptAgain);
 
 		return (): void => {
+			navigator.mediaDevices?.removeEventListener('devicechange', promptAgain);
+
 			void userMediaPermissionHelper!.destroy();
 			userMediaPermissionHelper = undefined;
 		};
 	});
+
+	async function promptForPermissions(): Promise<void> {
+		if (userMediaPermissionHelper?.getState().state === 'prompt') {
+			// Without a device the browser does not ask for the permission, so it stays undecided.
+			missingDevice = await findMissingDevice();
+		}
+	}
+
+	function promptAgain(): void {
+		if (missingDevice) {
+			void promptForPermissions();
+		}
+	}
 </script>
 
 {#if userMediaPermissionState.state === 'granted'}
 	{@render children()}
+{:else if userMediaPermissionState.state === 'prompt' && missingDevice}
+	<MissingDeviceMessage {missingDevice} />
 {:else if userMediaPermissionState.state === 'prompt'}
 	<Message
 		testId="message-permission-prompt"

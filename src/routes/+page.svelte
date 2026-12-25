@@ -20,13 +20,13 @@
 			<RequireSignalingSocketConnection>
 				<PeerProvider>
 					{#if $type === 'camera'}
-						<RequireUserMediaDevices>
-							<RequireUserMediaPermission>
+						<RequireUserMediaPermission>
+							<RequireUserMediaDevices>
 								<RequireUserMediaSelection>
 									<Camera />
 								</RequireUserMediaSelection>
-							</RequireUserMediaPermission>
-						</RequireUserMediaDevices>
+							</RequireUserMediaDevices>
+						</RequireUserMediaPermission>
 					{:else}
 						<RequireCameraPeerPresence>
 							<Monitor />
