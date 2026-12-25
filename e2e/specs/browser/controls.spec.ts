@@ -194,3 +194,25 @@ test('C-11 a monitor opened later gets nothing from a camera that is switched of
 	await expectBlackPicture(screen);
 	await expectSilence(screen);
 });
+
+test('C-12 what is switched off stays off when the camera was offline', async ({ devices }) => {
+	const camera = await devices.openCamera('Nursery');
+	const monitor = await devices.openMonitor('Kitchen');
+	const screen = screenOf(monitor, camera);
+	await expectMovingPicture(screen);
+	await pressCameraAndMicrophoneButton(camera.page);
+	await expectBlackPicture(screen);
+
+	await camera.context.setOffline(true);
+	await expect(camera.page.getByTestId('message-offline')).toBeVisible();
+	await camera.context.setOffline(false);
+
+	await expectOwnPicture(camera.page);
+	await expectButtonsShow(camera.page, 'off');
+	await expectBlackPicture(screen);
+	await expectSilence(screen);
+
+	await pressCameraAndMicrophoneButton(camera.page);
+	await expectMovingPicture(screen);
+	await expectSound(screen);
+});

@@ -76,6 +76,7 @@ Unless a case says otherwise:
 | C-9  | as C-7                                                           | choose the second camera in the settings of the camera; press both buttons        | as C-8                                                                                                                                                                                            |
 | C-10 | as C-7                                                           | camera and microphone break off, and the app opens them again; press both buttons | as C-8                                                                                                                                                                                            |
 | C-11 | camera open, both its buttons switched off                       | open a monitor                                                                    | the monitor gets a black picture and silence                                                                                                                                                      |
+| C-12 | as C-7                                                           | take the camera offline; bring it back online; press both buttons                 | back online the buttons still show "off" and the monitor gets a black picture and silence; after pressing them, picture and sound arrive                                                          |
 
 In C-10 the test tells the app that camera and microphone ended. The fake ones cannot be unplugged.
 
@@ -153,6 +154,9 @@ server tells the others about it.
 
 The app does not do these yet, tried with the fake devices. Each gets its test together with the fix:
 
+- The chosen camera and microphone are the ones in use. The app names them to the browser only as a
+  preference, and Chromium opens the first ones all the same. Seen with the fake devices; not tried
+  with real ones. The tests only check that the choice is offered and remembered.
 - A device whose connection to the server breaks off is found by the others again.
 - A device without any camera gets an explanation.
 - A monitor that plays with sound still does so after the camera was reloaded.
@@ -160,9 +164,6 @@ The app does not do these yet, tried with the fake devices. Each gets its test t
 
 These the test environment cannot show, or their behaviour is about to change:
 
-- Whether the chosen camera and microphone are the ones in use. With the fake devices the browser
-  always opens the first ones; whether that also happens with real devices is not known. The tests only
-  check that the choice is offered and remembered.
 - The message shown while the browser asks for permission: the automated browser answers at once.
 - The message for a camera that fails although it is permitted (used by another program): the fake
   cameras do not fail.

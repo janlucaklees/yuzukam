@@ -14,6 +14,11 @@ interface UserMediaServiceEventMap extends Record<string, unknown[]> {
 	error: [error: unknown];
 }
 
+// Whether microphone and camera are switched on. Belongs to the device, not to a stream or to one
+// service: the camera view is built anew after every loss of the network, and what was switched off
+// must not be sent again then. Starts over with a reload of the page.
+const enabledState: EnabledState = { audio: true, video: true };
+
 export default class UserMediaService {
 	private eventSystem = new EventSystem<UserMediaServiceEventMap>();
 
@@ -32,9 +37,6 @@ export default class UserMediaService {
 
 	private stream: MediaStream | undefined;
 
-	// Whether microphone and camera are switched on. Belongs to the device, so it outlives any stream.
-	private enabledState: EnabledState = { audio: true, video: true };
-
 	private latestRestart = 0;
 
 	public async updateConstraints(constraints: MediaStreamConstraints): Promise<void> {
@@ -44,19 +46,19 @@ export default class UserMediaService {
 	}
 
 	public getEnabledState(): EnabledState {
-		return { ...this.enabledState };
+		return { ...enabledState };
 	}
 
 	public setEnabledState(state: Partial<EnabledState>): void {
-		Object.assign(this.enabledState, state);
+		Object.assign(enabledState, state);
 		this.applyEnabledState(this.stream);
 
 		this.eventSystem.dispatch('enabled-state', [this.getEnabledState()]);
 	}
 
 	private applyEnabledState(stream: MediaStream | undefined): void {
-		stream?.getAudioTracks().forEach((track) => (track.enabled = this.enabledState.audio));
-		stream?.getVideoTracks().forEach((track) => (track.enabled = this.enabledState.video));
+		stream?.getAudioTracks().forEach((track) => (track.enabled = enabledState.audio));
+		stream?.getVideoTracks().forEach((track) => (track.enabled = enabledState.video));
 	}
 
 	private async restartStream(): Promise<void> {
