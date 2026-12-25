@@ -11,6 +11,9 @@ x-app: &app
 services:
   app:
     <<: *app
+    # Starts the server again five seconds after a test has ended it.
+    init: true
+    command: ['sh', '-c', 'while :; do bun run server.js; sleep 5; done']
     environment: &settings
       YUZUKAM_PIN: &pin 'yuzu-Größe 1'
       YUZUKAM_SECRET: 'only for tests, but long enough to count'
@@ -59,6 +62,8 @@ services:
     # Browsers give out camera and microphone only on a secure origin. Sharing the app's network
     # makes the app reachable as http://localhost:3000, which counts as one.
     network_mode: 'service:app'
+    # For the tests to be able to end the server.
+    pid: 'service:app'
     init: true
     shm_size: '1gb'
     environment:

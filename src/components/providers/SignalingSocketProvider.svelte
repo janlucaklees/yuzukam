@@ -38,7 +38,8 @@
 
 	// Reload the app once, if the socket gives an error. We only want to reload once, to update the
 	// app. If that does not work, then we do not want to spam the server with reloads. While the server
-	// can't be reached there is nothing to load the app from, so just wait for it.
+	// can't be reached there is nothing to load the app from, and the video connections run on without it,
+	// so just wait.
 	socket.on('error', async (error) => {
 		console.error(error);
 

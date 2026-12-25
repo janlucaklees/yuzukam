@@ -6,7 +6,11 @@
 		root?: HTMLElement;
 		stream: MediaStream | undefined;
 		muted?: boolean;
+		/** The browser refused to play with sound, and so does not play at all. */
+		onSoundBlocked?: () => void;
 		info?: Snippet;
+		/** Shown in the middle of the picture. */
+		notice?: Snippet;
 		controls?: Snippet;
 		testId?: string;
 	}
@@ -16,21 +20,36 @@
 		root = $bindable(),
 		stream,
 		muted = true,
+		onSoundBlocked,
 		info,
+		notice,
 		controls,
 		testId
 	}: Props = $props();
 
-	function srcObject(
-		node: HTMLVideoElement,
-		stream: MediaStream
-	): { update(nextStream: MediaStream): void } {
-		node.srcObject = stream;
-		return {
-			update(nextStream: MediaStream): void {
-				node.srcObject = nextStream;
+	let video: HTMLVideoElement | undefined = $state();
+
+	$effect(() => {
+		if (!video || !stream) {
+			return;
+		}
+
+		if (video.srcObject !== stream) {
+			video.srcObject = stream;
+		}
+
+		void play(video, muted);
+	});
+
+	// Browsers may refuse to play sound until someone has touched the page.
+	async function play(video: HTMLVideoElement, isMuted: boolean): Promise<void> {
+		try {
+			await video.play();
+		} catch (error: unknown) {
+			if (!isMuted && error instanceof DOMException && error.name === 'NotAllowedError') {
+				onSoundBlocked?.();
 			}
-		};
+		}
 	}
 </script>
 
@@ -42,7 +61,7 @@
 	{#if stream}
 		<video
 			data-testid="screen-video"
-			use:srcObject={stream}
+			bind:this={video}
 			class="h-full w-full object-cover"
 			autoplay
 			{muted}
@@ -62,6 +81,12 @@
 			class="absolute top-2 left-2 flex items-center gap-2 rounded-full bg-yellow-200 px-3 py-1 text-xs"
 		>
 			{@render info?.()}
+		</div>
+	{/if}
+
+	{#if notice}
+		<div class="absolute inset-0 flex items-center justify-center p-4">
+			{@render notice()}
 		</div>
 	{/if}
 

@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
+
+	import destroyStream from '$lib/destroyStream';
 
 	import Screen from '$components/Screen.svelte';
 
@@ -26,13 +28,27 @@
 		MediaStream
 	>();
 
+	let isDestroyed = false;
+
 	onMount(async () => {
 		availableVideoDevices.forEach(async (device) => {
 			const stream = await navigator.mediaDevices.getUserMedia({
-				video: { deviceId: device.deviceId }
+				video: { deviceId: { exact: device.deviceId } }
 			});
+
+			// The selection can be over before the camera has opened.
+			if (isDestroyed) {
+				destroyStream(stream);
+				return;
+			}
+
 			availableVideoDeviceStreams.set(device.deviceId, stream);
 		});
+	});
+
+	onDestroy(() => {
+		isDestroyed = true;
+		availableVideoDeviceStreams.forEach(destroyStream);
 	});
 
 	function confirmSelection(): void {

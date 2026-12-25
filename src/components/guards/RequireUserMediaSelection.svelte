@@ -3,6 +3,7 @@
 
 	import { selectedVideoInput } from '$stores/selectedVideoInput';
 	import { selectedAudioInput } from '$stores/selectedAudioInput';
+	import { loadMediaDevices, mediaDevices } from '$stores/mediaDevices';
 
 	import determineMediaDevice from '$lib/determineMediaDevice';
 
@@ -12,18 +13,13 @@
 
 	let isInitializing: boolean = $state(true);
 
-	let availableAudioDevices: MediaDeviceInfo[] = $state([]);
-	let availableVideoDevices: MediaDeviceInfo[] = $state([]);
+	const availableAudioDevices = $derived($mediaDevices.filter(({ kind }) => kind === 'audioinput'));
+	const availableVideoDevices = $derived($mediaDevices.filter(({ kind }) => kind === 'videoinput'));
 
 	let isDeviceSelectionRequired: boolean | undefined = $state(undefined);
 
-	// TODO: Check for input devices, if none are found message to offer switching to monitor mode.
-
 	onMount(async () => {
-		// TODO: Put this into a shared rune
-		const devices = await navigator.mediaDevices.enumerateDevices();
-		availableAudioDevices = devices.filter((device) => device.kind === 'audioinput');
-		availableVideoDevices = devices.filter((device) => device.kind === 'videoinput');
+		await loadMediaDevices();
 		isInitializing = false;
 	});
 
@@ -36,10 +32,11 @@
 		const videoDevice = determineMediaDevice(availableVideoDevices, $selectedVideoInput);
 
 		if (audioDevice && videoDevice) {
-			// Persist the devices to be used.
+			// Persist the devices to be used. One that is still hidden has no id, and must not replace what
+			// was chosen before.
 			// TODO: make sure this does not trigger re-renders.
-			selectedAudioInput.set(audioDevice.deviceId);
-			selectedVideoInput.set(videoDevice.deviceId);
+			selectedAudioInput.set(audioDevice.deviceId || $selectedAudioInput);
+			selectedVideoInput.set(videoDevice.deviceId || $selectedVideoInput);
 
 			// TODO make this a $derived
 			isDeviceSelectionRequired = false;

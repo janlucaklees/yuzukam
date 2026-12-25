@@ -9,48 +9,58 @@
 	import filterPeersByType from '$lib/filterPeersByType';
 	import pickOne from '$lib/pickOne';
 
-	import { type ClientMetadata } from '$types/ClientMetadata';
+	import type { Peer } from '$types/Peer';
 
 	import Transmitter from '$components/Transmitter.svelte';
 	import LocalScreen from '$components/LocalScreen.svelte';
 	import Message from '$components/Message.svelte';
 
-	const peers: SvelteMap<string, ClientMetadata> = getContext('peers');
+	const peers: SvelteMap<string, Peer> = getContext('peers');
 	const monitors = $derived(filterPeersByType(peers, 'monitor'));
 
 	let stream: MediaStream | undefined = $state();
 	let error: string | undefined = $state();
 
-	onMount(() => {
-		let userMediaService: UserMediaService | undefined = new UserMediaService({
-			audio: { deviceId: $selectedAudioInput },
-			video: { deviceId: $selectedVideoInput }
-		});
+	const userMediaService = new UserMediaService();
+	let enabledState = $state(userMediaService.getEnabledState());
 
+	// Without an id, because the browser hides it, any device will do.
+	function exactly(deviceId: string): ConstrainDOMString | undefined {
+		return deviceId === '' ? undefined : { exact: deviceId };
+	}
+
+	// Not every error a browser gives here is an `Error`, and some come without a message.
+	function describeError(error: unknown): string {
+		const { name, message } = error as Partial<Error>;
+
+		return message || name || String(error);
+	}
+
+	onMount(() => {
 		userMediaService.on('stream', (newStream) => {
 			stream = newStream;
+			error = undefined;
+		});
+
+		userMediaService.on('enabled-state', (newState) => {
+			enabledState = newState;
 		});
 
 		userMediaService.on('error', (newError) => {
-			if (newError instanceof Error) {
-				error = newError.message;
-			} else if (typeof newError === 'string') {
-				error = newError;
-			} else {
-				console.error(newError);
-			}
+			console.error(newError);
+			error = describeError(newError);
 		});
 
+		// Starts the stream, and starts it again whenever another device is chosen.
 		$effect(() => {
-			void userMediaService?.updateConstraints({
-				audio: { deviceId: $selectedAudioInput },
-				video: { deviceId: $selectedVideoInput }
+			void userMediaService.updateConstraints({
+				audio: { deviceId: exactly($selectedAudioInput) },
+				video: { deviceId: exactly($selectedVideoInput) }
 			});
 		});
 
 		return () => {
-			userMediaService?.destroy();
-			userMediaService = undefined;
+			userMediaService.destroy();
 			stream = undefined;
 		};
 	});
@@ -69,11 +79,19 @@
 	/>
 {:else}
 	<div class="relative mx-auto flex h-svh max-w-3xl flex-col px-2 py-2">
-		<LocalScreen mediaStream={stream} name="You" testId="local-screen" />
+		<LocalScreen
+			mediaStream={stream}
+			name="You"
+			testId="local-screen"
+			isVideoEnabled={enabledState.video}
+			isAudioEnabled={enabledState.audio}
+			onToggleVideo={(isEnabled) => userMediaService.setEnabledState({ video: isEnabled })}
+			onToggleAudio={(isEnabled) => userMediaService.setEnabledState({ audio: isEnabled })}
+		/>
 
 		{#if stream}
 			<div class="connected-monitors flex flex-col gap-2">
-				{#each monitors as peer (peer.uuid)}
+				{#each monitors as peer (peer.session)}
 					<Transmitter {peer} {stream} />
 				{/each}
 			</div>

@@ -28,17 +28,37 @@ export default defineConfig({
 				// permission question is answered with yes, and then a refusal can't be tested.
 				channel: 'chromium',
 				launchOptions: {
-					// Two cameras with a moving picture and three beeping microphones.
-					args: ['--use-fake-device-for-media-stream=device-count=2']
+					// Three cameras with a moving picture and three beeping microphones. Chromium makes the
+					// second one a depth camera, whose picture it does not send over a video connection.
+					args: ['--use-fake-device-for-media-stream=device-count=3']
 				}
 			}
 		},
 		{
+			name: 'no-camera',
+			testDir: './specs/no-camera',
+			use: {
+				...devices['Desktop Chrome'],
+				channel: 'chromium',
+				launchOptions: { args: ['--use-fake-device-for-media-stream=device-count=0'] }
+			}
+		},
+		{
 			// Chromium itself keeps foreign pages away from a server in the local network, so only here
-			// it is the server that refuses them.
+			// it is the server that refuses them. And only Firefox hides the ids of the devices.
 			name: 'firefox',
 			testDir: './specs/firefox',
-			use: devices['Desktop Firefox']
+			use: {
+				...devices['Desktop Firefox'],
+				launchOptions: {
+					firefoxUserPrefs: {
+						// One camera and one microphone, and the permission to use them is remembered.
+						'media.navigator.streams.fake': true,
+						'permissions.default.camera': 1,
+						'permissions.default.microphone': 1
+					}
+				}
+			}
 		}
 	]
 });

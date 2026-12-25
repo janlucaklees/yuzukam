@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { fade, slide } from 'svelte/transition';
 	import { CloseOutline, SettingsOutline } from 'svelte-ionicons';
 
@@ -7,6 +6,7 @@
 	import { name } from '$stores/name';
 	import { selectedVideoInput } from '$stores/selectedVideoInput';
 	import { selectedAudioInput } from '$stores/selectedAudioInput';
+	import { mediaDevices } from '$stores/mediaDevices';
 
 	import { MAX_NAME_LENGTH } from '$types/ClientMetadata';
 
@@ -15,15 +15,8 @@
 
 	let isMenuOpen = $state(false);
 
-	let availableAudioDevices: MediaDeviceInfo[] = $state([]);
-	let availableVideoDevices: MediaDeviceInfo[] = $state([]);
-
-	onMount(async () => {
-		// TODO: Put this into a shared rune
-		const devices = await navigator.mediaDevices.enumerateDevices();
-		availableAudioDevices = devices.filter((device) => device.kind === 'audioinput');
-		availableVideoDevices = devices.filter((device) => device.kind === 'videoinput');
-	});
+	const availableAudioDevices = $derived($mediaDevices.filter(({ kind }) => kind === 'audioinput'));
+	const availableVideoDevices = $derived($mediaDevices.filter(({ kind }) => kind === 'videoinput'));
 </script>
 
 {#if isMenuOpen}

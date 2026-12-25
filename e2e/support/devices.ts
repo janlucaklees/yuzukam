@@ -32,7 +32,7 @@ export type Device = {
 	context: BrowserContext;
 };
 
-type Devices = {
+export type Devices = {
 	/** Opens a camera and waits until it shows its own picture. */
 	openCamera: (name: string, options?: Options) => Promise<Device>;
 	/** Opens a monitor. Does not wait for any camera. */
@@ -55,7 +55,10 @@ async function openDevice(
 	const { address = 'http://localhost:3000' } = options;
 	const context = await browser.newContext({
 		baseURL: address,
-		permissions: options.permissions ?? ['camera', 'microphone'],
+		// Firefox knows no such permissions; there the settings of the browser allow it.
+		...(browser.browserType().name() === 'chromium' && {
+			permissions: options.permissions ?? ['camera', 'microphone']
+		}),
 		// Not an init script: that would run again on a reload and undo changed settings.
 		storageState: {
 			cookies: options.signedOut ? [] : [browserCookie],
@@ -106,15 +109,12 @@ export async function confirmDeviceSelection(page: Page): Promise<void> {
 	await expectOwnPicture(page);
 }
 
-/**
- * The camera shows its own picture and has settled: it opens its camera twice in a row, and the
- * second picture replaces the first.
- */
+/** The camera shows its own picture. */
 export async function expectOwnPicture(page: Page): Promise<void> {
 	const video = page.getByTestId('local-screen').getByTestId('screen-video');
 	await expect
 		.poll(() => video.evaluate((node) => (node as HTMLVideoElement).currentTime))
-		.toBeGreaterThan(1);
+		.toBeGreaterThan(0);
 }
 
 export const test = base.extend<{ devices: Devices }>({
@@ -185,6 +185,14 @@ export async function openSettings(page: Page): Promise<void> {
 export async function closeSettings(page: Page): Promise<void> {
 	await page.getByTestId('settings-toggle').click();
 	await expect(page.getByTestId('settings-panel')).toHaveCount(0);
+}
+
+export async function chooseMicrophone(page: Page, label: string): Promise<void> {
+	await page.getByTestId('settings-microphone').selectOption({ label });
+}
+
+export async function chooseCamera(page: Page, label: string): Promise<void> {
+	await page.getByTestId('settings-camera').selectOption({ label });
 }
 
 /** The text of the option that a selection field shows. */

@@ -2,7 +2,6 @@ import type { Callback } from '$types/Callback';
 
 import AbstractAsyncLifecycledClass from '$lib/AbstractAsyncLifecycledClass';
 import { EventSystem, InertEventSystem, type EventSystemInterface } from '$lib/event-system';
-import destroyStream from '$lib/destroyStream';
 
 type UserMediaPermissionState =
 	| {
@@ -32,18 +31,6 @@ export default class UserMediaPermissionHelper extends AbstractAsyncLifecycledCl
 
 	public getState(): UserMediaPermissionState {
 		return this.state;
-	}
-
-	public promptForPermissions(): void {
-		// We need to get the user media to trigger the prompt in the browser.
-		navigator.mediaDevices
-			.getUserMedia({ video: true, audio: true })
-			.then((stream) => {
-				// And afterwards we ought to clean up the stream object we got.
-				destroyStream(stream);
-			})
-			// TODO: Be more precise about which errors to swallow and which to pass on.
-			.catch(() => {});
 	}
 
 	private updateListeners(): void {

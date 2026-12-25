@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import type { SvelteMap } from 'svelte/reactivity';
-	import type { ClientMetadata } from '$types/ClientMetadata';
+	import type { Peer } from '$types/Peer';
 	import pickOne from '$lib/pickOne';
 	import filterPeersByType from '$lib/filterPeersByType';
 	import Message from '$components/Message.svelte';
 
 	const { children } = $props();
 
-	const peers: SvelteMap<string, ClientMetadata> = getContext('peers');
+	const peers: SvelteMap<string, Peer> = getContext('peers');
 	const cameras = $derived(filterPeersByType(peers, 'camera'));
 </script>
 
