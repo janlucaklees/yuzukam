@@ -71,7 +71,7 @@ export default class PeerManager extends AbstractSyncLifecycledClass {
 			return;
 		}
 
-		this.socket.sendMessage(recipient, subject, this.metadata);
+		void this.socket.sendMessage(recipient, subject, this.metadata);
 	}
 
 	private handleMetadata(peerUuid: string, metadata: ClientMetadata): void {
@@ -89,12 +89,12 @@ export default class PeerManager extends AbstractSyncLifecycledClass {
 	public setMetadata(metadata: Partial<ClientMetadata>): void {
 		this.metadata = Object.assign({}, this.metadata, metadata);
 
-		this.socket.sendMessage('all', 'metadata', this.metadata);
+		void this.socket.sendMessage('all', 'metadata', this.metadata);
 	}
 
 	public sendIntroduction(): void {
 		// Broadcast introduction to all peers.
-		this.socket.sendMessage('all', 'introduction', this.metadata);
+		void this.socket.sendMessage('all', 'introduction', this.metadata);
 	}
 
 	public on<K extends keyof PeerManagerEventMap>(

@@ -1,8 +1,8 @@
-import { get, type IncomingMessage, type OutgoingHttpHeaders } from 'node:http';
+import { get, type OutgoingHttpHeaders } from 'node:http';
 
 import { expect, test as base } from '@playwright/test';
 
-import { ACCESS_COOKIE } from './access';
+import { FAMILY, type Family, type Sealed } from './family';
 
 export const APP_VERSION = process.env.APP_VERSION!;
 const HOST = 'localhost:3000';
@@ -10,9 +10,7 @@ const HOST = 'localhost:3000';
 type Identity = {
 	version?: string;
 	uuid?: string;
-	/** The server to connect to, and the cookie to show there. */
-	host?: string;
-	cookie?: string;
+	family?: Family;
 };
 
 type Message = {
@@ -31,27 +29,45 @@ export class Client {
 	readonly closed: Promise<number>;
 
 	private readonly socket: WebSocket;
+	private readonly family: Family;
+	// One after the other, so that the order stays the same.
+	private work: Promise<unknown> = Promise.resolve();
 
 	constructor({
 		version = APP_VERSION,
 		uuid = crypto.randomUUID(),
-		host = HOST,
-		cookie = ACCESS_COOKIE
+		family = FAMILY
 	}: Identity = {}) {
 		this.uuid = uuid;
-		const url = `ws://${host}/api/connect?version=${version}&uuid=${this.uuid}`;
-		// Node takes headers here, unlike a browser.
-		this.socket = new WebSocket(url, { headers: { Cookie: cookie } } as unknown as string[]);
+		this.family = family;
+		const url = `ws://${HOST}/api/connect?version=${version}&uuid=${this.uuid}`;
+		this.socket = new WebSocket(url, ['yuzukam', `room.${family.roomId}`]);
 		this.socket.addEventListener('message', (event) => {
-			this.received.push(JSON.parse(event.data));
+			this.work = this.work.then(async () => {
+				this.received.push(await this.unseal(JSON.parse(event.data)));
+			});
 		});
 		this.closed = new Promise((resolve) => {
 			this.socket.addEventListener('close', (event) => resolve(event.code));
 		});
 	}
 
+	private async unseal(message: Message): Promise<Message> {
+		const { sender = '', recipient = '', subject = '', payload } = message;
+		if (sender === 'server' || payload === undefined) {
+			return message;
+		}
+		const envelope = { sender, recipient, subject };
+		return { ...message, payload: await this.family.open(envelope, payload as Sealed) };
+	}
+
 	send(recipient: string, subject: string, payload: Record<string, unknown>): void {
-		this.sendRaw(JSON.stringify({ sender: this.uuid, recipient, subject, payload }));
+		const envelope = { sender: this.uuid, recipient, subject };
+		this.work = this.work.then(async () => {
+			this.sendRaw(
+				JSON.stringify({ ...envelope, payload: await this.family.seal(envelope, payload) })
+			);
+		});
 	}
 
 	sendRaw(data: string | Uint8Array<ArrayBuffer>): void {
@@ -103,37 +119,31 @@ export function requestRaw(path: string): Promise<{ status: number; body: string
 	});
 }
 
-type ConnectionAnswer = { status: number; setCookie?: string };
-
-function toAnswer({ statusCode, headers }: IncomingMessage): ConnectionAnswer {
-	return { status: statusCode!, setCookie: headers['set-cookie']?.[0] };
-}
-
 /**
- * Asks to connect the way a browser does for a page of a device that is signed in. Settles with the
- * status of the answer and the cookie that comes with it.
+ * Asks to connect the way a browser does for a page of a device in a family. Settles with the
+ * status of the answer.
  */
 export function requestConnection(
 	headers: OutgoingHttpHeaders,
-	{ host = HOST, uuid = crypto.randomUUID() }: Identity = {}
-): Promise<ConnectionAnswer> {
+	uuid: string = crypto.randomUUID()
+): Promise<number> {
 	const path = `/api/connect?version=${APP_VERSION}&uuid=${uuid}`;
 	const handshake = {
 		Connection: 'Upgrade',
 		Upgrade: 'websocket',
 		'Sec-WebSocket-Version': '13',
-		Cookie: ACCESS_COOKIE,
+		'Sec-WebSocket-Protocol': `yuzukam, room.${FAMILY.roomId}`,
 		'Sec-WebSocket-Key': btoa('sixteen bytes ..')
 	};
 
 	return new Promise((resolve, reject) => {
-		get(`http://${host}`, { path, headers: { ...handshake, ...headers } }, (response) => {
+		get(`http://${HOST}`, { path, headers: { ...handshake, ...headers } }, (response) => {
 			response.resume();
-			resolve(toAnswer(response));
+			resolve(response.statusCode!);
 		})
 			.on('upgrade', (response, socket) => {
 				socket.destroy();
-				resolve(toAnswer(response));
+				resolve(response.statusCode!);
 			})
 			.on('error', reject);
 	});

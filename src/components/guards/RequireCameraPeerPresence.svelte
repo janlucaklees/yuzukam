@@ -24,6 +24,6 @@
 			'Hellooo? Is anyone out there?',
 			'I’m looking... but all I see is nothin!'
 		])}
-		hint="Open this web page on another device to keep an eye on your little one."
+		hint="Open the settings and press “Add a device” to bring one into the family that stays with your little one."
 	/>
 {/if}

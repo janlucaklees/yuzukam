@@ -4,6 +4,7 @@
 	import pickOne from '$lib/pickOne';
 
 	import Message from '$components/Message.svelte';
+	import MessageButton from '$components/MessageButton.svelte';
 
 	interface Props {
 		onSelect: (mode: ClientType) => void;
@@ -37,15 +38,12 @@
 >
 	<div class="mb-6 grid w-full max-w-lg shrink-0 grid-cols-2 gap-4">
 		{#each options as { mode, label, description } (mode)}
-			<button
-				type="button"
-				data-testid="mode-selection-{mode}"
+			<MessageButton
+				testId="mode-selection-{mode}"
+				{label}
+				{description}
 				onclick={() => onSelect(mode)}
-				class="flex cursor-pointer flex-col items-center rounded-xl bg-yellow-300 px-4 py-3 outline-offset-2 outline-gray-800 hover:bg-yellow-400 focus-visible:outline-4"
-			>
-				<span class="text-2xl">{label}</span>
-				<span class="text-balance">{description}</span>
-			</button>
+			/>
 		{/each}
 	</div>
 </Message>

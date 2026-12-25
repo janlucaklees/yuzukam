@@ -17,7 +17,7 @@ export default class SignalingChannel {
 			throw new Error('Channel Closed.');
 		}
 
-		this.socket.sendMessage(this.peerUuid, subject, payload);
+		void this.socket.sendMessage(this.peerUuid, subject, payload);
 	}
 
 	public onMessage<K extends keyof SignalingEventMap>(

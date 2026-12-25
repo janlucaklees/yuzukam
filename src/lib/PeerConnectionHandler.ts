@@ -1,3 +1,4 @@
+import { isHomeCandidate, keepHomeCandidates } from '$lib/homeNetwork';
 import SignalingChannel from '$lib/SignalingChannel';
 import { EventSystem } from '$lib/event-system';
 import type { Callback } from '$types/Callback';
@@ -61,7 +62,7 @@ export default class PeerConnectionHandler {
 		const connection = new RTCPeerConnection();
 
 		connection.addEventListener('icecandidate', (event) => {
-			if (event.candidate) {
+			if (event.candidate && isHomeCandidate(event.candidate.candidate)) {
 				this.channel.sendMessage('icecandidate', event.candidate);
 			}
 		});
@@ -99,7 +100,10 @@ export default class PeerConnectionHandler {
 	private async setRemoteDescription(description: RTCSessionDescriptionInit): Promise<void> {
 		const { connection } = this;
 
-		await connection.setRemoteDescription(description);
+		await connection.setRemoteDescription({
+			type: description.type,
+			sdp: keepHomeCandidates(description.sdp ?? '')
+		});
 		// The candidates are for the connection that has taken its place.
 		if (isClosed(connection)) {
 			return;
@@ -110,6 +114,10 @@ export default class PeerConnectionHandler {
 	}
 
 	private addIceCandidate(candidate: RTCIceCandidateInit): void {
+		if (!isHomeCandidate(candidate.candidate ?? '')) {
+			return;
+		}
+
 		// One that was still on its way when the connection was replaced does not fit the new one.
 		const { usernameFragment } = candidate;
 		const { sdp } = this.connection.remoteDescription!;

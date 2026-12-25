@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { browserCookie } from '../../support/access';
+import { FAMILY } from '../../support/family';
 
 /** Opens a page that is not Yuzukam's. */
 async function openForeignPage(page: Page, address: string, body = ''): Promise<void> {
@@ -11,16 +11,17 @@ async function openForeignPage(page: Page, address: string, body = ''): Promise<
 /** What comes back when the open page asks the server for a connection. */
 function connectFrom(page: Page): Promise<string> {
 	return page.evaluate(
-		(version) =>
+		([version, roomId]) =>
 			new Promise<string>((resolve) => {
 				const uuid = '3f0f0f6e-7b1c-4c8e-9a51-0c6c1d1f7a10';
 				const socket = new WebSocket(
-					`ws://localhost:3000/api/connect?version=${version}&uuid=${uuid}`
+					`ws://localhost:3000/api/connect?version=${version}&uuid=${uuid}`,
+					['yuzukam', `room.${roomId}`]
 				);
 				socket.addEventListener('message', ({ data }) => resolve(JSON.parse(data).subject));
 				socket.addEventListener('close', () => resolve('no connection'));
 			}),
-		process.env.APP_VERSION!
+		[process.env.APP_VERSION!, FAMILY.roomId]
 	);
 }
 
@@ -47,9 +48,7 @@ for (const { id, title, address } of [
 		address: 'http://localhost:4000/'
 	}
 ]) {
-	test(`${id} ${title} cannot join, the own page can`, async ({ context, page }) => {
-		// The device is signed in, and the browser sends its cookie along for the whole host.
-		await context.addCookies([browserCookie]);
+	test(`${id} ${title} cannot join, the own page can`, async ({ page }) => {
 		await openForeignPage(page, address);
 		expect(await connectFrom(page)).toBe('no connection');
 

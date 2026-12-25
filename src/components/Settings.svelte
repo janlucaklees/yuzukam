@@ -10,6 +10,7 @@
 
 	import { MAX_NAME_LENGTH } from '$types/ClientMetadata';
 
+	import FamilySettings from './FamilySettings.svelte';
 	import LabeledTextInput from './LabeledTextInput.svelte';
 	import LabeledSelectInput from './LabeledSelectInput.svelte';
 
@@ -50,7 +51,7 @@
 			class="overflow-clip shadow-2xl shadow-gray-900"
 		>
 			<div
-				class="flex h-screen w-[500px] max-w-screen shrink flex-col gap-4 rounded-bl-lg bg-gray-300 px-4 py-4"
+				class="flex h-dvh w-[500px] max-w-screen shrink flex-col gap-4 overflow-y-auto rounded-bl-lg bg-gray-300 px-4 py-4"
 			>
 				<div class="mb-2 flex items-center justify-between">
 					<div class="pl-14 text-2xl">Settings</div>
@@ -105,6 +106,8 @@
 						}))}
 					/>
 				{/if}
+
+				<FamilySettings />
 			</div>
 		</div>
 	{/if}

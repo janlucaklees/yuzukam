@@ -5,6 +5,7 @@
 	"devDependencies": {
 		"@playwright/test": "1.66.0",
 		"@types/node": "26.1.0",
+		"qr": "0.7.2",
 		"typescript": "6.0.3"
 	}
 }

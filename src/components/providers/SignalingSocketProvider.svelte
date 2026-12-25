@@ -1,39 +1,37 @@
-<script module lang="ts">
-	declare const __APP_VERSION__: string;
-</script>
-
 <script lang="ts">
-	import { onDestroy, setContext } from 'svelte';
+	import { onDestroy, setContext, type Snippet } from 'svelte';
 
 	import createPersistentRune from '$stores/persistentStore';
-	import { checkAccess } from '$stores/access';
+	import { family } from '$stores/family';
+	import { reachServer } from '$stores/server';
 	import { uuid } from '$stores/uuid';
 
 	import SignalingSocket from '$lib/SignalingSocket';
 	import CloseCodes from '$types/CloseCodes';
 
-	let { children } = $props();
+	interface Props {
+		children: Snippet;
+	}
+
+	let { children }: Props = $props();
 
 	//
 	// Get values from the local storage.
 	let reloadCount = createPersistentRune<number>('reloadCount', 0);
 
 	// Establish connection to the signaling server and expose it to all children.
-	const socket = new SignalingSocket(__APP_VERSION__, $uuid);
+	// This is only rendered for a family, and rendered anew for another one, see RequireFamily.
+	const socket = new SignalingSocket($uuid, $family!.room);
 	setContext('socket', socket);
 	onDestroy(() => socket.close());
 
 	// Reload the app if a version mismatch is detected.
-	socket.on('close', (event) => {
-		if (event.code === CloseCodes.VERSION_MISMATCH) {
+	socket.on('close', (code) => {
+		if (code === CloseCodes.VERSION_MISMATCH) {
 			console.log('version mismatch');
 
 			location.reload();
-			return;
 		}
-
-		// The browser does not tell why a connection failed. Maybe this device has to sign in again.
-		void checkAccess();
 	});
 
 	// Reload the app once, if the socket gives an error. We only want to reload once, to update the
@@ -43,7 +41,7 @@
 	socket.on('error', async (error) => {
 		console.error(error);
 
-		if ($reloadCount === 0 && (await checkAccess()) === 'granted') {
+		if ($reloadCount === 0 && (await reachServer())) {
 			reloadCount.set($reloadCount + 1);
 			location.reload();
 		}

@@ -15,6 +15,15 @@ export async function restartServer(): Promise<void> {
 	throw new Error('The server does not run.');
 }
 
+/** Sends a signal to a program and everything it has started. */
+export async function signalProcessTree(pid: number, signal: NodeJS.Signals): Promise<void> {
+	const children = await readFile(`/proc/${pid}/task/${pid}/children`, 'utf8').catch(() => '');
+	process.kill(pid, signal);
+	for (const child of children.split(' ').filter(Boolean)) {
+		await signalProcessTree(Number(child), signal);
+	}
+}
+
 /** The way of a device to the server, which a test can cut. */
 export class Line {
 	private readonly ends: { page: WebSocketRoute; server: WebSocketRoute }[] = [];
@@ -47,6 +56,18 @@ export class Line {
 	async takeDown(): Promise<void> {
 		this.isDown = true;
 		await this.cut();
+	}
+
+	/**
+	 * The connection stays open for the device, but nothing gets through any more, as after the device was
+	 * asleep for long. The server and the other devices have noticed.
+	 */
+	async silence(): Promise<void> {
+		const { page, server } = this.ends.at(-1)!;
+		page.onMessage(() => undefined);
+		server.onMessage(() => undefined);
+		server.onClose(() => undefined);
+		await server.close({ code: 3000 });
 	}
 
 	repair(): void {

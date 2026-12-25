@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 
-	import { access } from '$stores/access';
+	import { family } from '$stores/family';
 
 	import Settings from '$components/Settings.svelte';
 
@@ -10,6 +10,6 @@
 
 {@render children()}
 
-{#if $access === 'granted'}
+{#if $family}
 	<Settings />
 {/if}
