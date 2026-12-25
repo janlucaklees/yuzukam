@@ -2,6 +2,9 @@ services:
   bun:
     image: oven/bun:1-alpine
     command: dev:server
+    environment:
+      # From your shell or a file named .env, which git ignores.
+      YUZUKAM_PIN: '${YUZUKAM_PIN:-}'
     working_dir: /usr/src/app
     user: '${UID}:${GID}'
     volumes:

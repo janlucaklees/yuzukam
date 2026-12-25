@@ -3,8 +3,10 @@ import pkg from '../package.json';
 import { type ServerWebSocket } from 'bun';
 import { validate as isValidUuid } from 'uuid';
 
+import { MIN_PIN_LENGTH, type AccessDenial } from '../src/types/Access';
 import CloseCodes from '../src/types/CloseCodes';
 
+import AccessControl from './AccessControl';
 import createSecurityHeaders from './securityHeaders';
 import isOwnPage from './isOwnPage';
 import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
@@ -12,6 +14,11 @@ import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
 const PORT = 3000;
 const PUBLIC_DIRECTORY = './public';
 const SECURITY_HEADERS = createSecurityHeaders(PUBLIC_DIRECTORY);
+
+// In bytes. Only the PIN is ever sent as the body of a request.
+const MAX_REQUEST_SIZE = 4096;
+
+const accessControl = new AccessControl(process.env.YUZUKAM_PIN);
 
 type ClientData = {
 	version: string;
@@ -23,11 +30,36 @@ type ClientData = {
 const clients = new Map<string, ServerWebSocket<ClientData>>();
 
 function respond(
-	body: string | Bun.BunFile,
+	body: string | Bun.BunFile | null,
 	status = 200,
 	headers: Record<string, string> = {}
 ): Response {
 	return new Response(body, { status, headers: { ...SECURITY_HEADERS, ...headers } });
+}
+
+function refuse(denial: AccessDenial): Response {
+	const isBlocked = denial.reason === 'too-many-attempts';
+
+	return respond(JSON.stringify(denial), isBlocked ? 429 : 401, {
+		'Content-Type': 'application/json',
+		'Cache-Control': 'no-store',
+		...(isBlocked && { 'Retry-After': String(denial.waitSeconds) })
+	});
+}
+
+/** Tells a device whether it may come in, and lets it in with the right PIN. */
+async function handleAccess(req: Request): Promise<Response> {
+	if (!isOwnPage(req)) {
+		return respond('Foreign page.', 403);
+	}
+
+	if (req.method === 'POST') {
+		const denial = accessControl.checkPin(await req.text());
+		return denial ? refuse(denial) : respond(null, 204, accessControl.createCookieHeader(req));
+	}
+
+	const denial = accessControl.check(req);
+	return denial ? refuse(denial) : respond(null, 204, { 'Cache-Control': 'no-store' });
 }
 
 // The last line of defence: an error while handling a message would otherwise end the whole server, and
@@ -51,12 +83,17 @@ function announceDisconnect(ws: ServerWebSocket<ClientData>): void {
 Bun.serve<ClientData>({
 	port: PORT,
 	hostname: '0.0.0.0',
+	maxRequestBodySize: MAX_REQUEST_SIZE,
 	fetch(req, server) {
 		const url = new URL(req.url);
 		const clientIP = server.requestIP(req)?.address ?? 'unknown';
 		const timestamp = new Date().toISOString().replace('T', ' ').split('.')[0];
 
 		console.log(`[${timestamp}] ${clientIP} accessed ${url.pathname}`);
+
+		if (url.pathname === '/api/access') {
+			return handleAccess(req);
+		}
 
 		if (url.pathname === '/api/connect') {
 			const version = url.searchParams.get('version');
@@ -78,7 +115,15 @@ Bun.serve<ClientData>({
 				return respond('Foreign page.', 403);
 			}
 
+			// An outdated app doesn't know about the PIN. It is let through as far as being told to renew
+			// itself, see below, and learns nothing else.
+			const denial = version === pkg.version ? accessControl.check(req) : null;
+			if (denial) {
+				return refuse(denial);
+			}
+
 			const wasUpgradeSuccessful = server.upgrade(req, {
+				headers: version === pkg.version ? accessControl.createCookieHeader(req) : undefined,
 				data: {
 					uuid,
 					version,
@@ -151,6 +196,11 @@ Bun.serve<ClientData>({
 			);
 		},
 		message(ws, rawMessage) {
+			// One that was refused or replaced has nothing more to say.
+			if (clients.get(ws.data.uuid) !== ws) {
+				return;
+			}
+
 			let json: unknown;
 			try {
 				json = JSON.parse(rawMessage.toString());
@@ -213,3 +263,9 @@ Bun.serve<ClientData>({
 });
 
 console.log(`Server running on http://localhost:${PORT}`);
+
+if (!accessControl.isPinSet()) {
+	console.error(
+		`Nobody can use Yuzukam yet: set YUZUKAM_PIN to at least ${MIN_PIN_LENGTH} characters and restart.`
+	);
+}

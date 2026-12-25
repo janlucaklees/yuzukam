@@ -1,3 +1,4 @@
+import { ACCESS_COOKIE } from '../../support/access';
 import { APP_VERSION, expect, requestConnection, requestRaw, test } from '../../support/server';
 
 const UUID = '3f0f0f6e-7b1c-4c8e-9a51-0c6c1d1f7a10';
@@ -58,7 +59,9 @@ test.describe('Connecting', () => {
 	}
 
 	test('I-8 a plain request instead of a WebSocket is refused', async ({ request }) => {
-		const response = await request.get(`/api/connect?version=${APP_VERSION}&uuid=${UUID}`);
+		const response = await request.get(`/api/connect?version=${APP_VERSION}&uuid=${UUID}`, {
+			headers: { Cookie: ACCESS_COOKIE }
+		});
 
 		expect(response.status()).toBe(426);
 		expect(response.headers()['upgrade']).toBe('websocket');
@@ -121,7 +124,7 @@ test.describe('Connecting', () => {
 		{ title: 'an unreadable address', headers: { Origin: 'http://' } }
 	]) {
 		test(`I-16 a page of ${title} cannot connect`, { tag: '@smoke' }, async () => {
-			expect(await requestConnection(headers)).toBe(403);
+			expect((await requestConnection(headers)).status).toBe(403);
 		});
 	}
 
@@ -138,7 +141,7 @@ test.describe('Connecting', () => {
 		{ title: 'a program that is no page', headers: {} }
 	]) {
 		test(`I-17 ${title} can connect`, async () => {
-			expect(await requestConnection(headers)).toBe(101);
+			expect((await requestConnection(headers)).status).toBe(101);
 		});
 	}
 
@@ -432,7 +435,13 @@ test.describe('Passing messages on', () => {
 });
 
 test.describe('Browser protection', () => {
-	for (const path of ['/', '/service-worker.js', '/no-such-file.html', '/api/connect']) {
+	for (const path of [
+		'/',
+		'/service-worker.js',
+		'/no-such-file.html',
+		'/api/connect',
+		'/api/access'
+	]) {
 		test(`I-26 the answer to ${path} carries the protection rules`, async ({ request }) => {
 			const headers = (await request.get(path)).headers();
 

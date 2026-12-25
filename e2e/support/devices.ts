@@ -7,6 +7,8 @@ import {
 	type Page
 } from '@playwright/test';
 
+import { browserCookie } from './access';
+
 type Mode = 'camera' | 'monitor';
 
 type Options = {
@@ -14,6 +16,10 @@ type Options = {
 	permissions?: string[];
 	/** Further settings the device already has stored. */
 	stored?: Record<string, unknown>;
+	/** Where the device opens the app, if not on the usual server. */
+	address?: string;
+	/** The device has not entered the PIN yet. */
+	signedOut?: boolean;
 	/** Runs before the device opens the app. */
 	prepare?: (context: BrowserContext) => Promise<void>;
 };
@@ -33,12 +39,12 @@ type Devices = {
 	openMonitor: (name: string, options?: Options) => Promise<Device>;
 	/** Opens a device set to camera, and stops at whatever the app shows first. */
 	openUnpreparedCamera: (name: string, options?: Options) => Promise<Device>;
-	/** Opens a device that has never used the app, and stops at the choice between the modes. */
+	/** Opens a device that has never chosen a mode, and stops at whatever the app shows first. */
 	openNewDevice: (options?: Options) => Promise<Device>;
 };
 
-// The one place that knows how a device gets into its mode. What will come in front of the app (a
-// PIN) is handled here and nowhere else. Without a mode the device is a new one, with nothing stored.
+// The one place that knows how a device gets into its mode. It has entered the
+// PIN before, unless told otherwise. Without a mode the device is a new one, with nothing stored.
 async function openDevice(
 	browser: Browser,
 	mode: Mode | undefined,
@@ -46,14 +52,16 @@ async function openDevice(
 	options: Options = {}
 ): Promise<Device> {
 	const stored = { ...(mode && { type: mode, name }), ...options.stored };
+	const { address = 'http://localhost:3000' } = options;
 	const context = await browser.newContext({
+		baseURL: address,
 		permissions: options.permissions ?? ['camera', 'microphone'],
 		// Not an init script: that would run again on a reload and undo changed settings.
 		storageState: {
-			cookies: [],
+			cookies: options.signedOut ? [] : [browserCookie],
 			origins: [
 				{
-					origin: 'http://localhost:3000',
+					origin: address,
 					localStorage: Object.entries(stored).map(([key, value]) => ({
 						name: key,
 						value: JSON.stringify(value)
@@ -84,6 +92,12 @@ export async function reopenDevice(
 async function uuidOf(page: Page): Promise<string> {
 	const stored = await page.waitForFunction(() => localStorage.getItem('uuid'));
 	return JSON.parse((await stored.jsonValue())!);
+}
+
+/** Enters a PIN and sends it off. */
+export async function enterPin(page: Page, pin: string): Promise<void> {
+	await page.getByTestId('pin-input').fill(pin);
+	await page.getByTestId('pin-submit').click();
 }
 
 /** Accepts the camera and microphone that a camera proposes on its first start. */

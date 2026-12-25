@@ -1,13 +1,39 @@
 # One test run's own stack, started by scripts/run.sh under a name of its own. No host ports.
+x-app: &app
+  build: ..
+  user: '${HOST_UID:?start this through mise}:${HOST_GID:?start this through mise}'
+  healthcheck:
+    test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
+    interval: 1s
+    timeout: 2s
+    retries: 30
+
 services:
   app:
-    build: ..
-    user: '${HOST_UID:?start this through mise}:${HOST_GID:?start this through mise}'
-    healthcheck:
-      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
-      interval: 1s
-      timeout: 2s
-      retries: 30
+    <<: *app
+    environment:
+      YUZUKAM_PIN: &pin 'yuzu-Größe 1'
+
+  # Servers for the tests of the PIN. Wrong PINs block a server for minutes, so each test that enters
+  # them has one of its own.
+  app-guessing:
+    <<: *app
+    environment:
+      YUZUKAM_PIN: *pin
+  app-wrong-pin:
+    <<: *app
+    environment:
+      YUZUKAM_PIN: *pin
+  app-other-pin:
+    <<: *app
+    environment:
+      YUZUKAM_PIN: 'another PIN'
+  app-short-pin:
+    <<: *app
+    environment:
+      YUZUKAM_PIN: '12345'
+  app-no-pin:
+    <<: *app
 
   tests:
     build:
@@ -22,6 +48,7 @@ services:
     shm_size: '1gb'
     environment:
       HOME: /tmp
+      YUZUKAM_PIN: *pin
       APP_VERSION: '${APP_VERSION:?start this through mise}'
       CI: '${CI:-}'
     volumes:

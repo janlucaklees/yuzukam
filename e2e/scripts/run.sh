@@ -51,7 +51,7 @@ finish() {
 			echo "Test run failed; its stack is still there."
 			echo "  Traces and screenshots: $RESULTS_DIR"
 			echo "  Server log:  docker logs $name-app-1"
-			echo "  Remove it:   docker compose -p $name down --volumes; docker image rm $name-app $name-tests"
+			echo "  Remove it:   docker compose -p $name down --volumes; docker image rm \$(docker image ls -q '$name-*')"
 		} >&2
 	fi
 }
@@ -61,5 +61,5 @@ trap finish EXIT
 mkdir -p "$RESULTS_DIR"
 
 compose build --quiet
-compose up --detach --wait --quiet-pull app
+compose up --detach --wait --quiet-pull app app-guessing app-wrong-pin app-other-pin app-short-pin app-no-pin
 compose run --rm --no-deps -T tests node_modules/.bin/playwright test "${filter[@]}" "$@"

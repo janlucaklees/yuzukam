@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { browserCookie } from '../../support/access';
+
 /** Opens a page that is not Yuzukam's. */
 async function openForeignPage(page: Page, address: string, body = ''): Promise<void> {
 	await page.route(address, (route) => route.fulfill({ contentType: 'text/html', body }));
@@ -45,7 +47,9 @@ for (const { id, title, address } of [
 		address: 'http://localhost:4000/'
 	}
 ]) {
-	test(`${id} ${title} cannot join, the own page can`, async ({ page }) => {
+	test(`${id} ${title} cannot join, the own page can`, async ({ context, page }) => {
+		// The device is signed in, and the browser sends its cookie along for the whole host.
+		await context.addCookies([browserCookie]);
 		await openForeignPage(page, address);
 		expect(await connectFrom(page)).toBe('no connection');
 

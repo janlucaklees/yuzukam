@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { type } from '$stores/type';
 
+	import RequireAccess from '$components/guards/RequireAccess.svelte';
 	import RequireInternetConnection from '$components/guards/RequireInternetConnection.svelte';
 	import RequireModeSelection from '$components/guards/RequireModeSelection.svelte';
 	import PeerProvider from '$components/providers/PeerProvider.svelte';
@@ -14,23 +15,25 @@
 </script>
 
 <RequireInternetConnection>
-	<RequireModeSelection>
-		<SignalingSocketProvider>
-			<RequireSignalingSocketConnection>
-				<PeerProvider>
-					{#if $type === 'camera'}
-						<RequireUserMediaPermission>
-							<RequireUserMediaSelection>
-								<Camera />
-							</RequireUserMediaSelection>
-						</RequireUserMediaPermission>
-					{:else}
-						<RequireCameraPeerPresence>
-							<Monitor />
-						</RequireCameraPeerPresence>
-					{/if}
-				</PeerProvider>
-			</RequireSignalingSocketConnection>
-		</SignalingSocketProvider>
-	</RequireModeSelection>
+	<RequireAccess>
+		<RequireModeSelection>
+			<SignalingSocketProvider>
+				<RequireSignalingSocketConnection>
+					<PeerProvider>
+						{#if $type === 'camera'}
+							<RequireUserMediaPermission>
+								<RequireUserMediaSelection>
+									<Camera />
+								</RequireUserMediaSelection>
+							</RequireUserMediaPermission>
+						{:else}
+							<RequireCameraPeerPresence>
+								<Monitor />
+							</RequireCameraPeerPresence>
+						{/if}
+					</PeerProvider>
+				</RequireSignalingSocketConnection>
+			</SignalingSocketProvider>
+		</RequireModeSelection>
+	</RequireAccess>
 </RequireInternetConnection>
