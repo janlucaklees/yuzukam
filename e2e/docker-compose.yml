@@ -2,6 +2,9 @@
 services:
   app:
     build: ..
+    # Starts the server again five seconds after a test has ended it.
+    init: true
+    command: ['sh', '-c', 'while :; do bun run server.js; sleep 5; done']
     user: '${HOST_UID:?start this through mise}:${HOST_GID:?start this through mise}'
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
@@ -18,6 +21,8 @@ services:
     # Browsers give out camera and microphone only on a secure origin. Sharing the app's network
     # makes the app reachable as http://localhost:3000, which counts as one.
     network_mode: 'service:app'
+    # For the tests to be able to end the server.
+    pid: 'service:app'
     init: true
     shm_size: '1gb'
     environment:

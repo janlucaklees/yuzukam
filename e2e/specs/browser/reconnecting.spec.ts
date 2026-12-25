@@ -1,0 +1,172 @@
+import type { BrowserContext } from '@playwright/test';
+
+import { recordCaptures } from '../../support/captures';
+import {
+	allRemoteScreens,
+	allWatchers,
+	closeSettings,
+	expect,
+	openSettings,
+	screenOf,
+	test,
+	watcherOf,
+	type Device
+} from '../../support/devices';
+import { expectMovingPicture, expectSound } from '../../support/media';
+import {
+	breakVideoConnections,
+	expectVideoConnections,
+	Line,
+	restartServer
+} from '../../support/outages';
+
+type Pair = { camera: Device; monitor: Device; cameraLine: Line; monitorLine: Line };
+
+function preparedWith(line: Line): (context: BrowserContext) => Promise<void> {
+	return async (context) => {
+		await line.lay(context);
+		await recordCaptures(context);
+	};
+}
+
+const pairTest = test.extend<{ pair: Pair }>({
+	pair: async ({ devices }, use) => {
+		const cameraLine = new Line();
+		const monitorLine = new Line();
+		const camera = await devices.openCamera('Nursery', { prepare: preparedWith(cameraLine) });
+		const monitor = await devices.openMonitor('Kitchen', { prepare: preparedWith(monitorLine) });
+		await expectMovingPicture(screenOf(monitor, camera));
+		await expectVideoConnections(camera.page, 1);
+
+		await use({ camera, monitor, cameraLine, monitorLine });
+	}
+});
+
+/** Leaves a mark on the screen that shows the camera, which goes away together with it. */
+async function markScreen({ camera, monitor }: Pair): Promise<void> {
+	await screenOf(monitor, camera).evaluate((node) => node.setAttribute('data-marked', ''));
+}
+
+async function expectMarkedScreen({ camera, monitor }: Pair): Promise<void> {
+	await expect(screenOf(monitor, camera)).toHaveAttribute('data-marked', '');
+}
+
+/** The two know each other, once, and the server passes their messages on. */
+async function expectFoundEachOther({ camera, monitor }: Pair, newName: string): Promise<void> {
+	await openSettings(camera.page);
+	await camera.page.getByTestId('settings-name').fill(newName);
+	await closeSettings(camera.page);
+	await expect(screenOf(monitor, camera)).toContainText(newName);
+
+	await expect(allRemoteScreens(monitor)).toHaveCount(1);
+	await expect(allWatchers(camera)).toHaveCount(1);
+	await expect(watcherOf(camera, monitor).getByTestId('connection-connected')).toBeVisible();
+	await expectMovingPicture(screenOf(monitor, camera));
+	await expectSound(screenOf(monitor, camera));
+}
+
+pairTest(
+	'R-1 a restart of the server does not touch a running picture',
+	async ({ devices, pair }) => {
+		const { camera, monitor, cameraLine, monitorLine } = pair;
+		await markScreen(pair);
+
+		await restartServer();
+		// The first try comes too early, the server is not back yet.
+		await cameraLine.expectConnections(3);
+		await monitorLine.expectConnections(3);
+
+		await expectFoundEachOther(pair, 'Playroom');
+		await expectMarkedScreen(pair);
+		await expectVideoConnections(camera.page, 1);
+		const later = await devices.openMonitor('Office');
+		await expectMovingPicture(screenOf(later, camera));
+		await expect(allRemoteScreens(monitor)).toHaveCount(1);
+	}
+);
+
+pairTest('R-2 picture and sound come back when all broke off at once', async ({ pair }) => {
+	const { camera, monitor } = pair;
+
+	await restartServer();
+	await breakVideoConnections(monitor.page);
+
+	await expectVideoConnections(camera.page, 2);
+	await expectFoundEachOther(pair, 'Playroom');
+});
+
+for (const { id, who, cut } of [
+	{ id: 'R-3', who: 'the camera', cut: ({ cameraLine }: Pair) => [cameraLine] },
+	{ id: 'R-4', who: 'the monitor', cut: ({ monitorLine }: Pair) => [monitorLine] },
+	{
+		id: 'R-5',
+		who: 'both at the same moment',
+		cut: ({ cameraLine, monitorLine }: Pair) => [cameraLine, monitorLine]
+	}
+]) {
+	pairTest(`${id} losing the server does not touch a running picture: ${who}`, async ({ pair }) => {
+		await markScreen(pair);
+
+		await Promise.all(cut(pair).map((line) => line.cut()));
+		await Promise.all(cut(pair).map((line) => line.expectConnections(2)));
+
+		await expectFoundEachOther(pair, 'Playroom');
+		await expectMarkedScreen(pair);
+		await expectVideoConnections(pair.camera.page, 1);
+	});
+}
+
+pairTest('R-6 two that reconnect at the same moment connect once', async ({ pair }) => {
+	const { camera, monitor, cameraLine, monitorLine } = pair;
+
+	await breakVideoConnections(monitor.page);
+	await Promise.all([cameraLine.cut(), monitorLine.cut()]);
+
+	await expectVideoConnections(camera.page, 2);
+	await expectFoundEachOther(pair, 'Playroom');
+	await expectVideoConnections(camera.page, 2);
+});
+
+pairTest(
+	'R-7 a broken video connection comes back without the server failing',
+	async ({ pair }) => {
+		const { camera, monitor, cameraLine, monitorLine } = pair;
+
+		await breakVideoConnections(monitor.page);
+
+		await expectVideoConnections(camera.page, 2);
+		await expectFoundEachOther(pair, 'Playroom');
+		expect([cameraLine.connections, monitorLine.connections]).toEqual([1, 1]);
+	}
+);
+
+pairTest(
+	'R-8 a camera that leaves while the monitor has no server disappears',
+	async ({ pair }) => {
+		const { camera, monitor, monitorLine } = pair;
+
+		await monitorLine.cut();
+		await camera.page.close();
+
+		await expect(monitor.page.getByTestId('message-no-camera')).toBeVisible();
+		await monitorLine.expectConnections(2);
+		await expect(allRemoteScreens(monitor)).toHaveCount(0);
+	}
+);
+
+pairTest('R-9 a monitor that lost its network stays connected afterwards', async ({ pair }) => {
+	const { camera, monitor, monitorLine } = pair;
+
+	await monitorLine.cut();
+	await monitor.context.setOffline(true);
+	await expect(monitor.page.getByTestId('message-offline')).toBeVisible();
+	await monitor.context.setOffline(false);
+
+	// Long enough for a connection from before the failure to push itself in between.
+	const video = screenOf(monitor, camera).getByTestId('screen-video');
+	await expect
+		.poll(() => video.evaluate((node) => (node as HTMLVideoElement).currentTime))
+		.toBeGreaterThan(5);
+	await expectFoundEachOther(pair, 'Playroom');
+	expect(monitorLine.connections).toBe(2);
+});

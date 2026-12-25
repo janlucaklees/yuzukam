@@ -395,3 +395,57 @@ test('C-21 a camera starts switched on when the browser cannot read what is stor
 	await page.getByTestId('toggle-camera').click();
 	await expectBlackPicture(page.getByTestId('local-screen'));
 });
+
+test('C-22 after leaving fullscreen with Escape, one press opens it again', async ({ devices }) => {
+	const camera = await devices.openCamera('Nursery');
+	const monitor = await devices.openMonitor('Kitchen');
+	const screen = screenOf(monitor, camera);
+	const button = screen.getByTestId('toggle-fullscreen');
+	const isFullscreen = (): Promise<boolean> =>
+		monitor.page.evaluate(() => document.fullscreenElement !== null);
+	await button.click();
+	await expect.poll(isFullscreen).toBe(true);
+	await expect(button).toHaveAttribute('aria-pressed', 'true');
+
+	// The automated browser ignores the Escape key here. To the page it is the same.
+	await monitor.page.evaluate(() => document.exitFullscreen());
+	await expect.poll(isFullscreen).toBe(false);
+	await expect(button).toHaveAttribute('aria-pressed', 'false');
+
+	await button.click();
+	await expect.poll(isFullscreen).toBe(true);
+	await expect(button).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('C-23 without fullscreen in the browser there is no button for it', async ({ devices }) => {
+	const camera = await devices.openCamera('Nursery');
+	const monitor = await devices.openMonitor('Kitchen', {
+		prepare: async (context) => {
+			await context.addInitScript(() => {
+				Object.defineProperty(document, 'fullscreenEnabled', { get: () => false });
+			});
+		}
+	});
+	const screen = screenOf(monitor, camera);
+
+	await expect(screen.getByTestId('toggle-sound')).toBeVisible();
+	await expect(screen.getByTestId('toggle-fullscreen')).toHaveCount(0);
+});
+
+test('C-24 a browser that refuses fullscreen does no harm', async ({ devices }) => {
+	const camera = await devices.openCamera('Nursery');
+	const monitor = await devices.openMonitor('Kitchen', {
+		prepare: async (context) => {
+			await context.addInitScript(() => {
+				Element.prototype.requestFullscreen = (): Promise<void> =>
+					Promise.reject(new TypeError('Permissions check failed'));
+			});
+		}
+	});
+	const screen = screenOf(monitor, camera);
+
+	await screen.getByTestId('toggle-fullscreen').click();
+
+	await expect(screen.getByTestId('toggle-fullscreen')).toHaveAttribute('aria-pressed', 'false');
+	await expectMovingPicture(screen);
+});

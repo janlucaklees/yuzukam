@@ -9,13 +9,13 @@
 	import filterPeersByType from '$lib/filterPeersByType';
 	import pickOne from '$lib/pickOne';
 
-	import { type ClientMetadata } from '$types/ClientMetadata';
+	import type { Peer } from '$types/Peer';
 
 	import Transmitter from '$components/Transmitter.svelte';
 	import LocalScreen from '$components/LocalScreen.svelte';
 	import Message from '$components/Message.svelte';
 
-	const peers: SvelteMap<string, ClientMetadata> = getContext('peers');
+	const peers: SvelteMap<string, Peer> = getContext('peers');
 	const monitors = $derived(filterPeersByType(peers, 'monitor'));
 
 	let stream: MediaStream | undefined = $state();
@@ -91,7 +91,7 @@
 
 		{#if stream}
 			<div class="connected-monitors flex flex-col gap-2">
-				{#each monitors as peer (peer.uuid)}
+				{#each monitors as peer (peer.session)}
 					<Transmitter {peer} {stream} />
 				{/each}
 			</div>

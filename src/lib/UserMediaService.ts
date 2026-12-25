@@ -1,6 +1,7 @@
 import { type Callback } from '$types/Callback';
 import { EventSystem } from '$lib/event-system';
 import destroyStream from '$lib/destroyStream';
+import { recall, remember } from '$lib/sessionMemory';
 
 interface EnabledState {
 	audio: boolean;
@@ -23,26 +24,12 @@ function isEnabledState(value: unknown): value is EnabledState {
 }
 
 function loadEnabledState(): EnabledState {
-	try {
-		const stored: unknown = JSON.parse(sessionStorage.getItem(ENABLED_STATE_KEY) ?? 'null');
-		if (isEnabledState(stored)) {
-			return { audio: stored.audio, video: stored.video };
-		}
-	} catch (error: unknown) {
-		console.error(error);
-	}
+	const stored = recall(ENABLED_STATE_KEY);
 
-	// As in an app that was just opened.
-	return { audio: true, video: true };
-}
-
-function storeEnabledState(state: EnabledState): void {
-	try {
-		sessionStorage.setItem(ENABLED_STATE_KEY, JSON.stringify(state));
-	} catch (error: unknown) {
-		// It still holds until the page is reloaded.
-		console.error(error);
-	}
+	// Without a proper state it is as in an app that was just opened.
+	return isEnabledState(stored)
+		? { audio: stored.audio, video: stored.video }
+		: { audio: true, video: true };
 }
 
 // Whether microphone and camera are switched on. Belongs to the device, not to a stream or to one
@@ -99,7 +86,7 @@ export default class UserMediaService {
 
 		this.eventSystem.dispatch('enabled-state', [this.getEnabledState()]);
 
-		storeEnabledState(enabledState);
+		remember(ENABLED_STATE_KEY, enabledState);
 	}
 
 	private applyEnabledState(stream: MediaStream | undefined): void {

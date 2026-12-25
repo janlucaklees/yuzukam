@@ -1,6 +1,6 @@
 <script lang="ts">
 	interface Props {
-		state: RTCPeerConnectionState;
+		state: RTCPeerConnectionState | undefined;
 	}
 
 	let { state }: Props = $props();
