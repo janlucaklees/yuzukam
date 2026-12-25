@@ -159,16 +159,15 @@ server tells the others about it.
 
 ## Foreign pages
 
-Yuzukam and another page open in the same browser. B-3 to B-5 run in Firefox, because Chromium
-by itself keeps foreign pages away from a server in the local network.
+Yuzukam and another page open in the same browser. All but B-2 run in Firefox, because
+Chromium by itself keeps foreign pages away from a server in the local network.
 
-| Id  | Given | Steps                                                                           | Expected                |
-| --- | ----- | ------------------------------------------------------------------------------- | ----------------------- |
-| B-1 | —     | a page of another host embeds Yuzukam                                           | it stays empty          |
-| B-2 | —     | something in Yuzukam's page contacts another host, or adds a script to the page | the browser blocks both |
-| B-3 | —     | a page of another host opens a WebSocket to Yuzukam                             | it is refused           |
-| B-4 | —     | a page of another service on the same host does                                 | it is refused           |
-| B-5 | —     | Yuzukam's own page does                                                         | it is connected         |
+| Id  | Given | Steps                                                                             | Expected                                                     |
+| --- | ----- | --------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| B-1 | —     | a page of another service on the same host embeds Yuzukam                         | the browser refuses, naming Yuzukam's rule against embedding |
+| B-2 | —     | something in Yuzukam's page contacts another host, or adds a script to the page   | the browser blocks both                                      |
+| B-3 | —     | a page of another host opens a WebSocket to Yuzukam; then Yuzukam's own page does | only the own page is connected                               |
+| B-4 | —     | as B-3, with a page of another service on the same host                           | as B-3                                                       |
 
 ## Not covered
 
