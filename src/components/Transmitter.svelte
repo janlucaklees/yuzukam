@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, onDestroy, getContext } from 'svelte';
+	import { onMount, getContext } from 'svelte';
 	import type { SvelteMap } from 'svelte/reactivity';
 
 	import type { Peer } from '$types/Peer';
@@ -46,6 +46,13 @@
 		connection.on('connectionstatechange', (newState) => {
 			connectionState = newState;
 		});
+
+		// Not in an onDestroy: that takes effect only after everything above it has run, and an effect that
+		// deletes the peer removes this component before.
+		return (): void => {
+			connection?.close();
+			channel?.close();
+		};
 	});
 
 	// Takes over a stream that replaces the first one, without the monitor having to reconnect.
@@ -80,11 +87,6 @@
 		restartCount++;
 		connection?.restart(stream);
 	}
-
-	onDestroy(() => {
-		connection?.close();
-		channel?.close();
-	});
 </script>
 
 <div

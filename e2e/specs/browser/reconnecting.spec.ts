@@ -1,12 +1,15 @@
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
 import { recordCaptures } from '../../support/captures';
 import {
 	allRemoteScreens,
 	allWatchers,
 	closeSettings,
+	confirmDeviceSelection,
 	expect,
+	expectOwnPicture,
 	openSettings,
+	reopenDevice,
 	screenOf,
 	test,
 	watcherOf,
@@ -15,6 +18,7 @@ import {
 import { expectMovingPicture, expectSound } from '../../support/media';
 import {
 	breakVideoConnections,
+	expectOneOpenVideoConnection,
 	expectVideoConnections,
 	Line,
 	restartServer
@@ -169,4 +173,47 @@ pairTest('R-9 a monitor that lost its network stays connected afterwards', async
 		.toBeGreaterThan(5);
 	await expectFoundEachOther(pair, 'Playroom');
 	expect(monitorLine.connections).toBe(2);
+});
+
+async function switchTo(page: Page, mode: 'camera' | 'monitor'): Promise<void> {
+	await openSettings(page);
+	await page.getByTestId('settings-mode').selectOption(mode);
+	await closeSettings(page);
+}
+
+test('R-10 two that swap their roles connect, also after one was away', async ({ devices }) => {
+	const first = await devices.openMonitor('Nursery', { prepare: recordCaptures });
+	const second = await devices.openMonitor('Kitchen');
+	await reopenDevice(second, async () => {
+		await switchTo(first.page, 'camera');
+		await confirmDeviceSelection(first.page);
+	});
+	await expectMovingPicture(screenOf(second, first));
+
+	await switchTo(first.page, 'monitor');
+	await switchTo(second.page, 'camera');
+	await confirmDeviceSelection(second.page);
+
+	await expectMovingPicture(screenOf(first, second));
+	await expectSound(screenOf(first, second));
+	await expectOneOpenVideoConnection(first.page);
+});
+
+pairTest('R-11 two that swap their roles without the server connect later', async ({ pair }) => {
+	const { camera, monitor, cameraLine } = pair;
+
+	await cameraLine.takeDown();
+	await switchTo(camera.page, 'monitor');
+	await switchTo(camera.page, 'camera');
+	await expectOwnPicture(camera.page);
+	await switchTo(camera.page, 'monitor');
+	cameraLine.repair();
+	await cameraLine.expectConnections(2);
+
+	await switchTo(monitor.page, 'camera');
+	await confirmDeviceSelection(monitor.page);
+
+	await expectMovingPicture(screenOf(camera, monitor));
+	await expectSound(screenOf(camera, monitor));
+	await expectOneOpenVideoConnection(camera.page);
 });

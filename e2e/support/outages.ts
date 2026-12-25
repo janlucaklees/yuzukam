@@ -18,10 +18,16 @@ export async function restartServer(): Promise<void> {
 /** The way of a device to the server, which a test can cut. */
 export class Line {
 	private readonly ends: { page: WebSocketRoute; server: WebSocketRoute }[] = [];
+	private isDown = false;
 
 	/** Pass as `prepare`. */
 	readonly lay = async (context: BrowserContext): Promise<void> => {
-		await context.routeWebSocket(/\/api\/connect/, (page) => {
+		await context.routeWebSocket(/\/api\/connect/, async (page) => {
+			if (this.isDown) {
+				await page.close({ code: 3000 });
+				return;
+			}
+
 			this.ends.push({ page, server: page.connectToServer() });
 		});
 	};
@@ -35,6 +41,16 @@ export class Line {
 	async cut(): Promise<void> {
 		const { page, server } = this.ends.at(-1)!;
 		await Promise.all([page.close({ code: 3000 }), server.close({ code: 3000 })]);
+	}
+
+	/** Like `cut`, and the device does not get through again before `repair`. */
+	async takeDown(): Promise<void> {
+		this.isDown = true;
+		await this.cut();
+	}
+
+	repair(): void {
+		this.isDown = false;
 	}
 
 	async expectConnections(atLeast: number): Promise<void> {
@@ -73,4 +89,18 @@ export async function expectVideoConnections(camera: Page, started: number): Pro
 			{ timeout: 30_000 }
 		)
 		.toEqual({ started, up: 1 });
+}
+
+/** Of all video connections a device opened with `recordCaptures` has made, just one is not closed. */
+export async function expectOneOpenVideoConnection(page: Page): Promise<void> {
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(window as unknown as ConnectingWindow).captures.connections.filter(
+						({ signalingState }) => signalingState !== 'closed'
+					).length
+			)
+		)
+		.toBe(1);
 }
