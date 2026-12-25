@@ -8,6 +8,8 @@
 	import { selectedVideoInput } from '$stores/selectedVideoInput';
 	import { selectedAudioInput } from '$stores/selectedAudioInput';
 
+	import { MAX_NAME_LENGTH } from '$types/ClientMetadata';
+
 	import LabeledTextInput from './LabeledTextInput.svelte';
 	import LabeledSelectInput from './LabeledSelectInput.svelte';
 
@@ -83,6 +85,7 @@
 					label="Device Name:"
 					testId="settings-name"
 					labelClass="min-w-28"
+					maxLength={MAX_NAME_LENGTH}
 					bind:value={$name}
 				/>
 

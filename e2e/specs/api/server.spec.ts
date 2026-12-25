@@ -1,4 +1,4 @@
-import { APP_VERSION, expect, requestRaw, test } from '../../support/server';
+import { APP_VERSION, expect, requestConnection, requestRaw, test } from '../../support/server';
 
 const UUID = '3f0f0f6e-7b1c-4c8e-9a51-0c6c1d1f7a10';
 
@@ -60,8 +60,9 @@ test.describe('Connecting', () => {
 	test('I-8 a plain request instead of a WebSocket is refused', async ({ request }) => {
 		const response = await request.get(`/api/connect?version=${APP_VERSION}&uuid=${UUID}`);
 
-		expect(response.status()).toBe(500);
-		expect(await response.text()).toBe('Upgrade failed');
+		expect(response.status()).toBe(426);
+		expect(response.headers()['upgrade']).toBe('websocket');
+		expect(await response.text()).toBe('Expected a WebSocket connection.');
 	});
 
 	test('I-9 a client is confirmed and announced to the others', async ({ connect }) => {
@@ -96,7 +97,7 @@ test.describe('Connecting', () => {
 	test('I-11 a client of another version is closed and not announced', async ({ connect }) => {
 		const observer = await connect();
 
-		const stale = await connect('0.0.1');
+		const stale = await connect({ version: '0.0.1' });
 		expect(await stale.closed).toBe(4464);
 
 		// Whatever the server had to say about the stale client came before this.
@@ -107,6 +108,95 @@ test.describe('Connecting', () => {
 		});
 		expect(JSON.stringify(observer.received)).not.toContain(stale.uuid);
 		expect(stale.received).toEqual([]);
+	});
+
+	for (const { title, headers } of [
+		{ title: 'another host', headers: { Origin: 'http://evil.example' } },
+		{ title: 'another port of the same host', headers: { Origin: 'http://localhost:4000' } },
+		{
+			title: 'a host that only starts alike',
+			headers: { Host: 'yuzukam.example', Origin: 'https://yuzukam.example.evil.example' }
+		},
+		{ title: 'a page without an address', headers: { Origin: 'null' } },
+		{ title: 'an unreadable address', headers: { Origin: 'http://' } }
+	]) {
+		test(`I-16 a page of ${title} cannot connect`, { tag: '@smoke' }, async () => {
+			expect(await requestConnection(headers)).toBe(403);
+		});
+	}
+
+	for (const { title, headers } of [
+		{ title: 'the own page', headers: { Origin: 'http://localhost:3000' } },
+		{
+			title: 'the own page behind a proxy that handles HTTPS',
+			headers: { Host: 'yuzukam.example', Origin: 'https://yuzukam.example' }
+		},
+		{
+			title: 'the own page behind such a proxy on a port of its own',
+			headers: { Host: 'yuzukam.example:8443', Origin: 'https://yuzukam.example:8443' }
+		},
+		{ title: 'a program that is no page', headers: {} }
+	]) {
+		test(`I-17 ${title} can connect`, async () => {
+			expect(await requestConnection(headers)).toBe(101);
+		});
+	}
+
+	test('I-18 a client that connects again replaces its old connection', async ({ connect }) => {
+		const observer = await connect();
+		const old = await connect();
+
+		const renewed = await connect({ uuid: old.uuid });
+		expect(await old.closed).toBe(4499);
+
+		// Whatever the server had to say about the old connection came before this.
+		const next = await connect();
+		await observer.expectMessage({
+			subject: 'client-connected',
+			payload: { uuid: next.uuid }
+		});
+		expect(observer.received.map(({ subject }) => subject)).not.toContain('client-disconnected');
+
+		const offer = { type: 'offer', sdp: 'v=0\r\n' };
+		observer.send(renewed.uuid, 'description', offer);
+		await renewed.expectMessage({ sender: observer.uuid, subject: 'description', payload: offer });
+
+		await renewed.close();
+		await observer.expectMessage({
+			subject: 'client-disconnected',
+			payload: { uuid: renewed.uuid }
+		});
+	});
+
+	test('I-27 a newly opened page on the same device starts afresh for the others', async ({
+		connect
+	}) => {
+		const observer = await connect();
+		const old = await connect();
+		const { uuid } = old;
+
+		const renewed = await connect({ uuid });
+		const payload = { uuid, type: 'camera', name: 'Nursery' };
+		renewed.send('all', 'introduction', payload);
+
+		await observer.expectMessage({ sender: uuid, subject: 'introduction', payload });
+		expect(observer.received.slice(-2)).toMatchObject([
+			{ sender: 'server', subject: 'client-disconnected', payload: { uuid } },
+			{ sender: uuid, subject: 'introduction' }
+		]);
+	});
+
+	test('I-19 an outdated page does not push out the current one', async ({ connect }) => {
+		const observer = await connect();
+		const current = await connect();
+
+		const stale = await connect({ version: '0.0.1', uuid: current.uuid });
+		expect(await stale.closed).toBe(4464);
+
+		const offer = { type: 'offer', sdp: 'v=0\r\n' };
+		observer.send(current.uuid, 'description', offer);
+		await current.expectMessage({ subject: 'description', payload: offer });
+		expect(observer.received.map(({ subject }) => subject)).not.toContain('client-disconnected');
 	});
 });
 
@@ -176,4 +266,184 @@ test.describe('Passing messages on', () => {
 			await recipient.expectMessage({ subject: 'description', payload: answer });
 		}
 	);
+
+	const metadata = { type: 'camera', name: 'Nursery' };
+	const icecandidate = { candidate: 'candidate:1', sdpMid: '0', sdpMLineIndex: 0 };
+	// Each is sent by a client with the given uuid.
+	const unfitting: Record<string, (uuid: string) => unknown> = {
+		null: () => null,
+		'a number': () => 7,
+		'a text': () => 'hello',
+		'a list': () => [],
+		'an empty object': () => ({}),
+		'no recipient': () => ({ subject: 'icecandidate', payload: icecandidate }),
+		'a recipient that is no text': () => ({
+			recipient: ['all'],
+			subject: 'icecandidate',
+			payload: icecandidate
+		}),
+		'an unknown subject': () => ({ recipient: 'all', subject: 'constructor', payload: {} }),
+		'no payload': () => ({ recipient: 'all', subject: 'description' }),
+		'an empty payload': () => ({ recipient: 'all', subject: 'description', payload: null }),
+		'an unknown kind of description': () => ({
+			recipient: 'all',
+			subject: 'description',
+			payload: { type: 'rollback', sdp: '' }
+		}),
+		'a description that is no text': () => ({
+			recipient: 'all',
+			subject: 'description',
+			payload: { type: 'offer', sdp: 1 }
+		}),
+		'a candidate with a wrong line': () => ({
+			recipient: 'all',
+			subject: 'icecandidate',
+			payload: { ...icecandidate, sdpMLineIndex: -1 }
+		}),
+		'an overlong candidate': () => ({
+			recipient: 'all',
+			subject: 'icecandidate',
+			payload: { ...icecandidate, candidate: 'x'.repeat(2000) }
+		}),
+		'an unknown mode': (uuid) => ({
+			recipient: 'all',
+			subject: 'metadata',
+			payload: { ...metadata, uuid, type: 'server' }
+		}),
+		'a name that is no text': (uuid) => ({
+			recipient: 'all',
+			subject: 'introduction',
+			payload: { ...metadata, uuid, name: { toString: 1 } }
+		}),
+		'an overlong name': (uuid) => ({
+			recipient: 'all',
+			subject: 'metadata',
+			payload: { ...metadata, uuid, name: 'x'.repeat(2000) }
+		}),
+		'an impossible battery level': (uuid) => ({
+			recipient: 'all',
+			subject: 'metadata',
+			payload: { ...metadata, uuid, batteryStatus: { isCharging: true, level: 100 } }
+		}),
+		'the uuid of another device in the payload': () => ({
+			recipient: 'all',
+			subject: 'introduction',
+			payload: { ...metadata, uuid: UUID }
+		}),
+		'an announcement only the server makes': (uuid) => ({
+			sender: 'server',
+			recipient: 'all',
+			subject: 'client-disconnected',
+			payload: { uuid }
+		})
+	};
+	for (const [title, message] of Object.entries(unfitting)) {
+		test(
+			`I-20 a message that does not fit is refused: ${title}`,
+			{ tag: title === 'null' ? '@smoke' : [] },
+			async ({ connect }) => {
+				const sender = await connect();
+				const recipient = await connect();
+
+				sender.sendRaw(JSON.stringify(message(sender.uuid)));
+				await sender.expectMessage({ error: 'Invalid message.' });
+
+				// The server still serves, and this comes after anything it could have passed on.
+				const answer = { type: 'answer', sdp: 'v=0\r\n' };
+				sender.send(recipient.uuid, 'description', answer);
+				await recipient.expectMessage({ subject: 'description', payload: answer });
+				expect(recipient.received.map(({ subject }) => subject)).toEqual([
+					'connection-confirmed',
+					'description'
+				]);
+			}
+		);
+	}
+
+	test('I-21 a message that is not text is refused', async ({ connect }) => {
+		const sender = await connect();
+
+		sender.sendRaw(new Uint8Array([0xff, 0x00, 0x7b]));
+
+		await sender.expectMessage({ error: 'Invalid JSON.' });
+	});
+
+	test('I-22 deeply nested JSON is refused', async ({ connect }) => {
+		const sender = await connect();
+
+		sender.sendRaw('['.repeat(30_000) + ']'.repeat(30_000));
+
+		await sender.expectMessage({ error: 'Invalid message.' });
+	});
+
+	test('I-23 a message up to the size limit is passed on', async ({ connect }) => {
+		const sender = await connect();
+		const recipient = await connect();
+
+		const offer = { type: 'offer', sdp: 'x'.repeat(65_000) };
+		sender.send(recipient.uuid, 'description', offer);
+
+		await recipient.expectMessage({ subject: 'description', payload: offer });
+	});
+
+	test(
+		'I-24 a message above the size limit ends only the connection of its sender',
+		{ tag: '@smoke' },
+		async ({ connect }) => {
+			const sender = await connect();
+			const [first, second] = [await connect(), await connect()];
+
+			sender.send(first.uuid, 'description', { type: 'offer', sdp: 'x'.repeat(65_536) });
+			await sender.closed;
+
+			const answer = { type: 'answer', sdp: 'v=0\r\n' };
+			second.send(first.uuid, 'description', answer);
+			await first.expectMessage({ subject: 'description', payload: answer });
+			expect(first.received.filter(({ subject }) => subject === 'description')).toHaveLength(1);
+		}
+	);
+
+	for (const claimed of ['server', UUID]) {
+		test(`I-25 a message carries its real sender, not the claimed "${claimed}"`, async ({
+			connect
+		}) => {
+			const sender = await connect();
+			const recipient = await connect();
+
+			const offer = { type: 'offer', sdp: 'v=0\r\n' };
+			for (const to of [recipient.uuid, 'all']) {
+				sender.sendRaw(
+					JSON.stringify({ sender: claimed, recipient: to, subject: 'description', payload: offer })
+				);
+				await recipient.expectMessage({
+					sender: sender.uuid,
+					recipient: to,
+					subject: 'description',
+					payload: offer
+				});
+			}
+			expect(recipient.received.map(({ sender }) => sender)).toEqual([
+				'server',
+				sender.uuid,
+				sender.uuid
+			]);
+		});
+	}
+});
+
+test.describe('Browser protection', () => {
+	for (const path of ['/', '/service-worker.js', '/no-such-file.html', '/api/connect']) {
+		test(`I-26 the answer to ${path} carries the protection rules`, async ({ request }) => {
+			const headers = (await request.get(path)).headers();
+
+			const policy = headers['content-security-policy']?.split('; ') ?? [];
+			expect(policy).toContain("default-src 'self'");
+			expect(policy).toContain("frame-ancestors 'none'");
+			const scripts = policy.find((rule) => rule.startsWith('script-src'));
+			expect(scripts).toMatch(/^script-src 'self'( 'sha256-[\w+/]+=*')+$/);
+			expect(headers['permissions-policy']).toBe('camera=(self), microphone=(self)');
+			expect(headers['x-content-type-options']).toBe('nosniff');
+			expect(headers['referrer-policy']).toBe('no-referrer');
+		});
+	}
 });

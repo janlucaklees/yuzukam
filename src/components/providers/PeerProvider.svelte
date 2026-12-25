@@ -6,7 +6,7 @@
 	import { type } from '$stores/type';
 	import { name } from '$stores/name';
 
-	import { type ClientMetadata } from '$types/ClientMetadata';
+	import { MAX_NAME_LENGTH, type ClientMetadata } from '$types/ClientMetadata';
 
 	import SignalingSocket from '$lib/SignalingSocket';
 	import PeerManager from '$lib/PeerManager';
@@ -29,7 +29,7 @@
 			uuid: $uuid,
 			// This is only rendered once a mode is chosen, see RequireModeSelection.
 			type: $type!,
-			name: $name,
+			name: announcedName($name),
 			batteryStatus: mapBatteryStatus(batteryMonitor.getState())
 		});
 
@@ -46,7 +46,7 @@
 			peerManager!.setMetadata({ type: $type! });
 		});
 		let unsubscribeName = name.subscribe(() => {
-			peerManager!.setMetadata({ name: $name });
+			peerManager!.setMetadata({ name: announcedName($name) });
 		});
 
 		batteryMonitor.on('change', () => {
@@ -77,6 +77,11 @@
 			peerManager = undefined;
 		};
 	});
+
+	// A name stored before there was a limit can be longer than the server accepts.
+	function announcedName(name: string): string {
+		return name.slice(0, MAX_NAME_LENGTH);
+	}
 
 	function mapBatteryStatus(
 		batteryMonitorState: BatteryMonitorState

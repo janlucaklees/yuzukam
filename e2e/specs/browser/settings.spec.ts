@@ -46,6 +46,29 @@ test.describe('Device name', () => {
 
 		await expect(watcherOf(camera, monitor)).toHaveText('Papa is watching');
 	});
+
+	test('N-4 the name field takes 200 characters', async ({ devices }) => {
+		const camera = await devices.openCamera('x'.repeat(198));
+		const monitor = await devices.openMonitor('Kitchen');
+
+		await openSettings(camera.page);
+		const field = camera.page.getByTestId('settings-name');
+		await field.press('End');
+		await field.pressSequentially('abc');
+
+		const name = `${'x'.repeat(198)}ab`;
+		await expect(field).toHaveValue(name);
+		await expect(screenOf(monitor, camera).getByTestId('screen-info')).toHaveText(name);
+	});
+
+	test('N-5 a device with a longer name from before is still found', async ({ devices }) => {
+		const camera = await devices.openCamera(`${'x'.repeat(200)}rest`);
+		const monitor = await devices.openMonitor('Kitchen');
+
+		const screen = screenOf(monitor, camera);
+		await expect(screen.getByTestId('screen-info')).toHaveText('x'.repeat(200));
+		await expectMovingPicture(screen);
+	});
 });
 
 test.describe('Mode', () => {

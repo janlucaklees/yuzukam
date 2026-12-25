@@ -1,9 +1,11 @@
-import { get } from 'node:http';
+import { get, type OutgoingHttpHeaders } from 'node:http';
 
 import { expect, test as base } from '@playwright/test';
 
 export const APP_VERSION = process.env.APP_VERSION!;
 const HOST = 'localhost:3000';
+
+type Identity = { version?: string; uuid?: string };
 
 type Message = {
 	sender?: string;
@@ -15,14 +17,15 @@ type Message = {
 
 /** A client that speaks the server's WebSocket interface without a browser. */
 export class Client {
-	readonly uuid = crypto.randomUUID();
+	readonly uuid: string;
 	readonly received: Message[] = [];
 	/** Settles with the close code once the connection has ended. */
 	readonly closed: Promise<number>;
 
 	private readonly socket: WebSocket;
 
-	constructor(version: string) {
+	constructor({ version = APP_VERSION, uuid = crypto.randomUUID() }: Identity = {}) {
+		this.uuid = uuid;
 		this.socket = new WebSocket(`ws://${HOST}/api/connect?version=${version}&uuid=${this.uuid}`);
 		this.socket.addEventListener('message', (event) => {
 			this.received.push(JSON.parse(event.data));
@@ -36,8 +39,8 @@ export class Client {
 		this.sendRaw(JSON.stringify({ sender: this.uuid, recipient, subject, payload }));
 	}
 
-	sendRaw(text: string): void {
-		this.socket.send(text);
+	sendRaw(data: string | Uint8Array<ArrayBuffer>): void {
+		this.socket.send(data);
 	}
 
 	/** Waits until a message with these fields has arrived. */
@@ -53,15 +56,15 @@ export class Client {
 	}
 }
 
-export const test = base.extend<{ connect: (version?: string) => Promise<Client> }>({
+export const test = base.extend<{ connect: (identity?: Identity) => Promise<Client> }>({
 	// eslint-disable-next-line no-empty-pattern
 	connect: async ({}, use) => {
 		const clients: Client[] = [];
 
-		await use(async (version = APP_VERSION) => {
-			const client = new Client(version);
+		await use(async (identity = {}) => {
+			const client = new Client(identity);
 			clients.push(client);
-			if (version === APP_VERSION) {
+			if ((identity.version ?? APP_VERSION) === APP_VERSION) {
 				await client.expectMessage({ subject: 'connection-confirmed' });
 			}
 			return client;
@@ -82,5 +85,28 @@ export function requestRaw(path: string): Promise<{ status: number; body: string
 			response.on('data', (chunk) => (body += chunk));
 			response.on('end', () => resolve({ status: response.statusCode!, body }));
 		}).on('error', reject);
+	});
+}
+
+/** Asks to connect the way a browser does for a page. Settles with the status of the answer. */
+export function requestConnection(headers: OutgoingHttpHeaders): Promise<number> {
+	const path = `/api/connect?version=${APP_VERSION}&uuid=${crypto.randomUUID()}`;
+	const handshake = {
+		Connection: 'Upgrade',
+		Upgrade: 'websocket',
+		'Sec-WebSocket-Version': '13',
+		'Sec-WebSocket-Key': btoa('sixteen bytes ..')
+	};
+
+	return new Promise((resolve, reject) => {
+		get(`http://${HOST}`, { path, headers: { ...handshake, ...headers } }, (response) => {
+			response.resume();
+			resolve(response.statusCode!);
+		})
+			.on('upgrade', (response, socket) => {
+				socket.destroy();
+				resolve(response.statusCode!);
+			})
+			.on('error', reject);
 	});
 }

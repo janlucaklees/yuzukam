@@ -5,9 +5,10 @@
 
 		labelClass: string | undefined;
 		testId?: string;
+		maxLength?: number;
 	}
 
-	let { value = $bindable(), label, labelClass, testId }: Props = $props();
+	let { value = $bindable(), label, labelClass, testId, maxLength }: Props = $props();
 </script>
 
 <label
@@ -18,6 +19,7 @@
 		data-testid={testId}
 		type="text"
 		class="min-w-0 shrink px-4 py-2 focus:outline-none"
+		maxlength={maxLength}
 		bind:value
 	/>
 </label>

@@ -1,5 +1,8 @@
 type ClientType = 'camera' | 'monitor';
 
+/** The server refuses metadata with a longer name. */
+const MAX_NAME_LENGTH = 200;
+
 type ClientMetadata = {
 	uuid: string;
 	type: ClientType;
@@ -10,4 +13,4 @@ type ClientMetadata = {
 	};
 };
 
-export { type ClientMetadata, type ClientType };
+export { MAX_NAME_LENGTH, type ClientMetadata, type ClientType };

@@ -12,11 +12,11 @@ import {
 	watcherOf
 } from '../../support/devices';
 import { expectMovingPicture } from '../../support/media';
-import { APP_VERSION, Client } from '../../support/server';
+import { Client } from '../../support/server';
 
 test.describe('First start', () => {
 	test('F-1 a new device is neither camera nor monitor', { tag: '@smoke' }, async ({ devices }) => {
-		const observer = new Client(APP_VERSION);
+		const observer = new Client();
 		await observer.expectMessage({ subject: 'connection-confirmed' });
 		const camera = await devices.openCamera('Nursery');
 		const monitor = await devices.openMonitor('Kitchen');
