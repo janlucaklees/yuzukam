@@ -5,14 +5,48 @@ import { validate as isValidUuid } from 'uuid';
 
 import CloseCodes from '../src/types/CloseCodes';
 
+import createSecurityHeaders from './securityHeaders';
+import isOwnPage from './isOwnPage';
+import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
+
 const PORT = 3000;
+const PUBLIC_DIRECTORY = './public';
+const SECURITY_HEADERS = createSecurityHeaders(PUBLIC_DIRECTORY);
 
 type ClientData = {
 	version: string;
 	uuid: string;
+	/** Whether the others may still know this client from a connection that this one replaced. */
+	isReplacement: boolean;
 };
 
 const clients = new Map<string, ServerWebSocket<ClientData>>();
+
+function respond(
+	body: string | Bun.BunFile,
+	status = 200,
+	headers: Record<string, string> = {}
+): Response {
+	return new Response(body, { status, headers: { ...SECURITY_HEADERS, ...headers } });
+}
+
+// The last line of defence: an error while handling a message would otherwise end the whole server, and
+// with it the connection of every device.
+process.on('uncaughtException', (error) => console.error(error));
+
+function announceDisconnect(ws: ServerWebSocket<ClientData>): void {
+	ws.publish(
+		'general',
+		JSON.stringify({
+			sender: 'server',
+			recipient: 'all',
+			subject: 'client-disconnected',
+			payload: {
+				uuid: ws.data.uuid
+			}
+		})
+	);
+}
 
 Bun.serve<ClientData>({
 	port: PORT,
@@ -29,61 +63,66 @@ Bun.serve<ClientData>({
 			const uuid = url.searchParams.get('uuid');
 
 			if (version === null) {
-				return new Response('No version given.', { status: 400 });
+				return respond('No version given.', 400);
 			}
 
 			if (uuid === null) {
-				return new Response('No uuid given.', { status: 400 });
+				return respond('No uuid given.', 400);
 			}
 
 			if (!isValidUuid(uuid)) {
-				return new Response('Invalid uuid.', { status: 400 });
+				return respond('Invalid uuid.', 400);
+			}
+
+			if (!isOwnPage(req)) {
+				return respond('Foreign page.', 403);
 			}
 
 			const wasUpgradeSuccessful = server.upgrade(req, {
 				data: {
 					uuid,
-					version
+					version,
+					isReplacement: false
 				}
 			});
 
 			if (!wasUpgradeSuccessful) {
-				return new Response('Upgrade failed', { status: 500 });
+				return respond('Expected a WebSocket connection.', 426, { Upgrade: 'websocket' });
 			}
 
 			return undefined;
 		}
 
 		if (url.pathname === '/' || url.pathname === '') {
-			return new Response(Bun.file(`./public/index.html`));
+			return respond(Bun.file(`${PUBLIC_DIRECTORY}/index.html`));
 		}
 
-		return new Response(Bun.file(`./public/${url.pathname}`));
+		return respond(Bun.file(`${PUBLIC_DIRECTORY}/${url.pathname}`));
 	},
 	error() {
-		return new Response('Not found', { status: 404 });
+		return respond('Not found', 404);
 	},
 	websocket: {
+		// The connection of a client that sends more is closed.
+		maxPayloadLength: MAX_MESSAGE_SIZE,
 		open(ws) {
 			const uuid = ws.data.uuid;
-
-			// Close any open connection for the same client.
-			const currentConnection = clients.get(uuid);
-			if (currentConnection) {
-				currentConnection.close(
-					CloseCodes.MULTIPLE_CONNECTIONS,
-					'Connection closed: New client connection established.'
-				);
-			}
-
-			// Store the client in the client map
-			clients.set(uuid, ws);
 
 			// Exclude the client, in case of a version mismatch.
 			if (ws.data.version !== pkg.version) {
 				ws.close(CloseCodes.VERSION_MISMATCH, 'Connection closed: Version mismatch.');
 				return;
 			}
+
+			// Store the client in the client map. Close any open connection for the same client; by then
+			// it is no longer the registered one.
+			const previousConnection = clients.get(uuid);
+			clients.set(uuid, ws);
+			ws.data.isReplacement = previousConnection !== undefined;
+			previousConnection?.close(
+				CloseCodes.MULTIPLE_CONNECTIONS,
+				'Connection closed: New client connection established.'
+			);
 
 			// Subscribe the client to the general channel for broadcasted messages.
 			ws.subscribe('general');
@@ -112,23 +151,40 @@ Bun.serve<ClientData>({
 			);
 		},
 		message(ws, rawMessage) {
-			let message;
+			let json: unknown;
 			try {
-				message = JSON.parse(rawMessage.toString());
+				json = JSON.parse(rawMessage.toString());
 			} catch {
 				// Malformed payload
 				ws.send(JSON.stringify({ error: 'Invalid JSON.' }));
 				return;
 			}
 
+			const message = parseMessage(json, ws.data.uuid);
+			if (message === null) {
+				ws.send(JSON.stringify({ error: 'Invalid message.' }));
+				return;
+			}
+
+			const checkedMessage = JSON.stringify({ sender: ws.data.uuid, ...message });
+
 			// Broadcast, if special 'all' recipient was used.
 			if (message.recipient === 'all') {
-				ws.publish('general', rawMessage);
+				// Only a freshly opened page introduces itself to all. If it replaced another one, the video
+				// connections of that one are of no use to it, so have the others drop them first. A page
+				// that merely reconnected keeps them.
+				if (message.subject === 'introduction' && ws.data.isReplacement) {
+					ws.data.isReplacement = false;
+					announceDisconnect(ws);
+				}
+
+				ws.publish('general', checkedMessage);
 				return;
 			}
 
 			// Return error when recipient was not found.
-			if (!clients.has(message.recipient)) {
+			const recipient = clients.get(message.recipient);
+			if (!recipient) {
 				ws.send(
 					JSON.stringify({
 						error: 'Invalid Recipient.'
@@ -137,33 +193,21 @@ Bun.serve<ClientData>({
 				return;
 			}
 
-			clients.get(message.recipient)!.send(rawMessage);
+			recipient.send(checkedMessage);
 		},
-		close(ws, code) {
-			// Remove the client from the general channel
-			clients.delete(ws.data.uuid);
-
-			// If the client connection was closed because of a version mismatch, we do not want to notify
-			// other clients, and don't need to unsubscribe the client from the broadcasting channel.
-			if (code === CloseCodes.VERSION_MISMATCH) {
+		close(ws) {
+			// Only the registered connection stands for the client. One that was replaced by a newer
+			// connection or refused because of its version leaves without a word.
+			if (clients.get(ws.data.uuid) !== ws) {
 				return;
 			}
 
-			// Remove the client form the general broadcasting channel.
+			// Remove the client from the client map and the general broadcasting channel.
+			clients.delete(ws.data.uuid);
 			ws.unsubscribe('general');
 
 			// Notify other clients.
-			ws.publish(
-				'general',
-				JSON.stringify({
-					sender: 'server',
-					recipient: 'all',
-					subject: 'client-disconnected',
-					payload: {
-						uuid: ws.data.uuid
-					}
-				})
-			);
+			announceDisconnect(ws);
 		}
 	}
 });

@@ -32,6 +32,13 @@ export default defineConfig({
 					args: ['--use-fake-device-for-media-stream=device-count=2']
 				}
 			}
+		},
+		{
+			// Chromium itself keeps foreign pages away from a server in the local network, so only here
+			// it is the server that refuses them.
+			name: 'firefox',
+			testDir: './specs/firefox',
+			use: devices['Desktop Firefox']
 		}
 	]
 });

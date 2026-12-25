@@ -113,6 +113,11 @@ export const test = base.extend<{ devices: Devices }>({
 				...options,
 				prepare: async (context) => {
 					context.on('weberror', (error) => errors.push(`${name}: ${error.error().message}`));
+					context.on('console', (message) => {
+						if (message.text().includes('Content Security Policy')) {
+							errors.push(`${name}: ${message.text()}`);
+						}
+					});
 					await options?.prepare?.(context);
 				}
 			});
@@ -134,7 +139,7 @@ export const test = base.extend<{ devices: Devices }>({
 		for (const device of opened) {
 			await device.context.close();
 		}
-		expect(errors, 'uncaught errors in the app').toEqual([]);
+		expect(errors, 'uncaught errors and blocked content in the app').toEqual([]);
 	}
 });
 
