@@ -1,3 +1,5 @@
+import type { BrowserContext, Page } from '@playwright/test';
+
 import { PIN } from '../../support/access';
 import {
 	enterPin,
@@ -10,6 +12,33 @@ import {
 import { openEntrance, type Entrance } from '../../support/entrance';
 import { expectMovingPicture } from '../../support/media';
 import { Client } from '../../support/server';
+
+type TrackingWindow = Window & { tracks: MediaStreamTrack[] };
+
+/** Pass as `prepare`: keeps every camera and microphone track the browser hands out. */
+async function recordTracks(context: BrowserContext): Promise<void> {
+	await context.addInitScript(() => {
+		const tracks: MediaStreamTrack[] = [];
+		Object.assign(window, { tracks });
+		// The empty page before the app has no camera to offer.
+		if (!navigator.mediaDevices) return;
+		const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+		navigator.mediaDevices.getUserMedia = async (constraints): Promise<MediaStream> => {
+			const stream = await open(constraints);
+			tracks.push(...stream.getTracks());
+			return stream;
+		};
+	});
+}
+
+/** The cameras and microphones the page is using right now. */
+function tracksInUse(page: Page): Promise<string[]> {
+	return page.evaluate(() =>
+		(window as unknown as TrackingWindow).tracks
+			.filter(({ readyState }) => readyState === 'live')
+			.map(({ label }) => label)
+	);
+}
 
 const PIN_NOT_SET = 'Set YUZUKAM_PIN to at least 6 characters';
 
@@ -108,9 +137,11 @@ test.describe('PIN', () => {
 	test('A-15 after a change of the PIN every device asks for it again', async ({ devices }) => {
 		entrance = await openEntrance('localhost:3000');
 		const { address } = entrance;
-		const camera = await devices.openCamera('Nursery', { address });
+		const camera = await devices.openCamera('Nursery', { address, prepare: recordTracks });
 		const monitor = await devices.openMonitor('Kitchen', { address });
 		await expectMovingPicture(screenOf(monitor, camera));
+		expect(await tracksInUse(camera.page)).not.toEqual([]);
+		await camera.page.evaluate(() => Object.assign(window, { isSamePage: true }));
 
 		entrance.leadTo('app-other-pin:3000');
 
@@ -119,6 +150,10 @@ test.describe('PIN', () => {
 			await expect(page.getByTestId('screen-video')).toHaveCount(0);
 			await expect(page.getByTestId('settings-toggle')).toHaveCount(0);
 		}
+
+		// Not because the page was loaded again, which would end them as well.
+		expect(await camera.page.evaluate(() => 'isSamePage' in window)).toBe(true);
+		await expect.poll(() => tracksInUse(camera.page)).toEqual([]);
 
 		await enterPin(monitor.page, 'another PIN');
 		await enterPin(camera.page, 'another PIN');
