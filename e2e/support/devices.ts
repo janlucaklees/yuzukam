@@ -90,15 +90,12 @@ export async function confirmDeviceSelection(page: Page): Promise<void> {
 	await expectOwnPicture(page);
 }
 
-/**
- * The camera shows its own picture and has settled: it opens its camera twice in a row, and the
- * second picture replaces the first.
- */
+/** The camera shows its own picture. */
 export async function expectOwnPicture(page: Page): Promise<void> {
 	const video = page.getByTestId('local-screen').getByTestId('screen-video');
 	await expect
 		.poll(() => video.evaluate((node) => (node as HTMLVideoElement).currentTime))
-		.toBeGreaterThan(1);
+		.toBeGreaterThan(0);
 }
 
 export const test = base.extend<{ devices: Devices }>({

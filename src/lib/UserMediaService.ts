@@ -2,38 +2,40 @@ import { type Callback } from '$types/Callback';
 import { EventSystem } from '$lib/event-system';
 import destroyStream from '$lib/destroyStream';
 
+interface EnabledState {
+	audio: boolean;
+	video: boolean;
+}
+
 interface UserMediaServiceEventMap extends Record<string, unknown[]> {
 	'permission-state': [state: PermissionState];
 	stream: [stream: MediaStream];
+	'enabled-state': [state: EnabledState];
 	error: [error: unknown];
 }
 
 export default class UserMediaService {
 	private eventSystem = new EventSystem<UserMediaServiceEventMap>();
 
-	private constraints: MediaStreamConstraints;
+	private constraints: MediaStreamConstraints = {
+		audio: {
+			echoCancellation: true,
+			noiseSuppression: true,
+			autoGainControl: true
+		},
+		video: {
+			width: { ideal: 640 },
+			height: { ideal: 360 },
+			frameRate: { ideal: 12 }
+		}
+	};
 
 	private stream: MediaStream | undefined;
 
-	constructor(constraints: MediaStreamConstraints) {
-		this.constraints = Object.assign(
-			{
-				audio: {
-					echoCancellation: true,
-					noiseSuppression: true,
-					autoGainControl: true
-				},
-				video: {
-					width: { ideal: 640 },
-					height: { ideal: 360 },
-					frameRate: { ideal: 12 }
-				}
-			},
-			constraints
-		);
+	// Whether microphone and camera are switched on. Belongs to the device, so it outlives any stream.
+	private enabledState: EnabledState = { audio: true, video: true };
 
-		void this.restartStream();
-	}
+	private latestRestart = 0;
 
 	public async updateConstraints(constraints: MediaStreamConstraints): Promise<void> {
 		this.constraints = Object.assign(this.constraints, constraints);
@@ -41,27 +43,68 @@ export default class UserMediaService {
 		await this.restartStream();
 	}
 
-	private async restartStream(): Promise<void> {
-		// Stop old stream
-		destroyStream(this.stream);
+	public getEnabledState(): EnabledState {
+		return { ...this.enabledState };
+	}
 
-		// Get and set new stream
+	public setEnabledState(state: Partial<EnabledState>): void {
+		Object.assign(this.enabledState, state);
+		this.applyEnabledState(this.stream);
+
+		this.eventSystem.dispatch('enabled-state', [this.getEnabledState()]);
+	}
+
+	private applyEnabledState(stream: MediaStream | undefined): void {
+		stream?.getAudioTracks().forEach((track) => (track.enabled = this.enabledState.audio));
+		stream?.getVideoTracks().forEach((track) => (track.enabled = this.enabledState.video));
+	}
+
+	private async restartStream(): Promise<void> {
+		const restart = ++this.latestRestart;
+
+		this.stopStream();
+
 		try {
-			this.stream = await navigator.mediaDevices.getUserMedia(this.constraints);
+			const stream = await navigator.mediaDevices.getUserMedia(this.constraints);
+
+			// Opening a device takes time. If something newer happened meanwhile, nobody waits for this
+			// stream any more, and nobody else would stop it.
+			if (restart !== this.latestRestart) {
+				destroyStream(stream);
+				return;
+			}
+
+			// Before anyone gets the stream, so that nothing is sent of a device that is switched off.
+			this.applyEnabledState(stream);
+			this.stream = stream;
 
 			// Register listener to restart stream, if stopped.
-			this.stream.getTracks().forEach((track) =>
-				track.addEventListener('ended', async (): Promise<void> => {
+			stream.getTracks().forEach((track) =>
+				track.addEventListener('ended', () => {
+					// Camera and microphone often end together, but one restart replaces both.
+					if (stream !== this.stream) {
+						return;
+					}
+
 					console.log('Restarting local camera feed...');
 
 					void this.restartStream();
 				})
 			);
 
-			this.eventSystem.dispatch('stream', [this.stream]);
+			this.eventSystem.dispatch('stream', [stream]);
 		} catch (error: unknown) {
+			if (restart !== this.latestRestart) {
+				return;
+			}
+
 			this.eventSystem.dispatch('error', [error]);
 		}
+	}
+
+	private stopStream(): void {
+		destroyStream(this.stream);
+		this.stream = undefined;
 	}
 
 	public on<K extends keyof UserMediaServiceEventMap>(
@@ -72,6 +115,9 @@ export default class UserMediaService {
 	}
 
 	public destroy(): void {
-		destroyStream(this.stream);
+		// Outdates a restart that is still under way.
+		this.latestRestart++;
+
+		this.stopStream();
 	}
 }

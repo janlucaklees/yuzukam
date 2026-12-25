@@ -21,14 +21,16 @@
 	let stream: MediaStream | undefined = $state();
 	let error: string | undefined = $state();
 
-	onMount(() => {
-		let userMediaService: UserMediaService | undefined = new UserMediaService({
-			audio: { deviceId: $selectedAudioInput },
-			video: { deviceId: $selectedVideoInput }
-		});
+	const userMediaService = new UserMediaService();
+	let enabledState = $state(userMediaService.getEnabledState());
 
+	onMount(() => {
 		userMediaService.on('stream', (newStream) => {
 			stream = newStream;
+		});
+
+		userMediaService.on('enabled-state', (newState) => {
+			enabledState = newState;
 		});
 
 		userMediaService.on('error', (newError) => {
@@ -41,16 +43,16 @@
 			}
 		});
 
+		// Starts the stream, and starts it again whenever another device is chosen.
 		$effect(() => {
-			void userMediaService?.updateConstraints({
+			void userMediaService.updateConstraints({
 				audio: { deviceId: $selectedAudioInput },
 				video: { deviceId: $selectedVideoInput }
 			});
 		});
 
 		return () => {
-			userMediaService?.destroy();
-			userMediaService = undefined;
+			userMediaService.destroy();
 			stream = undefined;
 		};
 	});
@@ -69,7 +71,15 @@
 	/>
 {:else}
 	<div class="relative mx-auto flex h-svh max-w-3xl flex-col px-2 py-2">
-		<LocalScreen mediaStream={stream} name="You" testId="local-screen" />
+		<LocalScreen
+			mediaStream={stream}
+			name="You"
+			testId="local-screen"
+			isVideoEnabled={enabledState.video}
+			isAudioEnabled={enabledState.audio}
+			onToggleVideo={(isEnabled) => userMediaService.setEnabledState({ video: isEnabled })}
+			onToggleAudio={(isEnabled) => userMediaService.setEnabledState({ audio: isEnabled })}
+		/>
 
 		{#if stream}
 			<div class="connected-monitors flex flex-col gap-2">

@@ -31,6 +31,7 @@
 	let connectionState: RTCPeerConnectionState | undefined = $state();
 	let remoteStream: MediaStream | undefined = $state();
 	let isMuted = $state(true);
+	let isFullscreen = $state(false);
 	let screen: HTMLElement | undefined = $state();
 
 	onMount(() => {
@@ -57,6 +58,8 @@
 	}
 
 	function toggleFullscreen(isEnabled: boolean): void {
+		isFullscreen = isEnabled;
+
 		if (isEnabled) {
 			void screen.requestFullscreen();
 		} else {
@@ -81,7 +84,7 @@
 	{#snippet controls()}
 		<ToggleButtonIcon
 			testId="toggle-sound"
-			isInitialyEnabled={false}
+			isEnabled={!isMuted}
 			onToggle={(isEnabled: boolean) => toggleAudio(isEnabled)}
 			iconEnabled={VolumeHigh}
 			iconDisabled={VolumeMute}
@@ -89,7 +92,7 @@
 		/>
 		<ToggleButtonIcon
 			testId="toggle-fullscreen"
-			isInitialyEnabled={false}
+			isEnabled={isFullscreen}
 			onToggle={(isEnabled: boolean) => toggleFullscreen(isEnabled)}
 			iconEnabled={ContractOutline}
 			iconDisabled={ExpandOutline}

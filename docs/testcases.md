@@ -63,12 +63,37 @@ Unless a case says otherwise:
 
 ## Controls
 
-| Id  | Given                                            | Steps                                                     | Expected                                                                                                       |
-| --- | ------------------------------------------------ | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| C-1 | camera open, then monitor open                   | press the camera button on the camera; press it again     | the picture turns black on the monitor and on the camera itself, sound still arrives; then the picture is back |
-| C-2 | camera open, then monitor open                   | press the microphone button on the camera; press it again | the monitor receives silence, still shows the picture; then sound arrives again                                |
-| C-3 | camera and monitor open                          | press the sound button on the monitor; press it again     | the monitor starts muted; then plays with sound; then is muted again                                           |
-| C-4 | cameras "Nursery", "Playroom" and a monitor open | press the fullscreen button of "Playroom"; press it again | "Playroom" fills the screen and shows the picture; then the page is back to normal                             |
+| Id   | Given                                                            | Steps                                                                             | Expected                                                                                                                                                                                          |
+| ---- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C-1  | camera open, then monitor open                                   | press the camera button on the camera; press it again                             | the picture turns black on the monitor and on the camera itself, sound still arrives; then the picture is back                                                                                    |
+| C-2  | camera open, then monitor open                                   | press the microphone button on the camera; press it again                         | the monitor receives silence, still shows the picture; then sound arrives again                                                                                                                   |
+| C-3  | camera and monitor open                                          | press the sound button on the monitor; press it again                             | the monitor starts muted; then plays with sound; then is muted again                                                                                                                              |
+| C-4  | cameras "Nursery", "Playroom" and a monitor open                 | press the fullscreen button of "Playroom"; press it again                         | "Playroom" fills the screen and shows the picture; then the page is back to normal                                                                                                                |
+| C-5  | monitor open, then camera open                                   | press the camera button on the camera; press it again                             | the picture turns black on the monitor, sound still arrives; then the picture is back                                                                                                             |
+| C-6  | monitor open, then camera open                                   | press the microphone button on the camera; press it again                         | the monitor receives silence, still shows the picture; then sound arrives again                                                                                                                   |
+| C-7  | camera and monitor open, both buttons of the camera switched off | reload the camera; press both buttons                                             | after the reload the buttons show "on" and the monitor gets picture and sound; after pressing them, a black picture and silence                                                                   |
+| C-8  | as C-7                                                           | choose the second microphone in the settings of the camera; press both buttons    | from before the choice until three seconds after it not a single bright frame and no sound arrive at the monitor, and the buttons still show "off"; after pressing them, picture and sound arrive |
+| C-9  | as C-7                                                           | choose the second camera in the settings of the camera; press both buttons        | as C-8                                                                                                                                                                                            |
+| C-10 | as C-7                                                           | camera and microphone break off, and the app opens them again; press both buttons | as C-8                                                                                                                                                                                            |
+| C-11 | camera open, both its buttons switched off                       | open a monitor                                                                    | the monitor gets a black picture and silence                                                                                                                                                      |
+
+In C-10 the test tells the app that camera and microphone ended. The fake ones cannot be unplugged.
+
+## Camera and microphone in use
+
+"In use" means: opened by the page and not stopped, whatever the page shows.
+
+| Id  | Given                                                                            | Steps                                                                                 | Expected                                                                                                                                          |
+| --- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U-1 | camera and monitor open                                                          | choose the second microphone in the settings of the camera                            | the monitor shows the picture and receives sound on the same screen as before, without connecting again; one camera and one microphone are in use |
+| U-2 | camera and monitor open                                                          | choose the second camera in the settings of the camera                                | as U-1                                                                                                                                            |
+| U-3 | camera and monitor open                                                          | choose the second microphone, which opens slowly, then the third, which opens at once | the monitor shows the picture and receives sound; once both have opened, only one camera and one microphone are in use                            |
+| U-4 | camera open                                                                      | choose the second camera, which opens slowly; open a monitor before it has            | once the camera has opened, the monitor shows the picture and receives sound                                                                      |
+| U-5 | the selection of the first start is open and shows both cameras                  | confirm                                                                               | one camera and one microphone are in use                                                                                                          |
+| U-6 | camera open                                                                      | set the mode to "Receive"                                                             | no camera and no microphone is in use                                                                                                             |
+| U-7 | camera open                                                                      | choose the second camera, which opens slowly; set the mode to "Receive" before it has | once the camera has opened, no camera and no microphone is in use                                                                                 |
+| U-8 | the selection of the first start is open and shows both cameras                  | set the mode to "Receive"                                                             | no camera and no microphone is in use                                                                                                             |
+| U-9 | the selection of the first start is open, the picture of one camera opens slowly | confirm before it has                                                                 | once it has opened, one camera and one microphone are in use                                                                                      |
 
 ## Permission
 
@@ -128,12 +153,7 @@ server tells the others about it.
 
 The app does not do these yet, tried with the fake devices. Each gets its test together with the fix:
 
-- Muting the microphone or switching the camera off reaches a monitor that was already open before
-  the camera.
-- Choosing another camera or microphone in the settings reaches a monitor that is already watching.
-- A microphone or camera that was switched off stays off when another one is chosen.
 - A device whose connection to the server breaks off is found by the others again.
-- Switching a camera to monitor turns its camera and microphone off.
 - A device without any camera gets an explanation.
 - A monitor that plays with sound still does so after the camera was reloaded.
 - After leaving fullscreen with the Escape key, one press opens it again.

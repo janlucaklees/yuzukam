@@ -87,8 +87,18 @@ export default class PeerConnectionHandler {
 	}
 
 	public setToTransmit(stream: MediaStream): void {
-		for (const track of stream.getTracks()) {
-			this.connection.addTrack(track, stream);
+		// Always both kinds, even if the stream has no tracks at the moment because its devices are just
+		// being changed. The tracks of the next stream then still find their place.
+		this.connection.addTransceiver('video', { direction: 'sendonly', streams: [stream] });
+		this.connection.addTransceiver('audio', { direction: 'sendonly', streams: [stream] });
+
+		this.replaceStream(stream);
+	}
+
+	public replaceStream(stream: MediaStream): void {
+		for (const { sender, receiver } of this.connection.getTransceivers()) {
+			const track = stream.getTracks().find(({ kind }) => kind === receiver.track.kind);
+			void sender.replaceTrack(track ?? null);
 		}
 	}
 

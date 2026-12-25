@@ -4,8 +4,8 @@
 	interface Props {
 		iconEnabled: Component;
 		iconDisabled: Component;
-		onToggle?: CallableFunction;
-		isInitialyEnabled?: boolean;
+		isEnabled: boolean;
+		onToggle: (isEnabled: boolean) => void;
 		size?: number;
 		class?: string;
 		testId?: string;
@@ -15,19 +15,11 @@
 		class: clazz = '',
 		iconEnabled,
 		iconDisabled,
-		onToggle = () => {},
-		isInitialyEnabled = true,
+		isEnabled,
+		onToggle,
 		size = 24,
 		testId
 	}: Props = $props();
-
-	let isEnabled = $state(isInitialyEnabled);
-
-	function toggle(): void {
-		isEnabled = !isEnabled;
-
-		onToggle(isEnabled);
-	}
 
 	const SvelteComponent = $derived(isEnabled ? iconEnabled : iconDisabled);
 </script>
@@ -35,7 +27,8 @@
 <button
 	type="button"
 	data-testid={testId}
-	onclick={toggle}
+	aria-pressed={isEnabled}
+	onclick={() => onToggle(!isEnabled)}
 	class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-yellow-200 {clazz}"
 >
 	<SvelteComponent {size} />

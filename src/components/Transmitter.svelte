@@ -38,6 +38,11 @@
 		});
 	});
 
+	// Takes over a stream that replaces the first one, without the monitor having to reconnect.
+	$effect(() => {
+		connection?.replaceStream(stream);
+	});
+
 	onDestroy(() => {
 		connection?.close();
 		channel?.close();
