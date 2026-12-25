@@ -46,3 +46,14 @@ details, refer to the generated build artifacts or consult the dependency list v
 `bunx license-checker`.
 
 ---
+
+## Fonts
+
+The font file in `static/fonts/` is served by the app itself, so no font is loaded from a third
+party:
+
+- Font: Chewy, by Font Diner, Inc DBA Sideshow
+- Source: [https://github.com/googlefonts/chewy](https://github.com/googlefonts/chewy)
+- License: Apache License 2.0 (see `LICENSES/Apache-2.0.txt`)
+
+---
