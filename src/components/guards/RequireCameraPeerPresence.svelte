@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import type { SvelteMap } from 'svelte/reactivity';
+	import { m } from '$paraglide/messages';
 	import type { Peer } from '$types/Peer';
-	import pickOne from '$lib/pickOne';
+	import pickLine from '$lib/pickLine';
 	import filterPeersByType from '$lib/filterPeersByType';
 	import Message from '$components/Message.svelte';
 
@@ -18,12 +19,7 @@
 	<Message
 		testId="message-no-camera"
 		imageSource="yuzu_searching.png"
-		message={pickOne([
-			'No camwaaa… where da camewaaa?"',
-			'Where are my friends?',
-			'Hellooo? Is anyone out there?',
-			'I’m looking... but all I see is nothin!'
-		])}
-		hint="Open this web page on another device to keep an eye on your little one."
+		message={pickLine(m.no_camera())}
+		hint={m.no_camera_hint()}
 	/>
 {/if}

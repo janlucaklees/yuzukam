@@ -1,0 +1,281 @@
+import type { BrowserContext, Page } from '@playwright/test';
+
+import { recordCaptures } from '../../support/captures';
+import {
+	closeSettings,
+	expect,
+	offeredIn,
+	openSettings,
+	reopenDevice,
+	screenOf,
+	test,
+	watcherOf,
+	type Devices
+} from '../../support/devices';
+import { expectMovingPicture, expectSound } from '../../support/media';
+import { expectVideoConnections } from '../../support/outages';
+
+const JAPANESE_FONT = 'Mochiy Pop One';
+
+const MODE_LABELS = {
+	en: ['With the baby', 'With me'],
+	de: ['Beim Baby', 'Bei mir'],
+	ja: ['赤ちゃんのそば', 'わたしのそば']
+};
+
+/** The page is in this language, and says so to screen readers. */
+async function expectModeSelectionIn(page: Page, language: 'en' | 'de' | 'ja'): Promise<void> {
+	const [camera, monitor] = MODE_LABELS[language];
+	await expect(page.getByTestId('mode-selection-camera')).toContainText(camera);
+	await expect(page.getByTestId('mode-selection-monitor')).toContainText(monitor);
+	await expect(page.locator('html')).toHaveAttribute('lang', language);
+}
+
+async function chooseLanguage(page: Page, language: string): Promise<void> {
+	await page.getByTestId('settings-language').selectOption(language);
+}
+
+for (const { browser, shown, tag } of [
+	{ browser: 'de-AT', shown: 'de', tag: ['@smoke'] },
+	{ browser: 'ja-JP', shown: 'ja', tag: ['@smoke'] },
+	{ browser: 'fr-FR', shown: 'en', tag: [] }
+] as const) {
+	test(
+		`L-1 a browser in ${browser} gets the app in ${shown}`,
+		{ tag: [...tag] },
+		async ({ devices }) => {
+			const { page } = await devices.openNewDevice({ language: browser });
+
+			await expectModeSelectionIn(page, shown);
+		}
+	);
+}
+
+test('L-2 another language interrupts neither picture nor sound', async ({ devices }) => {
+	const camera = await devices.openCamera('Nursery', { prepare: recordCaptures });
+	const monitor = await devices.openMonitor('Kitchen');
+	const screen = screenOf(monitor, camera);
+	await screen.getByTestId('toggle-sound').click();
+	await expectMovingPicture(screen);
+	await expect(watcherOf(camera, monitor)).toHaveText('Kitchen is watching');
+	for (const { page } of [camera, monitor]) {
+		await page.evaluate(() => Object.assign(window, { isSamePage: true }));
+		await page
+			.getByTestId('screen-video')
+			.evaluate((video) => video.addEventListener('pause', () => (video.dataset.paused = '')));
+	}
+
+	await openSettings(camera.page);
+	await chooseLanguage(camera.page, 'ja');
+	await openSettings(monitor.page);
+	await chooseLanguage(monitor.page, 'de');
+
+	await expect(watcherOf(camera, monitor)).toHaveText('Kitchenが見守り中');
+	await expect(camera.page.getByTestId('local-screen').getByTestId('screen-info')).toHaveText(
+		'この端末'
+	);
+	await expect(monitor.page.getByTestId('settings-panel')).toContainText('Dieses Gerät bleibt:');
+	await expect(monitor.page.locator('html')).toHaveAttribute('lang', 'de');
+	await expectMovingPicture(screen);
+	await expectSound(screen);
+	await expect(screen.getByTestId('screen-video')).toHaveJSProperty('muted', false);
+	await expectVideoConnections(camera.page, 1);
+	for (const { page } of [camera, monitor]) {
+		expect(await page.evaluate(() => 'isSamePage' in window)).toBe(true);
+		await expect(page.getByTestId('screen-video')).not.toHaveAttribute('data-paused');
+	}
+});
+
+test('L-3 the chosen language stays, whatever the browser speaks', async ({ devices }) => {
+	const device = await devices.openNewDevice({ language: 'de-DE' });
+	await expectModeSelectionIn(device.page, 'de');
+	await openSettings(device.page);
+	await expect(device.page.getByTestId('settings-language')).toHaveValue('de');
+	expect(await offeredIn(device.page.getByTestId('settings-language'))).toEqual([
+		'English',
+		'Deutsch',
+		'日本語'
+	]);
+
+	await chooseLanguage(device.page, 'ja');
+	await closeSettings(device.page);
+	await expectModeSelectionIn(device.page, 'ja');
+
+	await reopenDevice(device);
+	await expectModeSelectionIn(device.page, 'ja');
+});
+
+test('L-4 a stored language the app does not know does not matter', async ({ devices }) => {
+	const { page } = await devices.openNewDevice({ language: 'de-DE', stored: { locale: 'xx' } });
+
+	await expectModeSelectionIn(page, 'de');
+});
+
+test('L-5 Japanese works without a network, with its font', async ({ devices }) => {
+	const { context, page } = await devices.openMonitor('Kitchen', { language: 'ja-JP' });
+	await page.evaluate(async () => {
+		await navigator.serviceWorker.ready;
+	});
+	// From the second visit on, the app goes through its offline copy.
+	await page.reload();
+	await expect(page.getByTestId('message-no-camera')).toBeVisible();
+	await expect.poll(() => page.evaluate(async () => Boolean(await caches.match('/')))).toBe(true);
+
+	await context.setOffline(true);
+	await page.reload();
+
+	await expect(page.getByTestId('message-offline')).toContainText(
+		'インターネットにつながっていません。'
+	);
+	await expect.poll(() => statusOfFont(page)).toBe('loaded');
+});
+
+test('L-6 the Japanese font is loaded only for Japanese', async ({ devices }) => {
+	const { page } = await devices.openNewDevice();
+	await openSettings(page);
+	await page.evaluate(() => document.fonts.ready);
+	expect(await statusOfFont(page)).toBe('unloaded');
+
+	await chooseLanguage(page, 'ja');
+
+	await expect.poll(() => statusOfFont(page)).toBe('loaded');
+});
+
+function statusOfFont(page: Page): Promise<string | undefined> {
+	return page.evaluate(
+		(family) =>
+			[...document.fonts].find((font) => font.family.replaceAll('"', '') === family)?.status,
+		JAPANESE_FONT
+	);
+}
+
+test.describe('On a small phone', () => {
+	/** Pass as `prepare`: the variant of a text the app shows is no matter of chance. */
+	async function pickByAddress(context: BrowserContext): Promise<void> {
+		await context.addInitScript(() => {
+			Math.random = (): number => Number(new URLSearchParams(location.search).get('variant') ?? 0);
+		});
+	}
+
+	/** The browser opens camera and microphone, but never lists them. */
+	async function hideDevices(context: BrowserContext): Promise<void> {
+		await pickByAddress(context);
+		await context.addInitScript(() => {
+			if (navigator.mediaDevices) {
+				navigator.mediaDevices.enumerateDevices = (): Promise<[]> => Promise.resolve([]);
+			}
+		});
+	}
+
+	const SCREENS: {
+		testId: string;
+		open: (devices: Devices, language: string) => Promise<{ page: Page }>;
+	}[] = [
+		{
+			testId: 'mode-selection',
+			open: (devices, language) => devices.openNewDevice({ language, prepare: pickByAddress })
+		},
+		{
+			testId: 'pin-entry',
+			open: (devices, language) =>
+				devices.openNewDevice({ language, signedOut: true, prepare: pickByAddress })
+		},
+		{
+			testId: 'message-no-camera',
+			open: (devices, language) =>
+				devices.openMonitor('Kitchen', { language, prepare: pickByAddress })
+		},
+		{
+			testId: 'message-permission-denied',
+			open: (devices, language) =>
+				devices.openUnpreparedCamera('Nursery', {
+					language,
+					permissions: ['geolocation'],
+					prepare: pickByAddress
+				})
+		},
+		{
+			testId: 'message-no-device',
+			open: (devices, language) =>
+				devices.openUnpreparedCamera('Nursery', { language, prepare: hideDevices })
+		}
+	];
+
+	for (const { name, language } of [
+		{ name: 'German', language: 'de-DE' },
+		{ name: 'Japanese', language: 'ja-JP' }
+	]) {
+		for (const { testId, open } of SCREENS) {
+			test(`L-7 every ${name} text of ${testId} fits`, async ({ devices }) => {
+				const { page } = await open(devices, language);
+
+				// There are three or four variants, so these reach each of them.
+				for (const variant of [0, 0.25, 0.5, 0.75]) {
+					await page.goto(`/?variant=${variant}`);
+					await page.setViewportSize({ width: 320, height: 568 });
+					await expect(page.getByTestId(testId)).toBeVisible();
+					await page.evaluate(() => document.fonts.ready);
+
+					await expect(page.getByTestId('message-text')).toBeInViewport({ ratio: 1 });
+					await expect(page.getByTestId('message-hint')).toBeInViewport({ ratio: 1 });
+					await expectNothingCutOff(page);
+				}
+			});
+		}
+
+		test(`L-8 the ${name} settings and device selection fit`, async ({ devices }) => {
+			const { page } = await devices.openUnpreparedCamera('Nursery', { language });
+			await page.setViewportSize({ width: 320, height: 568 });
+			await expect(page.getByTestId('device-selection')).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			await expectNothingCutOff(page);
+
+			await openSettings(page);
+			await expect(page.getByTestId('settings-camera')).toBeInViewport({ ratio: 1 });
+			await expectNothingCutOff(page);
+			for (const testId of ['settings-mode', 'settings-language']) {
+				expect(await spareWidthOf(page, testId), testId).toBeGreaterThan(0);
+			}
+		});
+	}
+
+	/** How much wider a selection field is than its chosen text. A browser cuts that off unnoticed. */
+	function spareWidthOf(page: Page, testId: string): Promise<number> {
+		return page.getByTestId(testId).evaluate((node) => {
+			const select = node as HTMLSelectElement;
+			const style = getComputedStyle(select);
+			const context = document.createElement('canvas').getContext('2d')!;
+			context.font = `${style.fontSize} ${style.fontFamily}`;
+			const arrow = 20;
+			const room =
+				select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - arrow;
+			return room - context.measureText(select.selectedOptions[0].label).width;
+		});
+	}
+
+	/** No text sticks out of its box or of the page to the side. Long device names in a field may. */
+	async function expectNothingCutOff(page: Page): Promise<void> {
+		await expect
+			.poll(() =>
+				page.evaluate(() =>
+					[...document.querySelectorAll('body *')]
+						.filter((node) => node.checkVisibility() && node.childNodes.length > 0)
+						.filter((node) => !node.matches('svg, svg *, select, select *'))
+						.filter((node) => {
+							const { left, right, width } = node.getBoundingClientRect();
+							const hasText = [...node.childNodes].some(
+								(child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim()
+							);
+							return (
+								hasText &&
+								width > 0 &&
+								(left < 0 || right > innerWidth + 0.5 || node.scrollWidth > node.clientWidth + 1) &&
+								getComputedStyle(node).display !== 'inline'
+							);
+						})
+						.map((node) => node.textContent?.trim())
+				)
+			)
+			.toEqual([]);
+	}
+});

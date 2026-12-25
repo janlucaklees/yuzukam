@@ -1,5 +1,7 @@
 <script lang="ts">
-	import pickOne from '$lib/pickOne';
+	import pickLine from '$lib/pickLine';
+
+	import { m } from '$paraglide/messages';
 
 	import { signIn } from '$stores/access';
 
@@ -9,7 +11,7 @@
 	const MAX_LENGTH = 1000;
 
 	let pin = $state('');
-	let problem: string | undefined = $state();
+	let problem: (() => string) | undefined = $state();
 	let isChecking = $state(false);
 	let secondsLeft = $state(0);
 	let input: HTMLInputElement | undefined = $state();
@@ -39,7 +41,7 @@
 		}
 
 		if (answer === 'unreachable') {
-			problem = 'The server does not answer. Please try again.';
+			problem = m.pin_no_answer;
 			return;
 		}
 
@@ -48,22 +50,15 @@
 			pin = '';
 			input?.focus();
 		}
-		problem =
-			answer.reason === 'wrong-pin'
-				? 'That’s not the PIN.'
-				: 'Too many wrong PINs. I need a break.';
+		problem = answer.reason === 'wrong-pin' ? m.pin_wrong : m.pin_too_many_attempts;
 	}
 </script>
 
 <Message
 	testId="pin-entry"
 	imageSource="yuzu_covering_eyes.png"
-	message={pickOne([
-		'Psst... what’s the secret PIN?',
-		'Who’s there? Tell me the secret PIN!',
-		'I’m not peeking! What’s the PIN?'
-	])}
-	hint="It’s the PIN you set on your Yuzukam server. I’ll remember this device."
+	message={pickLine(m.pin_question())}
+	hint={m.pin_hint()}
 >
 	<form {onsubmit} class="mb-6 flex w-full max-w-sm shrink-0 flex-col gap-3">
 		<!-- Password managers store a password under a name. -->
@@ -76,9 +71,9 @@
 				type="password"
 				name="password"
 				autocomplete="current-password"
-				aria-label="PIN"
+				aria-label={m.pin_label()}
 				aria-describedby="pin-problem"
-				placeholder="PIN"
+				placeholder={m.pin_label()}
 				maxlength={MAX_LENGTH}
 				required
 				class="min-w-0 grow rounded-xl border-2 border-yellow-300 bg-white px-4 py-3 text-xl outline-yellow-400 focus:outline-4"
@@ -89,14 +84,14 @@
 				disabled={isChecking || secondsLeft > 0}
 				class="shrink-0 cursor-pointer rounded-xl bg-yellow-300 px-4 py-3 text-xl outline-offset-2 outline-gray-800 hover:bg-yellow-400 focus-visible:outline-4 disabled:cursor-default disabled:opacity-50"
 			>
-				Let me in
+				{m.pin_submit()}
 			</button>
 		</div>
 		<div class="text-center text-red-800">
-			<span id="pin-problem" data-testid="pin-problem" role="alert">{problem ?? ''}</span>
+			<span id="pin-problem" data-testid="pin-problem" role="alert">{problem?.()}</span>
 			{#if secondsLeft > 0}
 				<!-- Not part of the alert, or a screen reader would read out every second. -->
-				<span data-testid="pin-wait">Next try in {secondsLeft} seconds.</span>
+				<span data-testid="pin-wait">{m.pin_wait({ seconds: secondsLeft })}</span>
 			{/if}
 		</div>
 	</form>

@@ -2,6 +2,8 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 
+	import { m } from '$paraglide/messages';
+
 	import destroyStream from '$lib/destroyStream';
 
 	import Screen from '$components/Screen.svelte';
@@ -65,23 +67,23 @@
 >
 	<div class="rounded-lg bg-gray-300 p-4">
 		<div class="flex items-center justify-between">
-			<div class="text-2xl">Select input devices</div>
+			<div class="text-2xl">{m.device_selection_title()}</div>
 
 			<button
 				data-testid="device-selection-confirm-top"
 				class="cursor-pointer rounded-lg bg-yellow-200 px-4 py-2"
 				onclick={confirmSelection}
 			>
-				Confirm
+				{m.device_selection_confirm()}
 			</button>
 		</div>
 
-		You can always change them in the settings.
+		{m.device_selection_hint()}
 
 		<div
 			class="mt-4 flex min-w-0 overflow-clip rounded-lg bg-white outline-yellow-400 focus-within:outline-4"
 		>
-			<div class="bg-yellow-200 py-2 pr-2 pl-4">Microphone:</div>
+			<div class="bg-yellow-200 py-2 pr-2 pl-4">{m.microphone()}</div>
 			<select
 				data-testid="device-selection-microphone"
 				class="mr-4 min-w-0 grow cursor-pointer px-4 py-2 focus:outline-none"
@@ -98,7 +100,7 @@
 		<div
 			class="mt-4 flex min-w-0 flex-col overflow-clip rounded-lg bg-white outline-yellow-400 focus-within:outline-4"
 		>
-			<div class="bg-yellow-200 py-2 pr-2 pl-4">Camera:</div>
+			<div class="bg-yellow-200 py-2 pr-2 pl-4">{m.camera()}</div>
 
 			<div class=" grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
 				{#each availableVideoDevices as device (device.deviceId)}
@@ -132,7 +134,7 @@
 				class="cursor-pointer rounded-lg bg-yellow-200 px-4 py-2"
 				onclick={confirmSelection}
 			>
-				Confirm
+				{m.device_selection_confirm()}
 			</button>
 		</div>
 	</div>

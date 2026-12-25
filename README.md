@@ -111,6 +111,8 @@ If setting up a domain and DNS provider isn't an option for you, two fallbacks e
 
 - Supports watching multiple babies from multiple devices simultaneously
 - Lets you name devices for clarity (e.g. "nursery", "living room", or your child's name)
+- Speaks English, German and Japanese: the language of your browser, or the one you choose in the
+  settings
 - Runs in any modern browser, on Linux, Windows and probably Mac!
 - Gives new life to old devices
 
@@ -131,6 +133,16 @@ named `.env`, which git ignores:
 echo "YUZUKAM_PIN='choose-one'" >> .env
 echo "YUZUKAM_SECRET='$(openssl rand -hex 32)'" >> .env
 ```
+
+### Texts and languages
+
+The texts are in `messages/`, one file per language, and
+[Paraglide](https://paraglidejs.com) turns them into typed functions with each start and build. Where a
+text has several lines, the app shows one of them at random. A build fails when a language lacks a text,
+or when the Japanese font lacks a character. For the latter, run `scripts/build-japanese-font.sh`.
+
+To add a language, add its file, name it in `project.inlang/settings.json`, and add it to the choice in
+`src/components/Settings.svelte`.
 
 ## Tests
 

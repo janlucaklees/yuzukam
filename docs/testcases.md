@@ -260,6 +260,25 @@ microphone.
 In X-1 the test hands the browser the current app with its version number replaced by 0.0.1. A real
 earlier version is not involved.
 
+## Languages
+
+"In German" means: the page shows its texts in German and tells screen readers so. The browser speaks
+English in every other case of this document.
+
+| Id    | Given                                                                   | Steps                                                                                                                                                       | Expected                                                                                                                          |
+| ----- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| L-1 S | a new device; its browser speaks Austrian German, Japanese or French    | open the app                                                                                                                                                | it is in German; in Japanese; in English                                                                                          |
+| L-2   | camera and monitor open, sound switched on                              | choose Japanese in the settings of the camera and German in those of the monitor                                                                            | both change without a reload; picture and sound go on without a stop, over the same video connection                              |
+| L-3   | a new device whose browser speaks German                                | choose Japanese in the settings; close the page; open it again                                                                                              | the settings offer "English", "Deutsch" and "日本語" and show "Deutsch"; then the app is in Japanese, also after opening it again |
+| L-4   | a browser that speaks German; the stored language is none the app knows | open the app                                                                                                                                                | it is in German                                                                                                                   |
+| L-5   | a monitor in Japanese that has opened the app twice                     | go offline; reload the page                                                                                                                                 | the offline message in Japanese, in the Japanese font                                                                             |
+| L-6   | a new device in English                                                 | open the settings; choose Japanese                                                                                                                          | the page loads the Japanese font only after the choice                                                                            |
+| L-7   | a page of 320 × 568 pixels, in German and in Japanese                   | open the first question, the PIN page, and the messages for no camera around, a refused permission and missing devices; each with every variant of its text | text and hint are completely visible, nothing is cut off to the side                                                              |
+| L-8   | as L-7                                                                  | open the selection of camera and microphone; open the settings                                                                                              | nothing is cut off to the side, and all settings are visible                                                                      |
+
+In L-7 the test decides in place of chance which variant is shown. That no text is missing in a language,
+and that the Japanese font has every character, `bun run check:messages` makes sure in every build.
+
 ## Privacy
 
 | Id    | Given | Steps                                           | Expected                                                                                                                                                           |

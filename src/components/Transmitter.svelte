@@ -2,6 +2,8 @@
 	import { onMount, getContext } from 'svelte';
 	import type { SvelteMap } from 'svelte/reactivity';
 
+	import { m } from '$paraglide/messages';
+
 	import type { Peer } from '$types/Peer';
 
 	import type SignalingSocket from '$lib/SignalingSocket';
@@ -95,7 +97,7 @@
 >
 	<ConnectionStateIndicator state={connectionState} />
 
-	{peer.name} is watching
+	{m.watching({ name: peer.name })}
 </div>
 
 <style>

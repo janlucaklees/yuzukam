@@ -2,8 +2,12 @@
 	import { fade, slide } from 'svelte/transition';
 	import { CloseOutline, SettingsOutline } from 'svelte-ionicons';
 
+	import { m } from '$paraglide/messages';
+	import type { Locale } from '$paraglide/runtime';
+
 	import { type } from '$stores/type';
 	import { name } from '$stores/name';
+	import { chosenLocale, locale } from '$stores/locale';
 	import { selectedVideoInput } from '$stores/selectedVideoInput';
 	import { selectedAudioInput } from '$stores/selectedAudioInput';
 	import { mediaDevices } from '$stores/mediaDevices';
@@ -12,6 +16,13 @@
 
 	import LabeledTextInput from './LabeledTextInput.svelte';
 	import LabeledSelectInput from './LabeledSelectInput.svelte';
+
+	// Each in its own language, so that everyone finds theirs.
+	const LANGUAGES: { value: Locale; label: string }[] = [
+		{ value: 'en', label: 'English' },
+		{ value: 'de', label: 'Deutsch' },
+		{ value: 'ja', label: '日本語' }
+	];
 
 	let isMenuOpen = $state(false);
 
@@ -53,38 +64,46 @@
 				class="flex h-screen w-[500px] max-w-screen shrink flex-col gap-4 rounded-bl-lg bg-gray-300 px-4 py-4"
 			>
 				<div class="mb-2 flex items-center justify-between">
-					<div class="pl-14 text-2xl">Settings</div>
+					<div class="pl-14 text-2xl">{m.settings_title()}</div>
 				</div>
 
 				<LabeledSelectInput
-					label="This device stays:"
+					label={m.settings_mode()}
 					testId="settings-mode"
 					labelClass="min-w-38"
-					placeholder="Not chosen yet"
+					placeholder={m.settings_mode_not_chosen()}
 					bind:value={$type}
 					options={[
 						{
 							value: 'camera',
-							label: 'With the baby'
+							label: m.mode_camera()
 						},
 						{
 							value: 'monitor',
-							label: 'With me'
+							label: m.mode_monitor()
 						}
 					]}
 				/>
 
 				<LabeledTextInput
-					label="Device Name:"
+					label={m.settings_name()}
 					testId="settings-name"
 					labelClass="min-w-38"
 					maxLength={MAX_NAME_LENGTH}
 					bind:value={$name}
 				/>
 
+				<LabeledSelectInput
+					label={m.settings_language()}
+					testId="settings-language"
+					labelClass="min-w-38"
+					bind:value={() => $locale, (chosen) => chosenLocale.set(chosen)}
+					options={LANGUAGES}
+				/>
+
 				{#if $type === 'camera'}
 					<LabeledSelectInput
-						label="Microphone:"
+						label={m.microphone()}
 						testId="settings-microphone"
 						labelClass="min-w-38"
 						bind:value={$selectedAudioInput}
@@ -95,7 +114,7 @@
 					/>
 
 					<LabeledSelectInput
-						label="Camera:"
+						label={m.camera()}
 						testId="settings-camera"
 						labelClass="min-w-38"
 						bind:value={$selectedVideoInput}
