@@ -1,14 +1,16 @@
 <script lang="ts">
 	interface Props {
-		value: string;
+		value: string | null;
 		label: string;
+		/** Shown as long as the value is `null`. */
+		placeholder?: string;
 		options: { value: string; label: string }[];
 
 		labelClass: string | undefined;
 		testId?: string;
 	}
 
-	let { value = $bindable(), label, options, labelClass, testId }: Props = $props();
+	let { value = $bindable(), label, placeholder, options, labelClass, testId }: Props = $props();
 </script>
 
 <label
@@ -20,6 +22,9 @@
 		class="mr-4 min-w-0 grow cursor-pointer px-4 py-2 focus:outline-none"
 		bind:value
 	>
+		{#if value === null}
+			<option value={null} disabled hidden>{placeholder}</option>
+		{/if}
 		{#each options as option (option.value)}
 			<option value={option.value}>
 				{option.label}

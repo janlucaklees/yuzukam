@@ -37,6 +37,23 @@ Unless a case says otherwise:
 | N-2 | camera "Nursery" and monitor "Kitchen" open | type "Yuzu-chan 🍋" as the name in the camera's settings | the monitor shows the new name without a reload, and still the picture          |
 | N-3 | camera "Nursery" and monitor "Kitchen" open | type "Papa" as the name in the monitor's settings        | the camera says "Papa is watching" without a reload                             |
 
+## First start
+
+"A new device" has never opened the app: nothing is stored. The app shows it the choice between "Watch"
+and "Send". The devices of all other cases have a stored mode, and get to their mode without the choice.
+
+| Id    | Given                                                               | Steps                                                                            | Expected                                                                                                                                                                                        |
+| ----- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F-1 S | camera "Nursery", monitor "Kitchen" and a client of the server open | open a new device; open monitor "Bedroom"; press "Send" on the new device        | before the press: all others know "Bedroom" but not the new device, and the app has not asked the browser for camera or microphone; after it: the server announces the device, and the app asks |
+| F-2 S | camera "Nursery" open                                               | open a new device; press "Watch"                                                 | the choice closes, the device shows the picture of "Nursery" and is listed there                                                                                                                |
+| F-3   | monitor "Kitchen" open                                              | open a new device; press "Send"; confirm camera and microphone                   | the choice closes, "Kitchen" shows the picture of the device                                                                                                                                    |
+| F-4   | a new device whose browser denies camera and microphone             | open the app; press "Send"                                                       | first the choice, without a message about permissions; after the press the message of P-1                                                                                                       |
+| F-5   | a new device                                                        | press "Watch"; close the page; open it again                                     | the device is a monitor at once, the choice does not come again                                                                                                                                 |
+| F-6   | a new device                                                        | press "Send"; close the page; open it again                                      | the selection of camera and microphone at once, the choice does not come again                                                                                                                  |
+| F-7   | a new device                                                        | open the settings; close them; reload; set the mode to "Receive" in the settings | the mode reads "Not chosen yet", with no choice of camera and microphone; after the reload the choice is still there; at the end the device is a monitor                                        |
+| F-8   | a new device                                                        | press Tab twice, then Enter                                                      | the focus goes to "Watch", then "Send"; then the selection of camera and microphone appears                                                                                                     |
+| F-9   | a new device with a screen of 320 × 568                             | turn it to 568 × 320                                                             | in both positions the question, both buttons and the hint are completely visible                                                                                                                |
+
 ## Mode
 
 | Id    | Given                                                    | Steps                                                                                  | Expected                                                                                                                     |
@@ -150,4 +167,3 @@ These the test environment cannot show, or their behaviour is about to change:
   networks.
 - Two connections with the same uuid, messages that are valid JSON but not a proper message, and who
   may connect at all.
-- The mode of a device that opens the app for the first time.
