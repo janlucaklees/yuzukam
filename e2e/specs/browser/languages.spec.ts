@@ -297,6 +297,19 @@ test.describe('On a small phone', () => {
 				expect(await spareWidthOf(page, testId), testId).toBeGreaterThan(0);
 			}
 
+			for (const [width, height] of [
+				[568, 320],
+				[640, 280]
+			]) {
+				await page.setViewportSize({ width, height });
+				await page.getByTestId('settings-name').hover();
+				await page.mouse.wheel(0, 1000);
+				await expect(page.getByTestId('settings-camera')).toBeInViewport({ ratio: 1 });
+				await page.mouse.wheel(0, -1000);
+				await expect(page.getByTestId('settings-mode')).toBeInViewport({ ratio: 1 });
+				await expectNothingCutOff(page);
+			}
+
 			// On a device that has not chosen yet, the field says so.
 			const { page: newPage } = await devices.openNewDevice({ language });
 			await newPage.setViewportSize({ width: 320, height: 568 });

@@ -1,10 +1,10 @@
 {
-	"mode_question": "Wo bleibe ich? Bei deinem Schatz oder bei dir?\nHmm … bleib ich beim Baby oder bei dir?\nOh, hallo du! Bei wem darf ich bleiben?",
+	"mode_question": "Wo bleibe ich? Bei deinem kleinen Schatz oder bei dir?\nHmm … bleib ich beim Baby oder bei dir?\nOh, hallo du! Bei wem darf ich bleiben?",
 	"mode_hint": "Das kannst du jederzeit in den Einstellungen ändern.",
 	"mode_camera": "Beim Baby",
 	"mode_camera_description": "Ich filme und lausche.",
 	"mode_monitor": "Bei mir",
-	"mode_monitor_description": "Ich zeig dir deinen Schatz.",
+	"mode_monitor_description": "Ich zeig dir deinen kleinen Schatz.",
 	"settings_title": "Einstellungen",
 	"settings_mode": "Dieses Gerät bleibt:",
 	"settings_mode_not_chosen": "Noch nicht gewählt",
@@ -25,8 +25,8 @@
 	"offline": "Huch! Das Internet ist weggelaufen!\nHallo? Internet? Wo bist du hin?\nOh-oh … das Internet versteckt sich schon wieder!",
 	"offline_hint": "Es gibt keine Internetverbindung. Bitte prüf dein WLAN oder deine Netzwerkeinstellungen.",
 	"no_camera": "Keine Tamera … wo is die Tamera?\nWo sind denn meine Freunde?\nHallooo? Ist da wer?\nIch guck und guck … aber da ist nix!",
-	"no_camera_hint": "Öffne diese Seite auf einem anderen Gerät, um deinen Schatz im Blick zu haben.",
-	"permission_prompt": "Tippst du auf den Knopf, damit ich gucken kann?\nÄhm … hilfst du mir beim Gucken?\nKuckuck! Ich seh deinen Schatz noch gar nicht.",
+	"no_camera_hint": "Öffne diese Seite auf einem anderen Gerät, um deinen kleinen Schatz im Blick zu haben.",
+	"permission_prompt": "Tippst du auf den Knopf, damit ich gucken kann?\nÄhm … hilfst du mir beim Gucken?\nKuckuck! Ich seh deinen kleinen Schatz noch gar nicht.",
 	"permission_prompt_hint": "Bitte klick auf „Beim Besuch der Website erlauben“, um Kamera und Mikrofon freizugeben.",
 	"permission_denied": "Hoppla! Die Kamera ist schüchtern.\nDu hast der Kamera wohl Nein gesagt!\nUps! Die Kamera sagt Nein!\nOh nein … die Kamera will nicht.",
 	"permission_denied_hint": "Bitte setz die Berechtigungen für Kamera und Mikrofon zurück und lade diese Seite neu.",
@@ -42,5 +42,5 @@
 	"camera_error_hint": "Es ist ein Fehler aufgetreten. Vielleicht hilft dir diese Meldung: {error}",
 	"own_picture": "Du",
 	"watching": "{name} schaut zu",
-	"sound_blocked": "Der Ton ist aus! Tipp, um {name} zu hören"
+	"sound_blocked": "Der Ton ist aus! Tipp hier, um {name} zu hören"
 }

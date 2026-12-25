@@ -1,6 +1,6 @@
 /**
- * Fails when a language lacks a text or a value in it, or when the Japanese font lacks a character.
- * Paraglide itself would silently show the English text.
+ * Fails when a language lacks a text or a value in it, when a variant is empty, or when the
+ * Japanese font lacks a character. Paraglide itself would silently show the English text for a missing one.
  */
 import { join } from 'node:path';
 
@@ -24,6 +24,10 @@ function compare(locale: string, messages: Messages, base: Messages): string[] {
 	return [...keys].flatMap((key) => {
 		if (!base[key]?.trim()) return [`${baseLocale}: "${key}" is missing`];
 		if (!messages[key]?.trim()) return [`${locale}: "${key}" is missing`];
+		// Each line is a variant of the text, so this one would be shown as an empty text.
+		if (messages[key].split('\n').some((line) => !line.trim())) {
+			return [`${locale}: "${key}" has an empty line`];
+		}
 		if (listValues(messages[key]) !== listValues(base[key])) {
 			return [`${locale}: "${key}" needs the values ${listValues(base[key]) || '(none)'}`];
 		}
