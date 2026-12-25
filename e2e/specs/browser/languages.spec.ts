@@ -3,6 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { recordCaptures } from '../../support/captures';
 import {
 	closeSettings,
+	enterPin,
 	expect,
 	offeredIn,
 	openSettings,
@@ -12,7 +13,7 @@ import {
 	watcherOf,
 	type Devices
 } from '../../support/devices';
-import { expectMovingPicture, expectSound } from '../../support/media';
+import { expectMovingPicture, expectSound, refuseSoundUntilPressed } from '../../support/media';
 import { expectVideoConnections } from '../../support/outages';
 
 const JAPANESE_FONT = 'Mochiy Pop One';
@@ -167,8 +168,26 @@ test.describe('On a small phone', () => {
 		});
 	}
 
+	/** The server cannot be reached. */
+	async function hideServer(context: BrowserContext): Promise<void> {
+		await pickByAddress(context);
+		await context.route('**/api/access', (route) => route.abort());
+	}
+
+	/** The server refuses every PIN, as after too many wrong ones. */
+	async function refusePins(context: BrowserContext): Promise<void> {
+		await pickByAddress(context);
+		await context.route('**/api/access', (route) =>
+			route.request().method() === 'POST'
+				? route.fulfill({ status: 429, json: { reason: 'too-many-attempts', waitSeconds: 59 } })
+				: route.continue()
+		);
+	}
+
 	const SCREENS: {
 		testId: string;
+		/** What it takes to get to the screen once the page is loaded. */
+		reach?: (page: Page) => Promise<void>;
 		open: (devices: Devices, language: string) => Promise<{ page: Page }>;
 	}[] = [
 		{
@@ -178,7 +197,24 @@ test.describe('On a small phone', () => {
 		{
 			testId: 'pin-entry',
 			open: (devices, language) =>
-				devices.openNewDevice({ language, signedOut: true, prepare: pickByAddress })
+				devices.openNewDevice({ language, signedOut: true, prepare: refusePins }),
+			reach: async (page) => {
+				await enterPin(page, 'wrong');
+				await expect(page.getByTestId('pin-wait')).toBeVisible();
+			}
+		},
+		{
+			testId: 'message-server-unreachable',
+			open: (devices, language) => devices.openNewDevice({ language, prepare: hideServer })
+		},
+		{
+			testId: 'message-offline',
+			open: (devices, language) => devices.openNewDevice({ language, prepare: pickByAddress }),
+			reach: async (page) => {
+				// SvelteKit fetches its error page in the background, which would fail without a network.
+				await page.waitForLoadState('networkidle');
+				await page.context().setOffline(true);
+			}
 		},
 		{
 			testId: 'message-no-camera',
@@ -205,13 +241,15 @@ test.describe('On a small phone', () => {
 		{ name: 'German', language: 'de-DE' },
 		{ name: 'Japanese', language: 'ja-JP' }
 	]) {
-		for (const { testId, open } of SCREENS) {
+		for (const { testId, open, reach } of SCREENS) {
 			test(`L-7 every ${name} text of ${testId} fits`, async ({ devices }) => {
 				const { page } = await open(devices, language);
 
 				// There are three or four variants, so these reach each of them.
 				for (const variant of [0, 0.25, 0.5, 0.75]) {
+					await page.context().setOffline(false);
 					await page.goto(`/?variant=${variant}`);
+					await reach?.(page);
 					await page.setViewportSize({ width: 320, height: 568 });
 					await expect(page.getByTestId(testId)).toBeVisible();
 					await page.evaluate(() => document.fonts.ready);
@@ -222,6 +260,28 @@ test.describe('On a small phone', () => {
 				}
 			});
 		}
+
+		test(`L-9 the ${name} notice about the sound fits`, async ({ devices }) => {
+			const camera = await devices.openCamera('Nursery');
+			const monitor = await devices.openMonitor('Kitchen', {
+				language,
+				prepare: refuseSoundUntilPressed
+			});
+			const screen = screenOf(monitor, camera);
+			await monitor.page.setViewportSize({ width: 320, height: 568 });
+			await screen.getByTestId('toggle-sound').click();
+			await monitor.page.reload();
+
+			const notice = screen.getByTestId('sound-blocked');
+			await expect(notice).toBeVisible();
+			await monitor.page.evaluate(() => document.fonts.ready);
+
+			await expect(notice).toBeInViewport({ ratio: 1 });
+			await expectNothingCutOff(monitor.page);
+			const [inner, outer] = [await notice.boundingBox(), await screen.boundingBox()];
+			expect(inner!.y).toBeGreaterThanOrEqual(outer!.y);
+			expect(inner!.y + inner!.height).toBeLessThanOrEqual(outer!.y + outer!.height);
+		});
 
 		test(`L-8 the ${name} settings and device selection fit`, async ({ devices }) => {
 			const { page } = await devices.openUnpreparedCamera('Nursery', { language });
@@ -236,6 +296,13 @@ test.describe('On a small phone', () => {
 			for (const testId of ['settings-mode', 'settings-language']) {
 				expect(await spareWidthOf(page, testId), testId).toBeGreaterThan(0);
 			}
+
+			// On a device that has not chosen yet, the field says so.
+			const { page: newPage } = await devices.openNewDevice({ language });
+			await newPage.setViewportSize({ width: 320, height: 568 });
+			await openSettings(newPage);
+			await newPage.evaluate(() => document.fonts.ready);
+			expect(await spareWidthOf(newPage, 'settings-mode')).toBeGreaterThan(0);
 		});
 	}
 
