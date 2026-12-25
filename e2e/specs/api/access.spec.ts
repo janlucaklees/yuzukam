@@ -1,6 +1,14 @@
 import { createHmac, scryptSync } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 
-import { ACCESS_COOKIE, askAccess, COOKIE_NAME, PIN, sendPin } from '../../support/access';
+import {
+	ACCESS_COOKIE,
+	askAccess,
+	COOKIE_NAME,
+	OTHER_PIN,
+	PIN,
+	sendPin
+} from '../../support/access';
 import { expect, requestConnection, test } from '../../support/server';
 
 const HOST = 'localhost:3000';
@@ -151,19 +159,29 @@ test.describe('PIN', () => {
 		expect((await sendPin(HOST, PIN)).status).toBe(204);
 	});
 
-	for (const { title, host, pins } of [
-		{ title: 'no PIN', host: 'app-no-pin:3000', pins: ['', 'undefined', PIN] },
-		{ title: 'a PIN of five characters', host: 'app-short-pin:3000', pins: ['12345', '', PIN] }
+	for (const { title, name } of [
+		{ title: 'no PIN', name: 'missing' },
+		{ title: 'an empty PIN', name: 'empty' },
+		{ title: 'a PIN of five characters', name: 'short' }
 	]) {
-		test(`K-9 a server with ${title} lets nobody in`, { tag: '@smoke' }, async () => {
-			for (const pin of pins) {
-				expect(await sendPin(host, pin)).toMatchObject({ status: 401, reason: 'pin-not-set' });
-			}
-			for (const Cookie of ['', `${COOKIE_NAME}=`, `${COOKIE_NAME}=undefined`, ACCESS_COOKIE]) {
-				expect((await requestConnection({ Cookie }, { host })).status).toBe(401);
-			}
+		test(`K-9 a server with ${title} does not start`, { tag: '@smoke' }, async () => {
+			// Written by the service refused-starts, see docker-compose.yml.
+			const [code, log] = await Promise.all(
+				['code', 'log'].map((type) => readFile(`test-results/starts/${name}.${type}`, 'utf8'))
+			);
+
+			expect(code).toBe('1\n');
+			expect(log.trim()).toBe(
+				"Yuzukam can't start: YUZUKAM_PIN is missing or shorter than 6 characters. Set it, always in quotes, for example YUZUKAM_PIN='your own PIN', and start Yuzukam again."
+			);
 		});
 	}
+
+	test('K-14 a PIN of exactly six characters is enough', async () => {
+		expect([...OTHER_PIN]).toHaveLength(6);
+
+		expect((await sendPin('app-other-pin:3000', OTHER_PIN)).status).toBe(204);
+	});
 
 	test('K-10 an outdated app without a cookie is only told to renew itself', async ({
 		connect

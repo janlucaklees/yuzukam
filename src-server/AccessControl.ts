@@ -1,10 +1,12 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
-import { MIN_PIN_LENGTH, type AccessDenial, type AccessDenialReason } from '../src/types/Access';
+import type { AccessDenial, AccessDenialReason } from '../src/types/Access';
 
 import AttemptLimiter from './AttemptLimiter';
 
-// In characters. Enough that nobody can guess it.
+// In characters.
+export const MIN_PIN_LENGTH = 6;
+// Enough that nobody can guess it.
 export const MIN_SECRET_LENGTH = 32;
 
 const COOKIE_NAME = 'yuzukam-access';
@@ -25,55 +27,42 @@ function normalize(pin: string): string {
 	return pin.normalize('NFC');
 }
 
+/** Whether a PIN has enough characters to be used at all. */
+export function isLongEnough(pin: string): boolean {
+	return [...normalize(pin)].length >= MIN_PIN_LENGTH;
+}
+
 /** Decides which devices may talk to the server. */
 export default class AccessControl {
-	private readonly pin: string | undefined;
-	private readonly token: string | undefined;
+	private readonly pin: string;
+	private readonly token: string;
 	/** Whether devices stay signed in when the server restarts. */
 	public readonly isSecretSet: boolean;
 	private readonly limiter = new AttemptLimiter();
 
-	constructor(pin = '', secret = '') {
+	constructor(pin: string, secret: string) {
 		this.isSecretSet = secret.length >= MIN_SECRET_LENGTH;
 
-		const normalizedPin = normalize(pin);
-		if ([...normalizedPin].length < MIN_PIN_LENGTH) {
-			return;
-		}
-
-		this.pin = normalizedPin;
+		this.pin = normalize(pin);
 		// Made from the settings, so that devices stay signed in when the server restarts, and have to
 		// sign in again when one of the two changes. Without the secret, anyone could make the cookies of
 		// all short PINs and try them here, where a limit would lock out the devices that are in.
 		this.token = createHmac('sha256', this.isSecretSet ? secret : randomBytes(32))
-			.update(normalizedPin)
+			.update(this.pin)
 			.digest('base64url');
-	}
-
-	public isPinSet(): boolean {
-		return this.pin !== undefined;
 	}
 
 	/** Returns why the device that sent the request may not come in, or null when it may. */
 	public check(request: Request): AccessDenial | null {
-		const { token } = this;
-		if (token === undefined) {
-			return this.deny('pin-not-set');
-		}
-
 		const cookies = new Bun.CookieMap(request.headers.get('cookie') ?? '');
 		const isKnown = [COOKIE_NAME, SECURE_COOKIE_NAME].some((name) =>
-			isSame(cookies.get(name) ?? '', token)
+			isSame(cookies.get(name) ?? '', this.token)
 		);
 		return isKnown ? null : this.deny('pin-required');
 	}
 
 	/** Returns why the PIN is refused, or null when it is the right one. */
 	public checkPin(pin: string): AccessDenial | null {
-		if (this.pin === undefined) {
-			return this.deny('pin-not-set');
-		}
-
 		// Not even the right PIN is let through, or guessing could simply go on.
 		if (this.limiter.secondsUntilNext() > 0) {
 			return this.deny('too-many-attempts');
@@ -93,7 +82,7 @@ export default class AccessControl {
 		const isSecure = request.headers.get('origin')?.startsWith('https://') ?? false;
 
 		return {
-			'Set-Cookie': new Bun.Cookie(isSecure ? SECURE_COOKIE_NAME : COOKIE_NAME, this.token!, {
+			'Set-Cookie': new Bun.Cookie(isSecure ? SECURE_COOKIE_NAME : COOKIE_NAME, this.token, {
 				path: '/',
 				maxAge: COOKIE_MAX_AGE,
 				httpOnly: true,

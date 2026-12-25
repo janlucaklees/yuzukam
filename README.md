@@ -40,13 +40,14 @@ Traefik - which also can create and renew the certificate automatically. The pro
 `Host` header unchanged (Traefik does); otherwise Yuzukam refuses its own page as a foreign one.
 A detailed guide is in the making.
 
-Yuzukam needs two environment variables:
+Yuzukam takes two environment variables:
 
-- `YUZUKAM_PIN` is what you enter once on every device. Choose it yourself. Without one, nobody can use
-  Yuzukam.
-- `YUZUKAM_SECRET` is what Yuzukam recognises a device by that has entered the PIN. You never enter it
-  anywhere. Without one of at least 32 characters, every device asks for the PIN again after each
-  restart.
+- `YUZUKAM_PIN` is required. It is what you enter once on every device. Choose it yourself, with at least
+  6 characters; letters and symbols are fine too. Without it the container stops right after the start,
+  again and again, and says why in its log (`docker compose logs yuzukam`).
+- `YUZUKAM_SECRET` is optional, but you want it. It is what Yuzukam recognises a device by that has
+  entered the PIN. You never enter it anywhere. Without one of at least 32 characters, every device
+  asks for the PIN again after each restart.
 
 ```yaml
 services:
@@ -59,14 +60,20 @@ services:
       YUZUKAM_SECRET: '${YUZUKAM_SECRET}'
 ```
 
-This adds a random secret to the `.env` file:
+Put your PIN into the `.env` file:
+
+```bash
+YUZUKAM_PIN='your own PIN'
+```
+
+This adds a random secret to it:
 
 ```bash
 echo "YUZUKAM_SECRET='$(openssl rand -hex 32)'" >> .env
 ```
 
-- The PIN has at least 6 characters. Letters and symbols are fine too. In the `.env` file, put it in
-  single quotes: `YUZUKAM_PIN='…'`.
+- Always put the PIN in quotes, wherever you set it, or it may arrive as a different one: in a YAML
+  file, `0123456` without quotes is a number and becomes `42798`.
 - Take a long one, such as four random words, if your Yuzukam can be reached from the internet.
 - Every device asks for the PIN once and remembers that it may come in.
 - To change the PIN, change the variable and start the container anew. Every device then asks for the
@@ -125,7 +132,7 @@ If setting up a domain and DNS provider isn't an option for you, two fallbacks e
 ## Development
 
 `make start` runs Yuzukam on <http://localhost:5173>. It takes the PIN from your shell or from a file
-named `.env`, which git ignores:
+named `.env`, which git ignores. Without a PIN the server does not start and says so in the output:
 
 ```bash
 echo "YUZUKAM_PIN='choose-one'" >> .env

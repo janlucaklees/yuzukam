@@ -5,7 +5,7 @@ export GID := $(shell id -g)
 start:
 	docker compose stop
 	docker compose up -d
-	docker compose logs -f frontend
+	docker compose logs -f frontend bun
 
 .PHONY=stop
 stop:

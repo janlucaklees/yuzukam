@@ -1,4 +1,4 @@
-import { PIN } from '../../support/access';
+import { OTHER_PIN, PIN } from '../../support/access';
 import { expectInUse, recordCaptures } from '../../support/captures';
 import {
 	enterPin,
@@ -13,8 +13,6 @@ import {
 import { openEntrance, type Entrance } from '../../support/entrance';
 import { expectMovingPicture } from '../../support/media';
 import { Client } from '../../support/server';
-
-const PIN_NOT_SET = 'Set YUZUKAM_PIN to at least 6 characters';
 
 test.describe('PIN', () => {
 	let entrance: Entrance | undefined;
@@ -92,22 +90,6 @@ test.describe('PIN', () => {
 		await expect(page.getByTestId('mode-selection')).toBeVisible();
 	});
 
-	for (const { title, host } of [
-		{ title: 'without a PIN', host: 'app-no-pin:3000' },
-		{ title: 'with too short a PIN', host: 'app-short-pin:3000' }
-	]) {
-		test(`K-14 a server ${title} is explained until it has one`, async ({ devices }) => {
-			entrance = await openEntrance(host);
-			const { page } = await devices.openNewDevice({ address: entrance.address });
-			await expect(page.getByTestId('message-pin-not-set')).toContainText(PIN_NOT_SET);
-			await expect(page.getByTestId('settings-toggle')).toHaveCount(0);
-
-			entrance.leadTo('localhost:3000');
-
-			await expect(page.getByTestId('mode-selection')).toBeVisible();
-		});
-	}
-
 	/** Camera and monitor have been watching each other, and the PIN has been changed. */
 	async function changePin(devices: Devices): Promise<{ camera: Device; monitor: Device }> {
 		entrance = await openEntrance('localhost:3000');
@@ -133,8 +115,8 @@ test.describe('PIN', () => {
 			await expect(page.getByTestId('settings-toggle')).toHaveCount(0);
 		}
 
-		await enterPin(monitor.page, 'another PIN');
-		await enterPin(camera.page, 'another PIN');
+		await enterPin(monitor.page, OTHER_PIN);
+		await enterPin(camera.page, OTHER_PIN);
 		await expectOwnPicture(camera.page);
 		await expectMovingPicture(screenOf(monitor, camera));
 	});

@@ -58,9 +58,10 @@ finish() {
 trap finish EXIT
 
 # Created here, or Docker creates it as root.
-mkdir -p "$RESULTS_DIR"
+mkdir -p "$RESULTS_DIR/starts"
 
 compose build --quiet
-compose up --detach --wait --quiet-pull app app-guessing app-wrong-pin app-other-pin app-short-pin app-no-pin \
+compose up --detach --wait --quiet-pull app app-guessing app-wrong-pin app-other-pin \
 	app-other-secret app-no-secret app-short-secret
+compose run --rm --no-deps -T refused-starts
 compose run --rm --no-deps -T tests node_modules/.bin/playwright test "${filter[@]}" "$@"

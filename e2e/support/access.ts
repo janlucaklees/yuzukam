@@ -1,6 +1,8 @@
 import type { Cookie } from '@playwright/test';
 
 export const PIN = process.env.YUZUKAM_PIN!;
+/** The one of the server app-other-pin. */
+export const OTHER_PIN = process.env.OTHER_PIN!;
 export const COOKIE_NAME = 'yuzukam-access';
 
 type Answer = {
