@@ -97,7 +97,13 @@ export default class PeerConnectionHandler {
 	}
 
 	private async setRemoteDescription(description: RTCSessionDescriptionInit): Promise<void> {
-		await this.connection.setRemoteDescription(description);
+		const { connection } = this;
+
+		await connection.setRemoteDescription(description);
+		// The candidates are for the connection that has taken its place.
+		if (isClosed(connection)) {
+			return;
+		}
 
 		this.bufferedIceCandidates.forEach((candidate) => this.addIceCandidate(candidate));
 		this.bufferedIceCandidates = [];

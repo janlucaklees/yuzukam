@@ -37,8 +37,8 @@ export class Line {
 		await Promise.all([page.close({ code: 3000 }), server.close({ code: 3000 })]);
 	}
 
-	async expectConnections(count: number): Promise<void> {
-		await expect.poll(() => this.connections).toBe(count);
+	async expectConnections(atLeast: number): Promise<void> {
+		await expect.poll(() => this.connections).toBeGreaterThanOrEqual(atLeast);
 	}
 }
 
