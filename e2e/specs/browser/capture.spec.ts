@@ -1,30 +1,34 @@
 import type { Page } from '@playwright/test';
 
+import { expectArrivals, forgetArrivals, recordArrivals } from '../../support/arrivals';
 import {
 	expectInUse,
 	expectRequest,
+	expectSent,
 	holdNextCapture,
 	recordCaptures,
 	recordCapturesHoldingTheFirst,
-	releaseCapture
+	releaseCapture,
+	unplug
 } from '../../support/captures';
 import {
+	chooseCamera,
+	chooseMicrophone,
+	closeSettings,
 	confirmDeviceSelection,
 	expect,
+	expectOwnPicture,
 	openSettings,
 	screenOf,
 	test,
 	type Device
 } from '../../support/devices';
-import { expectMovingPicture, expectSound } from '../../support/media';
-
-function chooseMicrophone(page: Page, label: string): Promise<unknown> {
-	return page.getByTestId('settings-microphone').selectOption({ label });
-}
-
-function chooseCamera(page: Page, label: string): Promise<unknown> {
-	return page.getByTestId('settings-camera').selectOption({ label });
-}
+import {
+	expectBlackPicture,
+	expectMovingPicture,
+	expectSilence,
+	expectSound
+} from '../../support/media';
 
 async function becomeMonitor(device: Device): Promise<void> {
 	await openSettings(device.page);
@@ -32,13 +36,19 @@ async function becomeMonitor(device: Device): Promise<void> {
 	await expect(device.page.getByTestId('message-no-camera')).toBeVisible();
 }
 
-for (const { id, what, choose } of [
+for (const { id, what, choose, chosen } of [
 	{
 		id: 'U-1',
 		what: 'microphone',
-		choose: (page: Page) => chooseMicrophone(page, 'Fake Audio Input 1')
+		choose: (page: Page) => chooseMicrophone(page, 'Fake Audio Input 1'),
+		chosen: ['Fake Audio Input 1', 'fake_device_0']
 	},
-	{ id: 'U-2', what: 'camera', choose: (page: Page) => chooseCamera(page, 'fake_device_1') }
+	{
+		id: 'U-2',
+		what: 'camera',
+		choose: (page: Page) => chooseCamera(page, 'fake_device_2'),
+		chosen: ['Fake Default Audio Input', 'fake_device_2']
+	}
 ]) {
 	test(`${id} a watching monitor takes over another ${what}`, async ({ devices }) => {
 		const camera = await devices.openCamera('Nursery', { prepare: recordCaptures });
@@ -49,7 +59,8 @@ for (const { id, what, choose } of [
 		await openSettings(camera.page);
 
 		await expectRequest(camera.page, () => choose(camera.page));
-		await expectInUse(camera.page, ['audio', 'video']);
+		await expectInUse(camera.page, chosen);
+		await expectSent(camera.page, chosen);
 
 		await expectMovingPicture(screen);
 		await expectSound(screen);
@@ -71,7 +82,7 @@ test('U-3 of two quick changes only the last one stays in use', async ({ devices
 	await expectMovingPicture(screen);
 	await releaseCapture(camera.page);
 
-	await expectInUse(camera.page, ['audio', 'video']);
+	await expectInUse(camera.page, ['Fake Audio Input 2', 'fake_device_0']);
 	await expectMovingPicture(screen);
 	await expectSound(screen);
 });
@@ -82,7 +93,7 @@ test('U-4 a monitor opened during a change gets picture and sound after it', asy
 	const camera = await devices.openCamera('Nursery', { prepare: recordCaptures });
 	await openSettings(camera.page);
 	await holdNextCapture(camera.page);
-	await expectRequest(camera.page, () => chooseCamera(camera.page, 'fake_device_1'));
+	await expectRequest(camera.page, () => chooseCamera(camera.page, 'fake_device_2'));
 
 	const monitor = await devices.openMonitor('Kitchen');
 	const screen = screenOf(monitor, camera);
@@ -97,11 +108,11 @@ test('U-5 the selection of the first start leaves nothing in use but the chosen'
 	devices
 }) => {
 	const { page } = await devices.openUnpreparedCamera('Nursery', { prepare: recordCaptures });
-	await expectInUse(page, ['video', 'video']);
+	await expectInUse(page, ['fake_device_0', 'fake_device_1', 'fake_device_2']);
 
 	await confirmDeviceSelection(page);
 
-	await expectInUse(page, ['audio', 'video']);
+	await expectInUse(page, ['Fake Default Audio Input', 'fake_device_0']);
 });
 
 test('U-6 a camera that becomes a monitor turns camera and microphone off', async ({ devices }) => {
@@ -118,7 +129,7 @@ test('U-7 a camera still opening is turned off when the device becomes a monitor
 	const camera = await devices.openCamera('Nursery', { prepare: recordCaptures });
 	await openSettings(camera.page);
 	await holdNextCapture(camera.page);
-	await expectRequest(camera.page, () => chooseCamera(camera.page, 'fake_device_1'));
+	await expectRequest(camera.page, () => chooseCamera(camera.page, 'fake_device_2'));
 
 	await camera.page.getByTestId('settings-mode').selectOption('monitor');
 	await expect(camera.page.getByTestId('message-no-camera')).toBeVisible();
@@ -129,7 +140,7 @@ test('U-7 a camera still opening is turned off when the device becomes a monitor
 
 test('U-8 leaving the selection of the first start turns its pictures off', async ({ devices }) => {
 	const device = await devices.openUnpreparedCamera('Nursery', { prepare: recordCaptures });
-	await expectInUse(device.page, ['video', 'video']);
+	await expectInUse(device.page, ['fake_device_0', 'fake_device_1', 'fake_device_2']);
 
 	await becomeMonitor(device);
 
@@ -147,5 +158,75 @@ test('U-9 a preview still opening is turned off when the selection is confirmed'
 	await confirmDeviceSelection(page);
 	await releaseCapture(page);
 
-	await expectInUse(page, ['audio', 'video']);
+	await expectInUse(page, ['Fake Default Audio Input', 'fake_device_0']);
 });
+
+test('U-10 the camera and microphone chosen first are the ones opened, also after a reload', async ({
+	devices
+}) => {
+	const { page } = await devices.openUnpreparedCamera('Nursery', { prepare: recordCaptures });
+	await page
+		.getByTestId('device-selection-microphone')
+		.selectOption({ label: 'Fake Audio Input 1' });
+	await page.getByTestId('device-selection-camera-choice-fake_device_2').check();
+
+	await confirmDeviceSelection(page);
+	await expectInUse(page, ['Fake Audio Input 1', 'fake_device_2']);
+
+	await page.reload();
+	await expectOwnPicture(page);
+	await expectInUse(page, ['Fake Audio Input 1', 'fake_device_2']);
+});
+
+test('U-11 the camera and microphone chosen in the settings are opened after a reload', async ({
+	devices
+}) => {
+	const { page } = await devices.openCamera('Nursery', { prepare: recordCaptures });
+	await openSettings(page);
+	await chooseMicrophone(page, 'Fake Audio Input 2');
+	await chooseCamera(page, 'fake_device_2');
+	await expectInUse(page, ['Fake Audio Input 2', 'fake_device_2']);
+
+	await page.reload();
+
+	await expectOwnPicture(page);
+	await expectInUse(page, ['Fake Audio Input 2', 'fake_device_2']);
+});
+
+for (const { id, gone, instead } of [
+	{ id: 'U-12', gone: 'fake_device_2', instead: ['Fake Audio Input 1', 'fake_device_0'] },
+	{
+		id: 'U-13',
+		gone: 'Fake Audio Input 1',
+		instead: ['Fake Default Audio Input', 'fake_device_2']
+	}
+]) {
+	test(`${id} another device takes over when ${gone} is gone, and off stays off`, async ({
+		devices
+	}) => {
+		const camera = await devices.openCamera('Nursery', { prepare: recordCaptures });
+		const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+		const screen = screenOf(monitor, camera);
+		await openSettings(camera.page);
+		await chooseMicrophone(camera.page, 'Fake Audio Input 1');
+		await chooseCamera(camera.page, 'fake_device_2');
+		await closeSettings(camera.page);
+		await expectSent(camera.page, ['Fake Audio Input 1', 'fake_device_2']);
+		await camera.page.getByTestId('toggle-camera').click();
+		await camera.page.getByTestId('toggle-microphone').click();
+		await expectBlackPicture(screen);
+		await expectSilence(screen);
+		await forgetArrivals(monitor.page);
+
+		await unplug(camera.page, gone);
+
+		await expectInUse(camera.page, instead);
+		await expectSent(camera.page, instead);
+		await expect(camera.page.getByTestId('message-camera-error')).toHaveCount(0);
+		await expectArrivals(monitor.page, { picture: false, sound: false });
+
+		await camera.page.getByTestId('toggle-camera').click();
+		await camera.page.getByTestId('toggle-microphone').click();
+		await expectArrivals(monitor.page, { picture: true, sound: true });
+	});
+}

@@ -33,7 +33,7 @@
 	onMount(async () => {
 		availableVideoDevices.forEach(async (device) => {
 			const stream = await navigator.mediaDevices.getUserMedia({
-				video: { deviceId: device.deviceId }
+				video: { deviceId: { exact: device.deviceId } }
 			});
 
 			// The selection can be over before the camera has opened.

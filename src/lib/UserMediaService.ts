@@ -14,10 +14,26 @@ interface UserMediaServiceEventMap extends Record<string, unknown[]> {
 	error: [error: unknown];
 }
 
-// Whether microphone and camera are switched on. Belongs to the device, not to a stream or to one
-// service: the camera view is built anew after every loss of the network, and what was switched off
-// must not be sent again then. Starts over with a reload of the page.
-const enabledState: EnabledState = { audio: true, video: true };
+const ENABLED_STATE_KEY = 'enabledState';
+
+function loadEnabledState(): EnabledState {
+	const stored = sessionStorage.getItem(ENABLED_STATE_KEY);
+
+	return stored ? JSON.parse(stored) : { audio: true, video: true };
+}
+
+function isGone(
+	constraint: MediaStreamConstraints['audio' | 'video'],
+	availableDevices: MediaDeviceInfo[]
+): boolean {
+	if (typeof constraint !== 'object' || typeof constraint.deviceId !== 'object') {
+		return false;
+	}
+
+	const { exact } = constraint.deviceId as ConstrainDOMStringParameters;
+
+	return exact !== undefined && !availableDevices.some(({ deviceId }) => deviceId === exact);
+}
 
 export default class UserMediaService {
 	private eventSystem = new EventSystem<UserMediaServiceEventMap>();
@@ -37,6 +53,11 @@ export default class UserMediaService {
 
 	private stream: MediaStream | undefined;
 
+	// Whether microphone and camera are switched on. Belongs to the device, not to a stream or to one
+	// service. Kept for as long as the tab lives, because the app also reloads by itself, and what was
+	// switched off must not be sent again then.
+	private enabledState: EnabledState = loadEnabledState();
+
 	private latestRestart = 0;
 
 	public async updateConstraints(constraints: MediaStreamConstraints): Promise<void> {
@@ -46,19 +67,20 @@ export default class UserMediaService {
 	}
 
 	public getEnabledState(): EnabledState {
-		return { ...enabledState };
+		return { ...this.enabledState };
 	}
 
 	public setEnabledState(state: Partial<EnabledState>): void {
-		Object.assign(enabledState, state);
+		Object.assign(this.enabledState, state);
+		sessionStorage.setItem(ENABLED_STATE_KEY, JSON.stringify(this.enabledState));
 		this.applyEnabledState(this.stream);
 
 		this.eventSystem.dispatch('enabled-state', [this.getEnabledState()]);
 	}
 
 	private applyEnabledState(stream: MediaStream | undefined): void {
-		stream?.getAudioTracks().forEach((track) => (track.enabled = enabledState.audio));
-		stream?.getVideoTracks().forEach((track) => (track.enabled = enabledState.video));
+		stream?.getAudioTracks().forEach((track) => (track.enabled = this.enabledState.audio));
+		stream?.getVideoTracks().forEach((track) => (track.enabled = this.enabledState.video));
 	}
 
 	private async restartStream(): Promise<void> {
@@ -67,7 +89,7 @@ export default class UserMediaService {
 		this.stopStream();
 
 		try {
-			const stream = await navigator.mediaDevices.getUserMedia(this.constraints);
+			const stream = await this.openStream();
 
 			// Opening a device takes time. If something newer happened meanwhile, nobody waits for this
 			// stream any more, and nobody else would stop it.
@@ -101,6 +123,28 @@ export default class UserMediaService {
 			}
 
 			this.eventSystem.dispatch('error', [error]);
+		}
+	}
+
+	private async openStream(): Promise<MediaStream> {
+		const { audio, video } = this.constraints;
+
+		try {
+			return await navigator.mediaDevices.getUserMedia({ audio, video });
+		} catch (error: unknown) {
+			const availableDevices = await navigator.mediaDevices.enumerateDevices();
+			const isAudioGone = isGone(audio, availableDevices);
+			const isVideoGone = isGone(video, availableDevices);
+
+			if (!isAudioGone && !isVideoGone) {
+				throw error;
+			}
+
+			// Better any microphone or camera than none, but only in place of the one that is gone.
+			return navigator.mediaDevices.getUserMedia({
+				audio: isAudioGone ? true : audio,
+				video: isVideoGone ? true : video
+			});
 		}
 	}
 

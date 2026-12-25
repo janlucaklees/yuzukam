@@ -28,8 +28,9 @@ export default defineConfig({
 				// permission question is answered with yes, and then a refusal can't be tested.
 				channel: 'chromium',
 				launchOptions: {
-					// Two cameras with a moving picture and three beeping microphones.
-					args: ['--use-fake-device-for-media-stream=device-count=2']
+					// Three cameras with a moving picture and three beeping microphones. Chromium makes the
+					// second one a depth camera, whose picture it does not send over a video connection.
+					args: ['--use-fake-device-for-media-stream=device-count=3']
 				}
 			}
 		}

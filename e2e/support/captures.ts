@@ -3,6 +3,10 @@ import { expect, type BrowserContext, type Page } from '@playwright/test';
 type Captures = {
 	/** Every camera and microphone track the browser has handed out. */
 	tracks: MediaStreamTrack[];
+	/** Every connection to a monitor. */
+	connections: RTCPeerConnection[];
+	/** Devices that are no longer there, see `unplug`. */
+	unplugged: string[];
 	/** How often a camera or microphone was asked for, and how often the answer is still open. */
 	requested: number;
 	pending: number;
@@ -16,13 +20,35 @@ type CapturingWindow = Window & { captures: Captures };
 /** Pass as `prepare`: keeps track of every camera and microphone the app has the browser open. */
 export async function recordCaptures(context: BrowserContext): Promise<void> {
 	await context.addInitScript(() => {
-		const captures: Captures = { tracks: [], requested: 0, pending: 0 };
+		const captures: Captures = {
+			tracks: [],
+			connections: [],
+			unplugged: [],
+			requested: 0,
+			pending: 0
+		};
 		Object.assign(window, { captures });
 
 		// The empty page before the app has no camera to offer.
 		if (!navigator.mediaDevices) {
 			return;
 		}
+
+		window.RTCPeerConnection = class extends RTCPeerConnection {
+			constructor(configuration?: RTCConfiguration) {
+				super(configuration);
+				captures.connections.push(this);
+			}
+		};
+
+		// The browser itself refuses an unplugged device: it is asked for one that does not exist.
+		const replaceUnplugged = (constraints?: MediaStreamConstraints): MediaStreamConstraints =>
+			JSON.parse(JSON.stringify(constraints), (_, value) =>
+				captures.unplugged.includes(value) ? 'unplugged' : value
+			);
+		const enumerate = navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices);
+		navigator.mediaDevices.enumerateDevices = async (): Promise<MediaDeviceInfo[]> =>
+			(await enumerate()).filter(({ deviceId }) => !captures.unplugged.includes(deviceId));
 
 		const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
 		navigator.mediaDevices.getUserMedia = async (constraints): Promise<MediaStream> => {
@@ -31,7 +57,7 @@ export async function recordCaptures(context: BrowserContext): Promise<void> {
 			captures.requested++;
 			captures.pending++;
 			try {
-				const stream = await open(constraints);
+				const stream = await open(replaceUnplugged(constraints));
 				captures.tracks.push(...stream.getTracks());
 				await gate;
 				return stream;
@@ -42,17 +68,32 @@ export async function recordCaptures(context: BrowserContext): Promise<void> {
 	});
 }
 
-/** Once nothing is being opened any more, exactly these are in use, such as `['audio', 'video']`. */
-export async function expectInUse(page: Page, kinds: string[]): Promise<void> {
+/** Once nothing is being opened any more, exactly the devices with these names are in use. */
+export async function expectInUse(page: Page, names: string[]): Promise<void> {
 	await expect
 		.poll(() =>
 			page.evaluate(() => {
 				const { pending, tracks } = (window as unknown as CapturingWindow).captures;
 				const live = tracks.filter(({ readyState }) => readyState === 'live');
-				return { pending, inUse: live.map(({ kind }) => kind).sort() };
+				return { pending, inUse: live.map(({ label }) => label).sort() };
 			})
 		)
-		.toEqual({ pending: 0, inUse: kinds });
+		.toEqual({ pending: 0, inUse: [...names].sort() });
+}
+
+/** Exactly the devices with these names are what the camera sends to its one monitor. */
+export async function expectSent(page: Page, names: string[]): Promise<void> {
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				(window as unknown as CapturingWindow).captures.connections
+					.filter(({ connectionState }) => connectionState === 'connected')
+					.flatMap((connection) => connection.getSenders())
+					.map(({ track }) => track?.label)
+					.sort()
+			)
+		)
+		.toEqual([...names].sort());
 }
 
 /** Runs the action and waits until the app has asked for a camera or microphone because of it. */
@@ -94,4 +135,15 @@ export async function endCaptures(page: Page): Promise<void> {
 			}
 		}
 	});
+}
+
+/** Takes the device with this name away while it is in use, as far as the app can tell. */
+export async function unplug(page: Page, name: string): Promise<void> {
+	await page.evaluate((name) => {
+		const { tracks, unplugged } = (window as unknown as CapturingWindow).captures;
+		const track = tracks.find(({ label, readyState }) => label === name && readyState === 'live')!;
+		unplugged.push(track.getSettings().deviceId!);
+		track.stop();
+		track.dispatchEvent(new Event('ended'));
+	}, name);
 }

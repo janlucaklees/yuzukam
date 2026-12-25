@@ -165,6 +165,14 @@ export async function closeSettings(page: Page): Promise<void> {
 	await expect(page.getByTestId('settings-panel')).toHaveCount(0);
 }
 
+export async function chooseMicrophone(page: Page, label: string): Promise<void> {
+	await page.getByTestId('settings-microphone').selectOption({ label });
+}
+
+export async function chooseCamera(page: Page, label: string): Promise<void> {
+	await page.getByTestId('settings-camera').selectOption({ label });
+}
+
 /** The text of the option that a selection field shows. */
 export function chosenIn(select: Locator): Promise<string> {
 	return select.evaluate((node) => (node as HTMLSelectElement).selectedOptions[0]?.label);

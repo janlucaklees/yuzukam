@@ -140,7 +140,7 @@ test.describe('Choosing camera and microphone', () => {
 			'Fake Audio Input 2'
 		]);
 		const cameras = page.getByTestId('device-selection-camera');
-		await expect(cameras).toHaveText(['fake_device_0', 'fake_device_1']);
+		await expect(cameras).toHaveText(['fake_device_0', 'fake_device_1', 'fake_device_2']);
 		for (const camera of await cameras.all()) {
 			await expectMovingPicture(camera);
 		}

@@ -1,23 +1,33 @@
-import type { Page } from '@playwright/test';
+import type { Page, WebSocketRoute } from '@playwright/test';
 
+import { expectArrivals, forgetArrivals, recordArrivals } from '../../support/arrivals';
 import { endCaptures, expectInUse, expectRequest, recordCaptures } from '../../support/captures';
 import {
+	chooseCamera,
+	chooseMicrophone,
 	closeSettings,
 	expect,
 	expectOwnPicture,
 	openSettings,
+	reopenDevice,
 	screenOf,
-	test
+	test,
+	type Device
 } from '../../support/devices';
 import {
 	expectBlackPicture,
 	expectMovingPicture,
-	expectNothingArrivesDuring,
 	expectSilence,
 	expectSound
 } from '../../support/media';
 
-async function pressCameraAndMicrophoneButton(page: Page): Promise<void> {
+/** The code with which the server turns away an outdated app. */
+const VERSION_MISMATCH = 4464;
+
+const NOTHING = { picture: false, sound: false };
+const EVERYTHING = { picture: true, sound: true };
+
+async function pressBothButtons(page: Page): Promise<void> {
 	await page.getByTestId('toggle-camera').click();
 	await page.getByTestId('toggle-microphone').click();
 }
@@ -26,6 +36,17 @@ async function expectButtonsShow(page: Page, state: 'on' | 'off'): Promise<void>
 	for (const button of ['toggle-camera', 'toggle-microphone']) {
 		await expect(page.getByTestId(button)).toHaveAttribute('aria-pressed', String(state === 'on'));
 	}
+}
+
+/** From its end on, nothing at all may arrive at the monitor. */
+async function switchOffBoth(camera: Device, monitor: Device): Promise<void> {
+	const screen = screenOf(monitor, camera);
+	await expectMovingPicture(screen);
+	await pressBothButtons(camera.page);
+	await expectButtonsShow(camera.page, 'off');
+	await expectBlackPicture(screen);
+	await expectSilence(screen);
+	await forgetArrivals(monitor.page);
 }
 
 test('C-1 switching the camera off blacks out the monitor, sound goes on', async ({ devices }) => {
@@ -122,63 +143,55 @@ test('C-6 the microphone button reaches a monitor that was open first', async ({
 	await expectSound(screen);
 });
 
-test('C-7 a reloaded camera starts switched on, and its buttons still work', async ({
-	devices
-}) => {
+test('C-7 what is switched off stays off when the camera is reloaded', async ({ devices }) => {
 	const camera = await devices.openCamera('Nursery');
-	const monitor = await devices.openMonitor('Kitchen');
-	const screen = screenOf(monitor, camera);
-	await expectMovingPicture(screen);
-	await pressCameraAndMicrophoneButton(camera.page);
-	await expectButtonsShow(camera.page, 'off');
-	await expectBlackPicture(screen);
+	const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+	await switchOffBoth(camera, monitor);
 
 	await camera.page.reload();
 	await expectOwnPicture(camera.page);
-	await expectButtonsShow(camera.page, 'on');
-	await expectMovingPicture(screen);
-	await expectSound(screen);
+	await expectButtonsShow(camera.page, 'off');
+	await expectArrivals(monitor.page, NOTHING);
 
-	await pressCameraAndMicrophoneButton(camera.page);
-	await expectBlackPicture(screen);
-	await expectSilence(screen);
+	await pressBothButtons(camera.page);
+	await expectButtonsShow(camera.page, 'on');
+	await expectArrivals(monitor.page, EVERYTHING);
 });
 
-for (const { id, reason, restart } of [
+for (const { id, reason, restart, inUse } of [
 	{
 		id: 'C-8',
 		reason: 'another microphone is chosen',
-		restart: (page: Page) =>
-			page.getByTestId('settings-microphone').selectOption({ label: 'Fake Audio Input 1' })
+		restart: (page: Page) => chooseMicrophone(page, 'Fake Audio Input 1'),
+		inUse: ['Fake Audio Input 1', 'fake_device_0']
 	},
 	{
 		id: 'C-9',
 		reason: 'another camera is chosen',
-		restart: (page: Page) =>
-			page.getByTestId('settings-camera').selectOption({ label: 'fake_device_1' })
+		restart: (page: Page) => chooseCamera(page, 'fake_device_2'),
+		inUse: ['Fake Default Audio Input', 'fake_device_2']
 	},
-	{ id: 'C-10', reason: 'camera and microphone broke off', restart: endCaptures }
+	{
+		id: 'C-10',
+		reason: 'camera and microphone broke off',
+		restart: endCaptures,
+		inUse: ['Fake Default Audio Input', 'fake_device_0']
+	}
 ]) {
 	test(`${id} what is switched off stays off when ${reason}`, async ({ devices }) => {
 		const camera = await devices.openCamera('Nursery', { prepare: recordCaptures });
-		const monitor = await devices.openMonitor('Kitchen');
-		const screen = screenOf(monitor, camera);
-		await expectMovingPicture(screen);
-		await pressCameraAndMicrophoneButton(camera.page);
-		await expectBlackPicture(screen);
-		await expectSilence(screen);
+		const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+		await switchOffBoth(camera, monitor);
 		await openSettings(camera.page);
 
-		await expectNothingArrivesDuring(screen, async () => {
-			await expectRequest(camera.page, () => restart(camera.page));
-			await expectInUse(camera.page, ['audio', 'video']);
-		});
+		await expectRequest(camera.page, () => restart(camera.page));
+		await expectInUse(camera.page, inUse);
+		await expectArrivals(monitor.page, NOTHING);
 		await expectButtonsShow(camera.page, 'off');
 
 		await closeSettings(camera.page);
-		await pressCameraAndMicrophoneButton(camera.page);
-		await expectMovingPicture(screen);
-		await expectSound(screen);
+		await pressBothButtons(camera.page);
+		await expectArrivals(monitor.page, EVERYTHING);
 	});
 }
 
@@ -186,22 +199,17 @@ test('C-11 a monitor opened later gets nothing from a camera that is switched of
 	devices
 }) => {
 	const camera = await devices.openCamera('Nursery');
-	await pressCameraAndMicrophoneButton(camera.page);
+	await pressBothButtons(camera.page);
 
-	const monitor = await devices.openMonitor('Kitchen');
-	const screen = screenOf(monitor, camera);
+	const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
 
-	await expectBlackPicture(screen);
-	await expectSilence(screen);
+	await expectArrivals(monitor.page, NOTHING);
 });
 
 test('C-12 what is switched off stays off when the camera was offline', async ({ devices }) => {
 	const camera = await devices.openCamera('Nursery');
-	const monitor = await devices.openMonitor('Kitchen');
-	const screen = screenOf(monitor, camera);
-	await expectMovingPicture(screen);
-	await pressCameraAndMicrophoneButton(camera.page);
-	await expectBlackPicture(screen);
+	const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+	await switchOffBoth(camera, monitor);
 
 	await camera.context.setOffline(true);
 	await expect(camera.page.getByTestId('message-offline')).toBeVisible();
@@ -209,10 +217,128 @@ test('C-12 what is switched off stays off when the camera was offline', async ({
 
 	await expectOwnPicture(camera.page);
 	await expectButtonsShow(camera.page, 'off');
-	await expectBlackPicture(screen);
-	await expectSilence(screen);
+	await expectArrivals(monitor.page, NOTHING);
 
-	await pressCameraAndMicrophoneButton(camera.page);
-	await expectMovingPicture(screen);
-	await expectSound(screen);
+	await pressBothButtons(camera.page);
+	await expectArrivals(monitor.page, EVERYTHING);
+});
+
+test('C-13 what is switched off stays off when the app renews itself', async ({ devices }) => {
+	const sockets: WebSocketRoute[] = [];
+	const camera = await devices.openCamera('Nursery', {
+		prepare: async (context) => {
+			await context.routeWebSocket(/\/api\/connect/, (socket) => {
+				socket.connectToServer();
+				sockets.push(socket);
+			});
+		}
+	});
+	const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+	await switchOffBoth(camera, monitor);
+	await camera.page.evaluate(() => Object.assign(window, { isBeforeReload: true }));
+
+	await sockets[0].close({ code: VERSION_MISMATCH });
+
+	await camera.page.waitForFunction(() => !('isBeforeReload' in window));
+	await expectOwnPicture(camera.page);
+	await expectButtonsShow(camera.page, 'off');
+	await expectArrivals(monitor.page, NOTHING);
+
+	await pressBothButtons(camera.page);
+	await expectArrivals(monitor.page, EVERYTHING);
+});
+
+test('C-14 a camera closed and opened anew starts switched on, and its buttons work', async ({
+	devices
+}) => {
+	const camera = await devices.openCamera('Nursery');
+	const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+	await switchOffBoth(camera, monitor);
+
+	await reopenDevice(camera);
+	await expectOwnPicture(camera.page);
+	await expectButtonsShow(camera.page, 'on');
+	await expectArrivals(monitor.page, EVERYTHING);
+
+	await switchOffBoth(camera, monitor);
+	await expectArrivals(monitor.page, NOTHING);
+});
+
+test('C-15 after a change of devices, monitors that join or reload get nothing either', async ({
+	devices
+}) => {
+	const camera = await devices.openCamera('Nursery', { prepare: recordCaptures });
+	const reloading = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+	await switchOffBoth(camera, reloading);
+	await openSettings(camera.page);
+	await chooseMicrophone(camera.page, 'Fake Audio Input 1');
+	await chooseCamera(camera.page, 'fake_device_2');
+	await expectInUse(camera.page, ['Fake Audio Input 1', 'fake_device_2']);
+
+	const joining = await devices.openMonitor('Office', { prepare: recordArrivals });
+	await expectArrivals(joining.page, NOTHING);
+	await expectArrivals(reloading.page, NOTHING);
+	await reloading.page.reload();
+	await expectArrivals(reloading.page, NOTHING);
+	await expectArrivals(joining.page, NOTHING);
+
+	await closeSettings(camera.page);
+	await pressBothButtons(camera.page);
+	await expectArrivals(joining.page, EVERYTHING);
+	await expectArrivals(reloading.page, EVERYTHING);
+});
+
+for (const { id, off, button, waitUntilOff, arriving } of [
+	{
+		id: 'C-16',
+		off: 'microphone',
+		button: 'toggle-microphone',
+		waitUntilOff: expectSilence,
+		arriving: { picture: true, sound: false }
+	},
+	{
+		id: 'C-17',
+		off: 'camera',
+		button: 'toggle-camera',
+		waitUntilOff: expectBlackPicture,
+		arriving: { picture: false, sound: true }
+	}
+]) {
+	test(`${id} only the ${off} stays off when both devices change`, async ({ devices }) => {
+		const camera = await devices.openCamera('Nursery', { prepare: recordCaptures });
+		const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+		await expectMovingPicture(screenOf(monitor, camera));
+		await camera.page.getByTestId(button).click();
+		await waitUntilOff(screenOf(monitor, camera));
+		await forgetArrivals(monitor.page);
+		await openSettings(camera.page);
+
+		await chooseMicrophone(camera.page, 'Fake Audio Input 1');
+		await expectInUse(camera.page, ['Fake Audio Input 1', 'fake_device_0']);
+		await expectArrivals(monitor.page, arriving);
+		await chooseCamera(camera.page, 'fake_device_2');
+		await expectInUse(camera.page, ['Fake Audio Input 1', 'fake_device_2']);
+		await expectArrivals(monitor.page, arriving);
+	});
+}
+
+test('C-18 what is switched off stays off when a camera was a monitor in between', async ({
+	devices
+}) => {
+	const camera = await devices.openCamera('Nursery');
+	const monitor = await devices.openMonitor('Kitchen', { prepare: recordArrivals });
+	await switchOffBoth(camera, monitor);
+
+	await openSettings(camera.page);
+	await camera.page.getByTestId('settings-mode').selectOption('monitor');
+	await expect(camera.page.getByTestId('message-no-camera')).toBeVisible();
+	await camera.page.getByTestId('settings-mode').selectOption('camera');
+	await closeSettings(camera.page);
+
+	await expectOwnPicture(camera.page);
+	await expectButtonsShow(camera.page, 'off');
+	await expectArrivals(monitor.page, NOTHING);
+
+	await pressBothButtons(camera.page);
+	await expectArrivals(monitor.page, EVERYTHING);
 });

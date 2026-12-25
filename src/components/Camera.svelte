@@ -46,8 +46,8 @@
 		// Starts the stream, and starts it again whenever another device is chosen.
 		$effect(() => {
 			void userMediaService.updateConstraints({
-				audio: { deviceId: $selectedAudioInput },
-				video: { deviceId: $selectedVideoInput }
+				audio: { deviceId: { exact: $selectedAudioInput } },
+				video: { deviceId: { exact: $selectedVideoInput } }
 			});
 		});
 
