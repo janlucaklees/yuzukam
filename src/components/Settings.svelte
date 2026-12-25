@@ -65,6 +65,7 @@
 					label="Mode:"
 					testId="settings-mode"
 					labelClass="min-w-28"
+					placeholder="Not chosen yet"
 					bind:value={$type}
 					options={[
 						{

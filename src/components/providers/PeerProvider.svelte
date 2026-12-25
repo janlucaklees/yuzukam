@@ -27,7 +27,8 @@
 
 		peerManager = new PeerManager(socket, {
 			uuid: $uuid,
-			type: $type,
+			// This is only rendered once a mode is chosen, see RequireModeSelection.
+			type: $type!,
 			name: $name,
 			batteryStatus: mapBatteryStatus(batteryMonitor.getState())
 		});
@@ -42,7 +43,7 @@
 		//
 		// Send metadata updates to all clients
 		let unsubscribeType = type.subscribe(() => {
-			peerManager!.setMetadata({ type: $type });
+			peerManager!.setMetadata({ type: $type! });
 		});
 		let unsubscribeName = name.subscribe(() => {
 			peerManager!.setMetadata({ name: $name });
