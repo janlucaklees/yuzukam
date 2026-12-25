@@ -36,7 +36,8 @@ If you're already self-hosting things at home, there's a good chance you already
 
 Run Yuzukam on your home server (or any other always-on device on your LAN) using Docker Compose or
 the containerization system of your choice. Setup a reverse proxy that terminates HTTPS, like
-Traefik - which also can create and renew the certificate automatically.
+Traefik - which also can create and renew the certificate automatically. The proxy has to pass on the
+`Host` header unchanged (Traefik does); otherwise Yuzukam refuses its own page as a foreign one.
 A detailed guide is in the making.
 
 ### 3. Prepare your camera device
@@ -86,7 +87,7 @@ If setting up a domain and DNS provider isn't an option for you, two fallbacks e
 
 ## Tests
 
-The end-to-end tests run in Chromium against the production image built from your checkout. You need
+The end-to-end tests run in Chromium, a few in Firefox, against the production image built from your checkout. You need
 [mise](https://mise.jdx.dev) and Docker; everything else is in containers.
 
 ```bash

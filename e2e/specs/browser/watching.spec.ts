@@ -153,3 +153,21 @@ test('W-8 a monitor shows the battery of a camera and follows it', async ({ devi
 	await setBattery(false, 0.1);
 	await expect.poll(async () => (await barWidth()) / full).toBeCloseTo(0.1);
 });
+
+test('W-9 a second tab takes over from the first', async ({ devices }) => {
+	const camera = await devices.openCamera('Nursery');
+	const monitor = await devices.openMonitor('Kitchen');
+	await expectMovingPicture(screenOf(monitor, camera));
+
+	const secondMonitor = { ...monitor, page: await monitor.context.newPage() };
+	await secondMonitor.page.goto('/');
+	await expectMovingPicture(screenOf(secondMonitor, camera));
+
+	const secondCameraPage = await camera.context.newPage();
+	await secondCameraPage.goto('/');
+	await expectOwnPicture(secondCameraPage);
+	await expect(secondCameraPage.getByTestId(`watching-monitor-${monitor.uuid}`)).toBeVisible();
+	await camera.page.close();
+	await expectMovingPicture(screenOf(secondMonitor, camera));
+	await expect(allRemoteScreens(secondMonitor)).toHaveCount(1);
+});
