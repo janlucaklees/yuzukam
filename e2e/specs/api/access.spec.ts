@@ -145,7 +145,8 @@ test.describe('PIN', () => {
 	});
 
 	test('K-8 an oversized PIN is refused, and the server goes on', async () => {
-		expect((await sendPin(HOST, 'x'.repeat(1_000_000))).status).toBe(413);
+		// Little more than the limit: a longer one may still be on its way when the server hangs up.
+		expect((await sendPin(HOST, 'x'.repeat(5000))).status).toBe(413);
 
 		expect((await sendPin(HOST, PIN)).status).toBe(204);
 	});
