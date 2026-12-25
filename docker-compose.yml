@@ -4,7 +4,7 @@ services:
     command: dev:server
     environment:
       # Both from your shell or a file named .env, which git ignores.
-      # What every device has to enter once.
+      # What every device has to enter once. Without it the server does not start and says so in its log.
       YUZUKAM_PIN: '${YUZUKAM_PIN:-}'
       # Signs the devices in for good. Without it they have to enter the PIN after each restart.
       YUZUKAM_SECRET: '${YUZUKAM_SECRET:-}'

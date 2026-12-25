@@ -30,14 +30,7 @@ services:
     <<: *app
     environment:
       <<: *settings
-      YUZUKAM_PIN: 'another PIN'
-  app-short-pin:
-    <<: *app
-    environment:
-      <<: *settings
-      YUZUKAM_PIN: '12345'
-  app-no-pin:
-    <<: *app
+      YUZUKAM_PIN: &other-pin 'six: 6'
   app-other-secret:
     <<: *app
     environment:
@@ -52,6 +45,26 @@ services:
     environment:
       YUZUKAM_PIN: *pin
       YUZUKAM_SECRET: &short-secret 'thirty-one characters, too few.'
+
+  # Starts the server with PINs it has to refuse, one after the other, and keeps for the tests what it
+  # said and how it ended. One that wrongly goes on is ended after a while.
+  refused-starts:
+    build: ..
+    user: '${HOST_UID}:${HOST_GID}'
+    command:
+      - sh
+      - -c
+      - |
+        start() {
+          name=$$1; shift
+          timeout 5 env "$$@" bun run server.js > "/starts/$$name.log" 2>&1
+          echo $$? > "/starts/$$name.code"
+        }
+        start missing
+        start empty YUZUKAM_PIN=
+        start short YUZUKAM_PIN=1234Ö
+    volumes:
+      - '${RESULTS_DIR}/starts:/starts'
 
   tests:
     build:
@@ -69,6 +82,7 @@ services:
     environment:
       HOME: /tmp
       YUZUKAM_PIN: *pin
+      OTHER_PIN: *other-pin
       SHORT_SECRET: *short-secret
       APP_VERSION: '${APP_VERSION:?start this through mise}'
       CI: '${CI:-}'

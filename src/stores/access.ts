@@ -2,7 +2,7 @@ import { writable } from 'svelte/store';
 
 import type { AccessDenial } from '$types/Access';
 
-type AccessState = 'unknown' | 'unreachable' | 'granted' | 'pin-required' | 'pin-not-set';
+type AccessState = 'unknown' | 'unreachable' | 'granted' | 'pin-required';
 
 type SignInResult = AccessDenial | 'granted' | 'unreachable';
 
@@ -29,14 +29,6 @@ async function ask(init?: RequestInit): Promise<SignInResult> {
 	return 'unreachable';
 }
 
-function toState(answer: AccessDenial | 'granted'): AccessState {
-	if (answer === 'granted') {
-		return 'granted';
-	}
-
-	return answer.reason === 'pin-not-set' ? 'pin-not-set' : 'pin-required';
-}
-
 /** Asks the server again. A server that does not answer does not take the access away. */
 export async function checkAccess(): Promise<AccessState> {
 	const answer = await ask();
@@ -46,7 +38,7 @@ export async function checkAccess(): Promise<AccessState> {
 		return 'unreachable';
 	}
 
-	const state = toState(answer);
+	const state = answer === 'granted' ? 'granted' : 'pin-required';
 	access.set(state);
 	return state;
 }
@@ -57,8 +49,6 @@ export async function signIn(pin: string): Promise<SignInResult> {
 
 	if (answer === 'granted') {
 		access.set('granted');
-	} else if (answer !== 'unreachable' && answer.reason === 'pin-not-set') {
-		access.set('pin-not-set');
 	}
 
 	return answer;

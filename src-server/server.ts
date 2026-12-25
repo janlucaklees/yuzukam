@@ -3,10 +3,10 @@ import pkg from '../package.json';
 import { type ServerWebSocket } from 'bun';
 import { validate as isValidUuid } from 'uuid';
 
-import { MIN_PIN_LENGTH, type AccessDenial } from '../src/types/Access';
+import type { AccessDenial } from '../src/types/Access';
 import CloseCodes from '../src/types/CloseCodes';
 
-import AccessControl, { MIN_SECRET_LENGTH } from './AccessControl';
+import AccessControl, { isLongEnough, MIN_PIN_LENGTH, MIN_SECRET_LENGTH } from './AccessControl';
 import createSecurityHeaders from './securityHeaders';
 import isOwnPage from './isOwnPage';
 import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
@@ -18,7 +18,17 @@ const SECURITY_HEADERS = createSecurityHeaders(PUBLIC_DIRECTORY);
 // In bytes. Only the PIN is ever sent as the body of a request.
 const MAX_REQUEST_SIZE = 4096;
 
-const accessControl = new AccessControl(process.env.YUZUKAM_PIN, process.env.YUZUKAM_SECRET);
+const { YUZUKAM_PIN = '', YUZUKAM_SECRET = '' } = process.env;
+
+// Whoever hosts Yuzukam notices that it does not run, and finds the reason in the log.
+if (!isLongEnough(YUZUKAM_PIN)) {
+	console.error(
+		`Yuzukam can't start: YUZUKAM_PIN is missing or shorter than ${MIN_PIN_LENGTH} characters. Set it, always in quotes, for example YUZUKAM_PIN='your own PIN', and start Yuzukam again.`
+	);
+	process.exit(1);
+}
+
+const accessControl = new AccessControl(YUZUKAM_PIN, YUZUKAM_SECRET);
 
 type ClientData = {
 	version: string;
@@ -263,12 +273,6 @@ Bun.serve<ClientData>({
 });
 
 console.log(`Server running on http://localhost:${PORT}`);
-
-if (!accessControl.isPinSet()) {
-	console.error(
-		`Nobody can use Yuzukam yet: set YUZUKAM_PIN to at least ${MIN_PIN_LENGTH} characters and restart.`
-	);
-}
 
 if (!accessControl.isSecretSet) {
 	console.error(
