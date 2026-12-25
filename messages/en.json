@@ -24,7 +24,7 @@
 	"server_unreachable_hint": "Yuzukam’s server does not answer. Please check that it is running. I keep trying.",
 	"offline": "Yikes! The internet ran off!\nHello? Internet? Where’d you go?\nUh-oh… Internet is hiding again!",
 	"offline_hint": "There’s no internet connection. Please check your Wi-Fi or network settings.",
-	"no_camera": "No camwaaa… where da camewaaa?\"\nWhere are my friends?\nHellooo? Is anyone out there?\nI’m looking... but all I see is nothin!",
+	"no_camera": "No camwaaa… where da camewaaa?\nWhere are my friends?\nHellooo? Is anyone out there?\nI’m looking... but all I see is nothin!",
 	"no_camera_hint": "Open this web page on another device to keep an eye on your little one.",
 	"permission_prompt": "Can you tap the button so I can look?\nUmm... can you help me see?\nPeekaboo! I can't see your little one yet.",
 	"permission_prompt_hint": "Please click “Allow while visiting the site” to give access to your camera and microphone.",
@@ -39,7 +39,7 @@
 	"device_selection_confirm": "Confirm",
 	"device_selection_hint": "You can always change them in the settings.",
 	"camera_error": "Huh? Something’s being silly with the camera...\nUhh... something’s being weird with the camera.\nHmm... something went wrong with the camera",
-	"camera_error_hint": "An error occured. Maybe this message will help you: {error}",
+	"camera_error_hint": "An error occurred. Maybe this message will help you: {error}",
 	"own_picture": "You",
 	"watching": "{name} is watching",
 	"sound_blocked": "The sound is off! Tap to hear {name}"
