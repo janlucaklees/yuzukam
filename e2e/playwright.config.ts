@@ -35,6 +35,15 @@ export default defineConfig({
 			}
 		},
 		{
+			name: 'no-camera',
+			testDir: './specs/no-camera',
+			use: {
+				...devices['Desktop Chrome'],
+				channel: 'chromium',
+				launchOptions: { args: ['--use-fake-device-for-media-stream=device-count=0'] }
+			}
+		},
+		{
 			// Chromium itself keeps foreign pages away from a server in the local network, so only here
 			// it is the server that refuses them. And only Firefox hides the ids of the devices.
 			name: 'firefox',

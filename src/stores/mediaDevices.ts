@@ -21,10 +21,12 @@ function areHidden(devices: MediaDeviceInfo[]): boolean {
 async function revealDevices(hiddenDevices: MediaDeviceInfo[]): Promise<MediaDeviceInfo[]> {
 	try {
 		const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-		const devices = await navigator.mediaDevices.enumerateDevices();
-		destroyStream(stream);
 
-		return devices;
+		try {
+			return await navigator.mediaDevices.enumerateDevices();
+		} finally {
+			destroyStream(stream);
+		}
 	} catch (error: unknown) {
 		// Whoever wants to use the devices next runs into the same error and can show it.
 		console.error(error);

@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { onMount, onDestroy, getContext } from 'svelte';
+	import { onMount, getContext } from 'svelte';
+	import type { SvelteMap } from 'svelte/reactivity';
 
-	import { type ClientMetadata } from '$types/ClientMetadata';
+	import type { Peer } from '$types/Peer';
 
 	import type SignalingSocket from '$lib/SignalingSocket';
 	import PeerConnectionHandler from '$lib/PeerConnectionHandler';
@@ -12,7 +13,7 @@
 	//
 	// Props
 	interface Props {
-		peer: ClientMetadata;
+		peer: Peer;
 		stream: MediaStream;
 	}
 	let { peer, stream }: Props = $props();
@@ -20,12 +21,21 @@
 	//
 	// Context
 	const socket: SignalingSocket = getContext('socket');
+	const peers: SvelteMap<string, Peer> = getContext('peers');
+
+	//
+	// Constants
+	// How long to wait for a connection, in milliseconds, before starting over. One that is interrupted
+	// often recovers by itself.
+	const PATIENCE = { failed: 0, disconnected: 5_000, starting: 15_000 };
 
 	//
 	// Globals
 	let channel: SignalingChannel | undefined;
 	let connection: PeerConnectionHandler | undefined;
 	let connectionState: RTCPeerConnectionState | undefined = $state();
+	let restartCount = $state(0);
+	const isReachable = $derived(peer.isReachable);
 
 	onMount(() => {
 		channel = socket.createChannel(peer.uuid);
@@ -36,6 +46,13 @@
 		connection.on('connectionstatechange', (newState) => {
 			connectionState = newState;
 		});
+
+		// Not in an onDestroy: that takes effect only after everything above it has run, and an effect that
+		// deletes the peer removes this component before.
+		return (): void => {
+			connection?.close();
+			channel?.close();
+		};
 	});
 
 	// Takes over a stream that replaces the first one, without the monitor having to reconnect.
@@ -43,17 +60,40 @@
 		connection?.replaceStream(stream);
 	});
 
-	onDestroy(() => {
-		connection?.close();
-		channel?.close();
+	// The camera is the one to start over, for both sides. A monitor that can't be reached either is gone;
+	// it says so itself when it is back.
+	$effect(() => {
+		if (connectionState === 'connected') {
+			return;
+		}
+
+		if (!isReachable) {
+			peers.delete(peer.uuid);
+			return;
+		}
+
+		const timeout = setTimeout(startOver, PATIENCE[toPhase(connectionState)]);
+		// Starting over again does not have to change the state, but it does start a new wait.
+		void restartCount;
+
+		return (): void => clearTimeout(timeout);
 	});
+
+	function toPhase(state: RTCPeerConnectionState | undefined): keyof typeof PATIENCE {
+		return state === 'failed' || state === 'disconnected' ? state : 'starting';
+	}
+
+	function startOver(): void {
+		restartCount++;
+		connection?.restart(stream);
+	}
 </script>
 
 <div
 	data-testid="watching-monitor-{peer.uuid}"
 	class="monitor flex items-center gap-2 bg-yellow-200"
 >
-	<ConnectionStateIndicator state={connectionState!} />
+	<ConnectionStateIndicator state={connectionState} />
 
 	{peer.name} is watching
 </div>

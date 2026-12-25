@@ -14,6 +14,8 @@ export default class SignalingSocket {
 	private endpoint: string;
 	private socket: WebSocket;
 
+	private isClosed = false;
+
 	private messageQueue: SignalingEventMap[keyof SignalingEventMap][] = [];
 
 	private listeners: Listener[] = [];
@@ -57,6 +59,10 @@ export default class SignalingSocket {
 
 	private reconnect(): void {
 		setTimeout(() => {
+			if (this.isClosed) {
+				return;
+			}
+
 			console.log('reconnecting...');
 			this.socket = this.createSocket();
 		}, 3000);
@@ -112,6 +118,7 @@ export default class SignalingSocket {
 	}
 
 	public close(): void {
+		this.isClosed = true;
 		this.socket.close(CloseCodes.GRACEFUL_SHUTDOWN, 'Connection closed: Graceful shutdown.');
 	}
 }

@@ -7,6 +7,7 @@
 	import { name } from '$stores/name';
 
 	import { MAX_NAME_LENGTH, type ClientMetadata } from '$types/ClientMetadata';
+	import type { Peer } from '$types/Peer';
 
 	import SignalingSocket from '$lib/SignalingSocket';
 	import PeerManager from '$lib/PeerManager';
@@ -14,10 +15,12 @@
 
 	const { children } = $props();
 
-	const peers = new SvelteMap<string, ClientMetadata>();
+	const peers = new SvelteMap<string, Peer>();
 	setContext('peers', peers);
 
 	const socket: SignalingSocket = getContext('socket');
+
+	let sessionCount = 0;
 
 	let batteryMonitor: BatteryMonitor | undefined;
 	let peerManager: PeerManager | undefined;
@@ -35,10 +38,25 @@
 
 		//
 		// Update peer list
-		// TODO: This is kind of redundant with what the peerManager does.
-		// We don't need to listen to the peer-connected event, as the metadata event is also fired for new peers.
-		peerManager.on('peer-metadata', (peerUuid, metadata) => peers.set(peerUuid, metadata));
-		peerManager.on('peer-disconnected', (peerUuid) => peers.delete(peerUuid));
+		peerManager.on('peer-started', (peerUuid) => peers.delete(peerUuid));
+		peerManager.on('peer-metadata', (peerUuid, metadata) => {
+			const session = peers.get(peerUuid)?.session ?? ++sessionCount;
+			peers.set(peerUuid, { ...metadata, session, isReachable: true });
+		});
+		// Whether it is really gone shows the video connection, see Transmitter and Receiver.
+		peerManager.on('peer-unreachable', (peerUuid) => {
+			const peer = peers.get(peerUuid);
+			if (peer) {
+				peers.set(peerUuid, { ...peer, isReachable: false });
+			}
+		});
+
+		peerManager.initialize();
+
+		//
+		// Connect to other peers. This comes before any metadata: the others would start a connection on
+		// that already, and start over right after.
+		peerManager.sendIntroduction();
 
 		//
 		// Send metadata updates to all clients
@@ -52,12 +70,6 @@
 		batteryMonitor.on('change', () => {
 			peerManager!.setMetadata({ batteryStatus: mapBatteryStatus(batteryMonitor!.getState()) });
 		});
-
-		peerManager.initialize();
-
-		//
-		// Connect to other peers
-		peerManager.sendIntroduction();
 
 		//
 		// Late initialization of the BatteryMonitor to not block the peer manager from connecting to peers.

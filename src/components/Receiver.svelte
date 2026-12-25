@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { onMount, onDestroy, getContext } from 'svelte';
+	import type { SvelteMap } from 'svelte/reactivity';
 	import { ContractOutline, ExpandOutline, VolumeHigh, VolumeMute } from 'svelte-ionicons';
 
-	import { type ClientMetadata } from '$types/ClientMetadata';
+	import type { Peer } from '$types/Peer';
 
 	import type SignalingSocket from '$lib/SignalingSocket';
 	import PeerConnectionHandler from '$lib/PeerConnectionHandler';
 	import type SignalingChannel from '$lib/SignalingChannel';
+	import { isAudible, setAudible } from '$lib/audibleCameras';
 
 	import BatteryIndicator from '$components/BatteryIndicator.svelte';
 	import ToggleButtonIcon from '$components/ToggleButtonIcon.svelte';
@@ -16,13 +18,14 @@
 	//
 	// Props
 	interface Props {
-		peer: ClientMetadata;
+		peer: Peer;
 	}
 	let { peer }: Props = $props();
 
 	//
 	// Context
 	const socket: SignalingSocket = getContext('socket');
+	const peers: SvelteMap<string, Peer> = getContext('peers');
 
 	//
 	// Globals
@@ -30,9 +33,13 @@
 	let connection: PeerConnectionHandler | undefined;
 	let connectionState: RTCPeerConnectionState | undefined = $state();
 	let remoteStream: MediaStream | undefined = $state();
-	let isMuted = $state(true);
-	let isFullscreen = $state(false);
+	let isSoundOn = $state(isAudible(peer.uuid));
+	let isSoundBlocked = $state(false);
+	const isMuted = $derived(!isSoundOn || isSoundBlocked);
 	let screen: HTMLElement | undefined = $state();
+	let fullscreenElement: Element | null | undefined = $state();
+	const isFullscreen = $derived(screen !== undefined && fullscreenElement === screen);
+	const isReachable = $derived(peer.isReachable);
 
 	onMount(() => {
 		channel = socket.createChannel(peer.uuid);
@@ -53,22 +60,37 @@
 		channel?.close();
 	});
 
+	// A running connection goes on without the server. Once it is lost too, the camera is gone; it says so
+	// itself when it is back.
+	$effect(() => {
+		if (!isReachable && connectionState !== 'connected') {
+			peers.delete(peer.uuid);
+		}
+	});
+
 	function toggleAudio(isEnabled: boolean): void {
-		isMuted = !isEnabled;
+		isSoundOn = isEnabled;
+		isSoundBlocked = false;
+
+		setAudible(peer.uuid, isEnabled);
 	}
 
 	function toggleFullscreen(isEnabled: boolean): void {
-		isFullscreen = isEnabled;
+		const change = isEnabled ? screen?.requestFullscreen() : document.exitFullscreen();
 
-		if (isEnabled) {
-			void screen.requestFullscreen();
-		} else {
-			void document.exitFullscreen();
-		}
+		change?.catch((error: unknown) => console.error(error));
 	}
 </script>
 
-<Screen testId="remote-screen-{peer.uuid}" stream={remoteStream} bind:root={screen} muted={isMuted}>
+<svelte:document bind:fullscreenElement />
+
+<Screen
+	testId="remote-screen-{peer.uuid}"
+	stream={remoteStream}
+	bind:root={screen}
+	muted={isMuted}
+	onSoundBlocked={() => (isSoundBlocked = true)}
+>
 	{#snippet info()}
 		<ConnectionStateIndicator state={connectionState} />
 
@@ -90,13 +112,29 @@
 			iconDisabled={VolumeMute}
 			size={18}
 		/>
-		<ToggleButtonIcon
-			testId="toggle-fullscreen"
-			isEnabled={isFullscreen}
-			onToggle={(isEnabled: boolean) => toggleFullscreen(isEnabled)}
-			iconEnabled={ContractOutline}
-			iconDisabled={ExpandOutline}
-			size={18}
-		/>
+		<!-- Phones like the iPhone can't show just a part of the page in fullscreen. -->
+		{#if document.fullscreenEnabled}
+			<ToggleButtonIcon
+				testId="toggle-fullscreen"
+				isEnabled={isFullscreen}
+				onToggle={(isEnabled: boolean) => toggleFullscreen(isEnabled)}
+				iconEnabled={ContractOutline}
+				iconDisabled={ExpandOutline}
+				size={18}
+			/>
+		{/if}
+	{/snippet}
+	{#snippet notice()}
+		{#if isSoundBlocked}
+			<button
+				type="button"
+				data-testid="sound-blocked"
+				onclick={() => toggleAudio(true)}
+				class="flex cursor-pointer items-center gap-3 rounded-xl bg-yellow-200 px-6 py-4 text-2xl"
+			>
+				<VolumeMute size="32" />
+				The sound is off! Tap to hear {peer.name}
+			</button>
+		{/if}
 	{/snippet}
 </Screen>
