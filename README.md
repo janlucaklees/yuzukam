@@ -82,18 +82,18 @@ microphone.
 
 ### 4. Start monitoring your baby
 
-Open Yuzukam in the browser on your camera device, enter the PIN and choose “Send”. Position it so the webcam faces
-your baby.
+Open Yuzukam in the browser on your camera device, enter the PIN and choose “With the
+baby”. Position it so the webcam faces your baby.
 
 > ⚙️ Click the gear icon in the top right to give the device a name (e.g. “nursery” or your baby's
 > name).
 
-Then, from any other device in your home network, open the same Yuzukam address, enter the PIN and choose “Watch” to
-monitor the stream.
+Then, from any other device in your home network, open the same Yuzukam address, enter
+the PIN and choose “With me” to monitor the stream.
 
-> 🖥️ Each device asks only on first launch whether it should watch or send, and does neither until you
-> choose. The choice is saved on the device. To change it later, click the gear icon in the top right
-> and set the mode to “Send” or “Receive”.
+> 🖥️ Each device asks only on first launch whether it stays with the baby or with you, and neither
+> films nor shows anything until you choose. The choice is saved on the device. To change it later, click the gear icon in the top right
+> and change where the device stays.
 
 ### Alternatives (not recommended)
 

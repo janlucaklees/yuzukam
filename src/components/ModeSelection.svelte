@@ -13,14 +13,14 @@
 
 	const options: { mode: ClientType; label: string; description: string }[] = [
 		{
-			mode: 'monitor',
-			label: 'Watch',
-			description: 'See and hear your little one on this device.'
+			mode: 'camera',
+			label: 'With the baby',
+			description: 'I film and listen.'
 		},
 		{
-			mode: 'camera',
-			label: 'Send',
-			description: 'Put this device next to your little one.'
+			mode: 'monitor',
+			label: 'With me',
+			description: 'I show you your little one.'
 		}
 	];
 </script>
@@ -29,9 +29,9 @@
 	testId="mode-selection"
 	imageSource="yuzu_confused.png"
 	message={pickOne([
-		'Umm... do I watch, or do I send?',
-		'Hmm... what am I today? Watching or sending?',
-		'Ooh, a new friend! Do we watch or do we send?'
+		'Where do I stay? With your little one, or with you?',
+		'Hmm... do I stay with the baby, or with you?',
+		'Ooh, a new friend! Who do I stay with?'
 	])}
 	hint="You can always change this in the settings."
 >

@@ -5,7 +5,7 @@ test('G-5 a browser that finds no camera gets the explanation', async ({ devices
 	const { page } = await devices.openUnpreparedCamera('Nursery');
 	await expect(page.getByTestId('message-no-device')).toContainText('has no camera.');
 
-	await page.getByTestId('watch-instead').click();
+	await page.getByTestId('keep-with-me').click();
 
 	await expect(page.getByTestId('message-no-camera')).toBeVisible();
 });
@@ -20,7 +20,7 @@ test('G-8 a browser without any device gets there before the permission is given
 		'is missing a camera, a microphone or both.'
 	);
 
-	await page.getByTestId('watch-instead').click();
+	await page.getByTestId('keep-with-me').click();
 
 	await expect(page.getByTestId('message-no-camera')).toBeVisible();
 });

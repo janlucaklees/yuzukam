@@ -57,7 +57,7 @@ for (const { id, title, missing, message } of [
 		await expect(device.page.getByTestId('message-no-device')).toContainText(message);
 		await expect(device.page.getByTestId('device-selection')).toHaveCount(0);
 
-		await device.page.getByTestId('watch-instead').click();
+		await device.page.getByTestId('keep-with-me').click();
 
 		await expect(device.page.getByTestId('message-no-device')).toHaveCount(0);
 		await expectMovingPicture(screenOf(device, camera));
