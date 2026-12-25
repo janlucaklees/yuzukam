@@ -58,6 +58,7 @@
 
 {#if error}
 	<Message
+		testId="message-camera-error"
 		imageSource="yuzu_confused.png"
 		message={pickOne([
 			'Huh? Something’s being silly with the camera...',
@@ -68,7 +69,7 @@
 	/>
 {:else}
 	<div class="relative mx-auto flex h-svh max-w-3xl flex-col px-2 py-2">
-		<LocalScreen mediaStream={stream} name="You" />
+		<LocalScreen mediaStream={stream} name="You" testId="local-screen" />
 
 		{#if stream}
 			<div class="connected-monitors flex flex-col gap-2">

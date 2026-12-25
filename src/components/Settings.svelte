@@ -36,6 +36,7 @@
 
 	<button
 		type="button"
+		data-testid="settings-toggle"
 		onclick={() => (isMenuOpen = !isMenuOpen)}
 		class="absolute -left-14 z-50 flex h-14 w-28 cursor-pointer items-center justify-center rounded-b-full bg-yellow-200 pb-3"
 	>
@@ -49,6 +50,7 @@
 
 	{#if isMenuOpen}
 		<div
+			data-testid="settings-panel"
 			transition:slide={{ duration: 750, axis: 'x' }}
 			class="overflow-clip shadow-2xl shadow-gray-900"
 		>
@@ -61,6 +63,7 @@
 
 				<LabeledSelectInput
 					label="Mode:"
+					testId="settings-mode"
 					labelClass="min-w-28"
 					bind:value={$type}
 					options={[
@@ -75,11 +78,17 @@
 					]}
 				/>
 
-				<LabeledTextInput label="Device Name:" labelClass="min-w-28" bind:value={$name} />
+				<LabeledTextInput
+					label="Device Name:"
+					testId="settings-name"
+					labelClass="min-w-28"
+					bind:value={$name}
+				/>
 
 				{#if $type === 'camera'}
 					<LabeledSelectInput
 						label="Microphone:"
+						testId="settings-microphone"
 						labelClass="min-w-28"
 						bind:value={$selectedAudioInput}
 						options={availableAudioDevices.map((device) => ({
@@ -90,6 +99,7 @@
 
 					<LabeledSelectInput
 						label="Camera:"
+						testId="settings-camera"
 						labelClass="min-w-28"
 						bind:value={$selectedVideoInput}
 						options={availableVideoDevices.map((device) => ({

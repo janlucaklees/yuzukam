@@ -16,6 +16,7 @@
 	{@render children()}
 {:else}
 	<Message
+		testId="message-no-camera"
 		imageSource="yuzu_searching.png"
 		message={pickOne([
 			'No camwaaa… where da camewaaa?"',

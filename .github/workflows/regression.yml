@@ -1,0 +1,44 @@
+name: Nightly regression
+
+# GitHub mails the owner when a scheduled run fails, and only then.
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # Not a time window: GitHub starts scheduled runs hours late, by a different amount each
+      # night, so a commit could fall between two windows and never be tested.
+      - name: Skip the run when master is where the last finished run left it
+        id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow regression.yml \
+            --branch master --status completed --limit 20 --json headSha,conclusion \
+            --jq 'map(select(.conclusion == "success" or .conclusion == "failure"))[0].headSha // ""')
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$last" != "$GITHUB_SHA" ]; then
+            echo 'run=true' >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Install mise
+        if: steps.changed.outputs.run
+        uses: jdx/mise-action@v5
+
+      - name: Run the full test suite
+        if: steps.changed.outputs.run
+        run: mise run test:regression

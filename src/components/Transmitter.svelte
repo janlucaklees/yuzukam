@@ -44,7 +44,10 @@
 	});
 </script>
 
-<div class="monitor flex items-center gap-2 bg-yellow-200">
+<div
+	data-testid="watching-monitor-{peer.uuid}"
+	class="monitor flex items-center gap-2 bg-yellow-200"
+>
 	<ConnectionStateIndicator state={connectionState!} />
 
 	{peer.name} is watching

@@ -43,12 +43,19 @@
 	}
 </script>
 
-<div class="relative mx-auto flex h-svh max-w-3xl flex-col px-2 py-2">
+<div
+	data-testid="device-selection"
+	class="relative mx-auto flex h-svh max-w-3xl flex-col px-2 py-2"
+>
 	<div class="rounded-lg bg-gray-300 p-4">
 		<div class="flex items-center justify-between">
 			<div class="text-2xl">Select input devices</div>
 
-			<button class="cursor-pointer rounded-lg bg-yellow-200 px-4 py-2" onclick={confirmSelection}>
+			<button
+				data-testid="device-selection-confirm-top"
+				class="cursor-pointer rounded-lg bg-yellow-200 px-4 py-2"
+				onclick={confirmSelection}
+			>
 				Confirm
 			</button>
 		</div>
@@ -60,6 +67,7 @@
 		>
 			<div class="bg-yellow-200 py-2 pr-2 pl-4">Microphone:</div>
 			<select
+				data-testid="device-selection-microphone"
 				class="mr-4 min-w-0 grow cursor-pointer px-4 py-2 focus:outline-none"
 				bind:value={currentAudioInputId}
 			>
@@ -78,7 +86,10 @@
 
 			<div class=" grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
 				{#each availableVideoDevices as device (device.deviceId)}
-					<label class="flex cursor-pointer flex-col overflow-clip rounded-lg">
+					<label
+						data-testid="device-selection-camera"
+						class="flex cursor-pointer flex-col overflow-clip rounded-lg"
+					>
 						<Screen
 							stream={availableVideoDeviceStreams.get(device.deviceId)}
 							class="rounded-none"
@@ -86,6 +97,7 @@
 
 						<div class="bg-yellow-200 py-2 pr-2 pl-4">
 							<input
+								data-testid="device-selection-camera-choice-{device.label}"
 								type="radio"
 								name="camera"
 								value={device.deviceId}
@@ -99,7 +111,11 @@
 		</div>
 
 		<div class="mt-4 flex items-center justify-end">
-			<button class="cursor-pointer rounded-lg bg-yellow-200 px-4 py-2" onclick={confirmSelection}>
+			<button
+				data-testid="device-selection-confirm-bottom"
+				class="cursor-pointer rounded-lg bg-yellow-200 px-4 py-2"
+				onclick={confirmSelection}
+			>
 				Confirm
 			</button>
 		</div>

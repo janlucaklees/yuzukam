@@ -84,6 +84,21 @@ If setting up a domain and DNS provider isn't an option for you, two fallbacks e
 - ❌ No phoning home, no analytics, no tracking
 - ❌ No account needed, no subscriptions
 
+## Tests
+
+The end-to-end tests run in Chromium against the production image built from your checkout. You need
+[mise](https://mise.jdx.dev) and Docker; everything else is in containers.
+
+```bash
+mise run test:smoke       # the most important cases; also on every commit
+mise run test:regression  # everything
+mise run test:regression specs/browser/watching.spec.ts  # one file
+```
+
+Each run gets containers of its own, so several can go at the same time. They are removed when the run
+passes. When it fails they stay, and the run prints how to remove them. What is tested is described in
+[docs/testcases.md](./docs/testcases.md).
+
 ---
 
 ## Donations

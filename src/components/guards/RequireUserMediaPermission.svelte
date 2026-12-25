@@ -45,6 +45,7 @@
 	{@render children()}
 {:else if userMediaPermissionState.state === 'prompt'}
 	<Message
+		testId="message-permission-prompt"
 		imageSource="yuzu_covering_eyes.png"
 		message={pickOne([
 			'Can you tap the button so I can look?',
@@ -55,6 +56,7 @@
 	/>
 {:else if userMediaPermissionState.state === 'denied'}
 	<Message
+		testId="message-permission-denied"
 		imageSource="yuzu_pouting.png"
 		message={pickOne([
 			'Oops! The camera is shy.',

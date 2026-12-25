@@ -23,6 +23,7 @@
 	{@render children()}
 {:else}
 	<Message
+		testId="message-offline"
 		imageSource="yuzu_disconnected.png"
 		message={pickOne([
 			'Yikes! The internet ran off!',

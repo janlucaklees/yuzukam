@@ -1,0 +1,33 @@
+# One test run's own stack, started by scripts/run.sh under a name of its own. No host ports.
+services:
+  app:
+    build: ..
+    user: '${HOST_UID:?start this through mise}:${HOST_GID:?start this through mise}'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
+      interval: 1s
+      timeout: 2s
+      retries: 30
+
+  tests:
+    build:
+      context: .
+      args:
+        PLAYWRIGHT_VERSION: '${PLAYWRIGHT_VERSION:?start this through mise}'
+    user: '${HOST_UID}:${HOST_GID}'
+    # Browsers give out camera and microphone only on a secure origin. Sharing the app's network
+    # makes the app reachable as http://localhost:3000, which counts as one.
+    network_mode: 'service:app'
+    init: true
+    shm_size: '1gb'
+    environment:
+      HOME: /tmp
+      APP_VERSION: '${APP_VERSION:?start this through mise}'
+      CI: '${CI:-}'
+    volumes:
+      - '${RESULTS_DIR:?start this through mise}:/e2e/test-results'
+
+networks:
+  default:
+    # No way out: a run neither depends on the internet nor reaches it.
+    internal: true

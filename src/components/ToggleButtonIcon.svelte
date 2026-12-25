@@ -8,6 +8,7 @@
 		isInitialyEnabled?: boolean;
 		size?: number;
 		class?: string;
+		testId?: string;
 	}
 
 	let {
@@ -16,7 +17,8 @@
 		iconDisabled,
 		onToggle = () => {},
 		isInitialyEnabled = true,
-		size = 24
+		size = 24,
+		testId
 	}: Props = $props();
 
 	let isEnabled = $state(isInitialyEnabled);
@@ -32,6 +34,7 @@
 
 <button
 	type="button"
+	data-testid={testId}
 	onclick={toggle}
 	class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-yellow-200 {clazz}"
 >
