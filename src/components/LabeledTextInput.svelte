@@ -4,14 +4,20 @@
 		label: string;
 
 		labelClass: string | undefined;
+		testId?: string;
 	}
 
-	let { value = $bindable(), label, labelClass }: Props = $props();
+	let { value = $bindable(), label, labelClass, testId }: Props = $props();
 </script>
 
 <label
 	class="flex min-w-0 overflow-clip rounded-lg bg-white outline-yellow-400 focus-within:outline-4"
 >
 	<div class="bg-yellow-200 py-2 pr-2 pl-4 {labelClass}">{label}</div>
-	<input type="text" class="min-w-0 shrink px-4 py-2 focus:outline-none" bind:value />
+	<input
+		data-testid={testId}
+		type="text"
+		class="min-w-0 shrink px-4 py-2 focus:outline-none"
+		bind:value
+	/>
 </label>

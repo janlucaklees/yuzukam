@@ -1,0 +1,7 @@
+[tasks."test:smoke"]
+description = "Smoke tests against the production image, in a throwaway stack (every commit, and before an image is published)"
+run = "e2e/scripts/run.sh smoke"
+
+[tasks."test:regression"]
+description = "The full test suite against the production image, in a throwaway stack (every night)"
+run = "e2e/scripts/run.sh regression"

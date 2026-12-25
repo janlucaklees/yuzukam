@@ -8,6 +8,7 @@
 		muted?: boolean;
 		info?: Snippet;
 		controls?: Snippet;
+		testId?: string;
 	}
 
 	let {
@@ -16,7 +17,8 @@
 		stream,
 		muted = true,
 		info,
-		controls
+		controls,
+		testId
 	}: Props = $props();
 
 	function srcObject(
@@ -35,9 +37,16 @@
 <div
 	class="relative aspect-4/3 min-h-0 overflow-clip rounded-lg bg-gray-300 {clazz}"
 	bind:this={root}
+	data-testid={testId}
 >
 	{#if stream}
-		<video use:srcObject={stream} class="h-full w-full object-cover" autoplay {muted}></video>
+		<video
+			data-testid="screen-video"
+			use:srcObject={stream}
+			class="h-full w-full object-cover"
+			autoplay
+			{muted}
+		></video>
 	{:else}
 		<!-- loading animation -->
 		<div class="absolute top-1/2 left-1/2 flex -translate-1/2 gap-1">
@@ -49,6 +58,7 @@
 
 	{#if info}
 		<div
+			data-testid="screen-info"
 			class="absolute top-2 left-2 flex items-center gap-2 rounded-full bg-yellow-200 px-3 py-1 text-xs"
 		>
 			{@render info?.()}

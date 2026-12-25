@@ -65,7 +65,7 @@
 	}
 </script>
 
-<Screen stream={remoteStream} bind:root={screen} muted={isMuted}>
+<Screen testId="remote-screen-{peer.uuid}" stream={remoteStream} bind:root={screen} muted={isMuted}>
 	{#snippet info()}
 		<ConnectionStateIndicator state={connectionState} />
 
@@ -80,6 +80,7 @@
 	{/snippet}
 	{#snippet controls()}
 		<ToggleButtonIcon
+			testId="toggle-sound"
 			isInitialyEnabled={false}
 			onToggle={(isEnabled: boolean) => toggleAudio(isEnabled)}
 			iconEnabled={VolumeHigh}
@@ -87,6 +88,7 @@
 			size={18}
 		/>
 		<ToggleButtonIcon
+			testId="toggle-fullscreen"
 			isInitialyEnabled={false}
 			onToggle={(isEnabled: boolean) => toggleFullscreen(isEnabled)}
 			iconEnabled={ContractOutline}

@@ -8,7 +8,25 @@ on:
       - 'v*'
 
 jobs:
+  smoke-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install mise
+        uses: jdx/mise-action@v5
+
+      - name: Run smoke tests
+        run: mise run test:smoke
+
   image-publish:
+    needs: smoke-tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository

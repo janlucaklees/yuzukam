@@ -4,6 +4,8 @@ version = 1
 path = [
   ".github/**/*",
   ".husky/**",
+  "docs/**/*",
+  "e2e/**/*",
   "src/**/*",
   "src-server/**/*",
   "static/manifest.json",
@@ -17,6 +19,7 @@ path = [
   "Dockerfile",
   "eslint.config.js",
   "Makefile",
+  "mise.toml",
   "nginx.conf",
   "NOTICE.md",
   "package.json",
