@@ -40,6 +40,48 @@ Traefik - which also can create and renew the certificate automatically. The pro
 `Host` header unchanged (Traefik does); otherwise Yuzukam refuses its own page as a foreign one.
 A detailed guide is in the making.
 
+Yuzukam takes two environment variables:
+
+- `YUZUKAM_PIN` is required. It is what you enter once on every device. Choose it yourself, with at least
+  6 characters; letters and symbols are fine too. Without it the container stops right after the start,
+  again and again, and says why in its log (`docker compose logs yuzukam`).
+- `YUZUKAM_SECRET` is optional, but you want it. It is what Yuzukam recognises a device by that has
+  entered the PIN. You never enter it anywhere. Without one of at least 32 characters, every device
+  asks for the PIN again after each restart.
+
+```yaml
+services:
+  yuzukam:
+    image: ghcr.io/janlucaklees/yuzukam:latest
+    restart: unless-stopped
+    environment:
+      # Both from a file named .env next to this one.
+      YUZUKAM_PIN: '${YUZUKAM_PIN}'
+      YUZUKAM_SECRET: '${YUZUKAM_SECRET}'
+```
+
+Put your PIN into the `.env` file:
+
+```bash
+YUZUKAM_PIN='your own PIN'
+```
+
+This adds a random secret to it:
+
+```bash
+echo "YUZUKAM_SECRET='$(openssl rand -hex 32)'" >> .env
+```
+
+- Always put the PIN in quotes, wherever you set it, or it may arrive as a different one: in a YAML
+  file, `0123456` without quotes is a number and becomes `42798`.
+- Take a long one, such as four random words, if your Yuzukam can be reached from the internet.
+- Every device asks for the PIN once and remembers that it may come in.
+- To change the PIN, change the variable and start the container anew. Every device then asks for the
+  new one. Do this when a device gets lost. A new secret signs every device out as well, with the PIN
+  staying the same.
+- After five wrong PINs, only one more try per minute is possible, for all devices together. Devices
+  that are already in don't notice.
+
 ### 3. Prepare your camera device
 
 Choose a device to place near your baby - usually an old laptop or something with a webcam and
@@ -47,18 +89,18 @@ microphone.
 
 ### 4. Start monitoring your baby
 
-Open Yuzukam in the browser on your camera device and choose “Send”. Position it so the webcam faces
-your baby.
+Open Yuzukam in the browser on your camera device, enter the PIN and choose “With the
+baby”. Position it so the webcam faces your baby.
 
 > ⚙️ Click the gear icon in the top right to give the device a name (e.g. “nursery” or your baby's
 > name).
 
-Then, from any other device in your home network, open the same Yuzukam address and choose “Watch” to
-monitor the stream.
+Then, from any other device in your home network, open the same Yuzukam address, enter
+the PIN and choose “With me” to monitor the stream.
 
-> 🖥️ Each device asks only on first launch whether it should watch or send, and does neither until you
-> choose. The choice is saved on the device. To change it later, click the gear icon in the top right
-> and set the mode to “Send” or “Receive”.
+> 🖥️ Each device asks only on first launch whether it stays with the baby or with you, and neither
+> films nor shows anything until you choose. The choice is saved on the device. To change it later, click the gear icon in the top right
+> and change where the device stays.
 
 ### Alternatives (not recommended)
 
@@ -85,6 +127,17 @@ If setting up a domain and DNS provider isn't an option for you, two fallbacks e
 - ❌ No recording or cloud storage
 - ❌ No phoning home, no analytics, no tracking
 - ❌ No account needed, no subscriptions
+- 🔒 Only devices that know your PIN get in
+
+## Development
+
+`make start` runs Yuzukam on <http://localhost:5173>. It takes the PIN from your shell or from a file
+named `.env`, which git ignores. Without a PIN the server does not start and says so in the output:
+
+```bash
+echo "YUZUKAM_PIN='choose-one'" >> .env
+echo "YUZUKAM_SECRET='$(openssl rand -hex 32)'" >> .env
+```
 
 ## Tests
 

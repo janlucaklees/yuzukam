@@ -57,19 +57,19 @@
 				</div>
 
 				<LabeledSelectInput
-					label="Mode:"
+					label="This device stays:"
 					testId="settings-mode"
-					labelClass="min-w-28"
+					labelClass="min-w-38"
 					placeholder="Not chosen yet"
 					bind:value={$type}
 					options={[
 						{
 							value: 'camera',
-							label: 'Send'
+							label: 'With the baby'
 						},
 						{
 							value: 'monitor',
-							label: 'Receive'
+							label: 'With me'
 						}
 					]}
 				/>
@@ -77,7 +77,7 @@
 				<LabeledTextInput
 					label="Device Name:"
 					testId="settings-name"
-					labelClass="min-w-28"
+					labelClass="min-w-38"
 					maxLength={MAX_NAME_LENGTH}
 					bind:value={$name}
 				/>
@@ -86,7 +86,7 @@
 					<LabeledSelectInput
 						label="Microphone:"
 						testId="settings-microphone"
-						labelClass="min-w-28"
+						labelClass="min-w-38"
 						bind:value={$selectedAudioInput}
 						options={availableAudioDevices.map((device) => ({
 							value: device.deviceId,
@@ -97,7 +97,7 @@
 					<LabeledSelectInput
 						label="Camera:"
 						testId="settings-camera"
-						labelClass="min-w-28"
+						labelClass="min-w-38"
 						bind:value={$selectedVideoInput}
 						options={availableVideoDevices.map((device) => ({
 							value: device.deviceId,

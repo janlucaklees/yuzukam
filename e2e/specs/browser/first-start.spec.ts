@@ -119,7 +119,7 @@ test.describe('First start', () => {
 		await openSettings(page);
 		await page.getByTestId('settings-mode').selectOption('monitor');
 		await expect(page.getByTestId('message-no-camera')).toBeVisible();
-		expect(await chosenIn(page.getByTestId('settings-mode'))).toBe('Receive');
+		expect(await chosenIn(page.getByTestId('settings-mode'))).toBe('With me');
 	});
 
 	test('F-8 the choice works by keyboard', async ({ devices }) => {
@@ -127,9 +127,10 @@ test.describe('First start', () => {
 		await expect(page.getByTestId('mode-selection')).toBeVisible();
 
 		await page.keyboard.press('Tab');
-		await expect(page.getByTestId('mode-selection-monitor')).toBeFocused();
-		await page.keyboard.press('Tab');
 		await expect(page.getByTestId('mode-selection-camera')).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(page.getByTestId('mode-selection-monitor')).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
 		await page.keyboard.press('Enter');
 
 		await expect(page.getByTestId('device-selection')).toBeVisible();

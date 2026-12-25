@@ -6,6 +6,7 @@
 	import { onDestroy, setContext } from 'svelte';
 
 	import createPersistentRune from '$stores/persistentStore';
+	import { checkAccess } from '$stores/access';
 	import { uuid } from '$stores/uuid';
 
 	import SignalingSocket from '$lib/SignalingSocket';
@@ -28,30 +29,25 @@
 			console.log('version mismatch');
 
 			location.reload();
+			return;
 		}
+
+		// The browser does not tell why a connection failed. Maybe this device has to sign in again.
+		void checkAccess();
 	});
 
 	// Reload the app once, if the socket gives an error. We only want to reload once, to update the
-	// app. If that does not work, then we do not want to spam the server with reloads.
-	// While the server can't be reached there is nothing to load the app from, and the video connections
-	// run on without it, so just wait.
+	// app. If that does not work, then we do not want to spam the server with reloads. While the server
+	// can't be reached there is nothing to load the app from, and the video connections run on without it,
+	// so just wait.
 	socket.on('error', async (error) => {
-		if ($reloadCount === 0 && (await isServerReachable())) {
+		console.error(error);
+
+		if ($reloadCount === 0 && (await checkAccess()) === 'granted') {
 			reloadCount.set($reloadCount + 1);
 			location.reload();
 		}
-
-		console.error(error);
 	});
-
-	async function isServerReachable(): Promise<boolean> {
-		try {
-			// Without a version the server refuses. A proxy in front of a stopped server answers differently.
-			return (await fetch('/api/connect')).status === 400;
-		} catch {
-			return false;
-		}
-	}
 
 	// Listen for confirmation through the server that the connection was established to render child
 	// components.

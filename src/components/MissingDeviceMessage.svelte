@@ -29,14 +29,14 @@
 	])}
 	hint="{EXPLANATIONS[
 		missingDevice
-	]} To send from it, please connect what is missing. I’ll go on by myself then."
+	]} To leave it with the baby, please connect what is missing. I’ll go on by myself then."
 >
 	<button
 		type="button"
-		data-testid="watch-instead"
+		data-testid="keep-with-me"
 		onclick={() => type.set('monitor')}
 		class="mb-6 cursor-pointer rounded-xl bg-yellow-300 px-6 py-3 text-2xl outline-offset-2 outline-gray-800 hover:bg-yellow-400 focus-visible:outline-4"
 	>
-		Watch instead
+		Keep it with me
 	</button>
 </Message>

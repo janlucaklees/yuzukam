@@ -1,11 +1,19 @@
-import { get, type OutgoingHttpHeaders } from 'node:http';
+import { get, type IncomingMessage, type OutgoingHttpHeaders } from 'node:http';
 
 import { expect, test as base } from '@playwright/test';
+
+import { ACCESS_COOKIE } from './access';
 
 export const APP_VERSION = process.env.APP_VERSION!;
 const HOST = 'localhost:3000';
 
-type Identity = { version?: string; uuid?: string };
+type Identity = {
+	version?: string;
+	uuid?: string;
+	/** The server to connect to, and the cookie to show there. */
+	host?: string;
+	cookie?: string;
+};
 
 type Message = {
 	sender?: string;
@@ -24,9 +32,16 @@ export class Client {
 
 	private readonly socket: WebSocket;
 
-	constructor({ version = APP_VERSION, uuid = crypto.randomUUID() }: Identity = {}) {
+	constructor({
+		version = APP_VERSION,
+		uuid = crypto.randomUUID(),
+		host = HOST,
+		cookie = ACCESS_COOKIE
+	}: Identity = {}) {
 		this.uuid = uuid;
-		this.socket = new WebSocket(`ws://${HOST}/api/connect?version=${version}&uuid=${this.uuid}`);
+		const url = `ws://${host}/api/connect?version=${version}&uuid=${this.uuid}`;
+		// Node takes headers here, unlike a browser.
+		this.socket = new WebSocket(url, { headers: { Cookie: cookie } } as unknown as string[]);
 		this.socket.addEventListener('message', (event) => {
 			this.received.push(JSON.parse(event.data));
 		});
@@ -88,24 +103,37 @@ export function requestRaw(path: string): Promise<{ status: number; body: string
 	});
 }
 
-/** Asks to connect the way a browser does for a page. Settles with the status of the answer. */
-export function requestConnection(headers: OutgoingHttpHeaders): Promise<number> {
-	const path = `/api/connect?version=${APP_VERSION}&uuid=${crypto.randomUUID()}`;
+type ConnectionAnswer = { status: number; setCookie?: string };
+
+function toAnswer({ statusCode, headers }: IncomingMessage): ConnectionAnswer {
+	return { status: statusCode!, setCookie: headers['set-cookie']?.[0] };
+}
+
+/**
+ * Asks to connect the way a browser does for a page of a device that is signed in. Settles with the
+ * status of the answer and the cookie that comes with it.
+ */
+export function requestConnection(
+	headers: OutgoingHttpHeaders,
+	{ host = HOST, uuid = crypto.randomUUID() }: Identity = {}
+): Promise<ConnectionAnswer> {
+	const path = `/api/connect?version=${APP_VERSION}&uuid=${uuid}`;
 	const handshake = {
 		Connection: 'Upgrade',
 		Upgrade: 'websocket',
 		'Sec-WebSocket-Version': '13',
+		Cookie: ACCESS_COOKIE,
 		'Sec-WebSocket-Key': btoa('sixteen bytes ..')
 	};
 
 	return new Promise((resolve, reject) => {
-		get(`http://${HOST}`, { path, headers: { ...handshake, ...headers } }, (response) => {
+		get(`http://${host}`, { path, headers: { ...handshake, ...headers } }, (response) => {
 			response.resume();
-			resolve(response.statusCode!);
+			resolve(toAnswer(response));
 		})
 			.on('upgrade', (response, socket) => {
 				socket.destroy();
-				resolve(response.statusCode!);
+				resolve(toAnswer(response));
 			})
 			.on('error', reject);
 	});

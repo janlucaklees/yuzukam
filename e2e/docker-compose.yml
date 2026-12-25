@@ -1,16 +1,70 @@
 # One test run's own stack, started by scripts/run.sh under a name of its own. No host ports.
+x-app: &app
+  build: ..
+  user: '${HOST_UID:?start this through mise}:${HOST_GID:?start this through mise}'
+  healthcheck:
+    test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
+    interval: 1s
+    timeout: 2s
+    retries: 30
+
 services:
   app:
-    build: ..
+    <<: *app
     # Starts the server again five seconds after a test has ended it.
     init: true
     command: ['sh', '-c', 'while :; do bun run server.js; sleep 5; done']
-    user: '${HOST_UID:?start this through mise}:${HOST_GID:?start this through mise}'
-    healthcheck:
-      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
-      interval: 1s
-      timeout: 2s
-      retries: 30
+    environment: &settings
+      YUZUKAM_PIN: &pin 'yuzu-Größe 1'
+      YUZUKAM_SECRET: 'only for tests, but long enough to count'
+
+  # Servers for the tests of the PIN. Wrong PINs block a server for minutes, so each test that enters
+  # them has one of its own.
+  app-guessing:
+    <<: *app
+    environment: *settings
+  app-wrong-pin:
+    <<: *app
+    environment: *settings
+  app-other-pin:
+    <<: *app
+    environment:
+      <<: *settings
+      YUZUKAM_PIN: &other-pin 'six: 6'
+  app-other-secret:
+    <<: *app
+    environment:
+      <<: *settings
+      YUZUKAM_SECRET: 'just as long as the one of the others, but another'
+  app-no-secret:
+    <<: *app
+    environment:
+      YUZUKAM_PIN: *pin
+  app-short-secret:
+    <<: *app
+    environment:
+      YUZUKAM_PIN: *pin
+      YUZUKAM_SECRET: &short-secret 'thirty-one characters, too few.'
+
+  # Starts the server with PINs it has to refuse, one after the other, and keeps for the tests what it
+  # said and how it ended. One that wrongly goes on is ended after a while.
+  refused-starts:
+    build: ..
+    user: '${HOST_UID}:${HOST_GID}'
+    command:
+      - sh
+      - -c
+      - |
+        start() {
+          name=$$1; shift
+          timeout 5 env "$$@" bun run server.js > "/starts/$$name.log" 2>&1
+          echo $$? > "/starts/$$name.code"
+        }
+        start missing
+        start empty YUZUKAM_PIN=
+        start short YUZUKAM_PIN=1234Ö
+    volumes:
+      - '${RESULTS_DIR}/starts:/starts'
 
   tests:
     build:
@@ -27,6 +81,9 @@ services:
     shm_size: '1gb'
     environment:
       HOME: /tmp
+      YUZUKAM_PIN: *pin
+      OTHER_PIN: *other-pin
+      SHORT_SECRET: *short-secret
       APP_VERSION: '${APP_VERSION:?start this through mise}'
       CI: '${CI:-}'
     volumes:
