@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+/* Self-hosted so the app never contacts a third party (no Google Fonts). */
+@font-face {
+	font-family: 'Chewy';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('/fonts/chewy-latin-400.woff2') format('woff2');
+}
+
 @theme {
 	/* --color-yellow: oklch(0.9103 0.1144 95.04); */
 
