@@ -93,7 +93,9 @@
 		return (): void => clearTimeout(timeout);
 	});
 
-	function toPhase(state: RTCPeerConnectionState | undefined): keyof typeof PATIENCE {
+	function toPhase(
+		state: RTCPeerConnectionState | undefined,
+	): keyof typeof PATIENCE {
 		return state === 'failed' || state === 'disconnected' ? state : 'starting';
 	}
 

@@ -4,12 +4,17 @@ import { expect, screenOf, test } from '../../support/devices';
 import { expectMovingPicture } from '../../support/media';
 import { Client } from '../../support/server';
 
-const PUBLIC_ADDRESSES = ['203.0.113.7', '2001:db8::7', '100.64.0.7', 'yuzukam.example'];
+const PUBLIC_ADDRESSES = [
+	'203.0.113.7',
+	'2001:db8::7',
+	'100.64.0.7',
+	'yuzukam.example',
+];
 
 /** Makes the browser name these addresses as its own, in addition to its real ones or instead of them. */
 function claimAddresses(
 	addresses: string[],
-	{ only = false } = {}
+	{ only = false } = {},
 ): (context: BrowserContext) => Promise<void> {
 	return async (context) => {
 		await context.addInitScript(
@@ -18,7 +23,7 @@ function claimAddresses(
 				RTCPeerConnection.prototype.addEventListener = function (
 					this: RTCPeerConnection,
 					type: string,
-					listener: EventListenerOrEventListenerObject
+					listener: EventListenerOrEventListenerObject,
 				): void {
 					if (type !== 'icecandidate') {
 						original.call(this, type, listener);
@@ -34,8 +39,8 @@ function claimAddresses(
 								tell({
 									candidate: new RTCIceCandidate({
 										...candidate.toJSON(),
-										candidate: parts.join(' ')
-									})
+										candidate: parts.join(' '),
+									}),
 								});
 							}
 							if (only) {
@@ -46,7 +51,7 @@ function claimAddresses(
 					});
 				} as typeof original;
 			},
-			{ addresses, only }
+			{ addresses, only },
 		);
 	};
 }
@@ -56,17 +61,18 @@ async function recordAccepted(context: BrowserContext): Promise<void> {
 	await context.addInitScript(() => {
 		const accepted: string[] = [];
 		Object.assign(window, { accepted });
-		const { addIceCandidate, setRemoteDescription } = RTCPeerConnection.prototype;
+		const { addIceCandidate, setRemoteDescription } =
+			RTCPeerConnection.prototype;
 		RTCPeerConnection.prototype.addIceCandidate = function (
 			this: RTCPeerConnection,
-			candidate?: RTCIceCandidateInit | null
+			candidate?: RTCIceCandidateInit | null,
 		): Promise<void> {
 			accepted.push(candidate?.candidate ?? '');
 			return Reflect.apply(addIceCandidate, this, [candidate]);
 		} as typeof addIceCandidate;
 		RTCPeerConnection.prototype.setRemoteDescription = function (
 			this: RTCPeerConnection,
-			description: RTCSessionDescriptionInit
+			description: RTCSessionDescriptionInit,
 		): Promise<void> {
 			accepted.push(description.sdp ?? '');
 			return Reflect.apply(setRemoteDescription, this, [description]);
@@ -75,20 +81,27 @@ async function recordAccepted(context: BrowserContext): Promise<void> {
 }
 
 function acceptedBy(page: Page): Promise<string> {
-	return page.evaluate(() => (window as unknown as { accepted: string[] }).accepted.join('\n'));
+	return page.evaluate(() =>
+		(window as unknown as { accepted: string[] }).accepted.join('\n'),
+	);
 }
 
 test.describe('Home network', () => {
-	test('H-1 a device hands out only addresses of the home network', async ({ devices }) => {
+	test('H-1 a device hands out only addresses of the home network', async ({
+		devices,
+	}) => {
 		const observer = new Client();
 		await observer.expectMessage({ subject: 'connection-confirmed' });
 		observer.send('all', 'introduction', { type: 'monitor' });
 		const camera = await devices.openCamera('Nursery', {
-			prepare: claimAddresses(PUBLIC_ADDRESSES)
+			prepare: claimAddresses(PUBLIC_ADDRESSES),
 		});
 		observer.send('all', 'introduction', { type: 'monitor' });
 
-		await observer.expectMessage({ sender: camera.uuid, subject: 'icecandidate' });
+		await observer.expectMessage({
+			sender: camera.uuid,
+			subject: 'icecandidate',
+		});
 		const monitor = await devices.openMonitor('Kitchen');
 		await expectMovingPicture(screenOf(monitor, camera));
 
@@ -99,27 +112,37 @@ test.describe('Home network', () => {
 		await observer.close();
 	});
 
-	test('H-2 without an address in the home network there is no video', async ({ devices }) => {
+	test('H-2 without an address in the home network there is no video', async ({
+		devices,
+	}) => {
 		const camera = await devices.openCamera('Nursery', {
-			prepare: claimAddresses(PUBLIC_ADDRESSES, { only: true })
+			prepare: claimAddresses(PUBLIC_ADDRESSES, { only: true }),
 		});
 		const monitor = await devices.openMonitor('Kitchen', {
-			prepare: claimAddresses(PUBLIC_ADDRESSES, { only: true })
+			prepare: claimAddresses(PUBLIC_ADDRESSES, { only: true }),
 		});
 		await expect(screenOf(monitor, camera)).toBeVisible();
 
 		// Much longer than a connection takes otherwise.
 		await monitor.page.waitForTimeout(8_000);
-		await expect(screenOf(monitor, camera).getByTestId('connection-connected')).toHaveCount(0);
+		await expect(
+			screenOf(monitor, camera).getByTestId('connection-connected'),
+		).toHaveCount(0);
 	});
 
-	test('H-3 a device accepts only addresses of the home network', async ({ devices }) => {
+	test('H-3 a device accepts only addresses of the home network', async ({
+		devices,
+	}) => {
 		const observer = new Client();
 		await observer.expectMessage({ subject: 'connection-confirmed' });
 		const { uuid } = observer;
-		const monitor = await devices.openMonitor('Kitchen', { prepare: recordAccepted });
+		const monitor = await devices.openMonitor('Kitchen', {
+			prepare: recordAccepted,
+		});
 		observer.send('all', 'introduction', { type: 'camera' });
-		await expect(monitor.page.getByTestId(`remote-screen-${uuid}`)).toBeVisible();
+		await expect(
+			monitor.page.getByTestId(`remote-screen-${uuid}`),
+		).toBeVisible();
 
 		// A real offer, with addresses added to it.
 		const offer = await monitor.page.evaluate(async () => {
@@ -130,15 +153,22 @@ test.describe('Home network', () => {
 		const toCandidate = (address: string, type = 'host'): string =>
 			`candidate:1 1 udp 2122260223 ${address} 50000 typ ${type}`;
 		const lines = [...PUBLIC_ADDRESSES, '192.168.1.7'].map(
-			(address) => `a=${toCandidate(address)}\r\n`
+			(address) => `a=${toCandidate(address)}\r\n`,
 		);
-		observer.send(monitor.uuid, 'description', { type: 'offer', sdp: offer + lines.join('') });
+		observer.send(monitor.uuid, 'description', {
+			type: 'offer',
+			sdp: offer + lines.join(''),
+		});
 		for (const candidate of [
 			...PUBLIC_ADDRESSES.map((address) => toCandidate(address)),
 			toCandidate('192.168.1.8', 'srflx'),
-			toCandidate('192.168.1.9')
+			toCandidate('192.168.1.9'),
 		]) {
-			observer.send(monitor.uuid, 'icecandidate', { candidate, sdpMid: '0', sdpMLineIndex: 0 });
+			observer.send(monitor.uuid, 'icecandidate', {
+				candidate,
+				sdpMid: '0',
+				sdpMLineIndex: 0,
+			});
 		}
 
 		await expect.poll(() => acceptedBy(monitor.page)).toContain('192.168.1.9');

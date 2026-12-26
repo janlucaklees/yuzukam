@@ -4,7 +4,7 @@ import type { SvelteMap } from 'svelte/reactivity';
 
 export default function filterPeersByType(
 	peers: SvelteMap<string, Peer>,
-	type: ClientType
+	type: ClientType,
 ): Peer[] {
 	return Array.from(peers.values().filter((peer) => peer.type === type));
 }

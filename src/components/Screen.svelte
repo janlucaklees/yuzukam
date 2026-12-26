@@ -24,7 +24,7 @@
 		info,
 		notice,
 		controls,
-		testId
+		testId,
 	}: Props = $props();
 
 	let video: HTMLVideoElement | undefined = $state();
@@ -42,11 +42,18 @@
 	});
 
 	// Browsers may refuse to play sound until someone has touched the page.
-	async function play(video: HTMLVideoElement, isMuted: boolean): Promise<void> {
+	async function play(
+		video: HTMLVideoElement,
+		isMuted: boolean,
+	): Promise<void> {
 		try {
 			await video.play();
 		} catch (error: unknown) {
-			if (!isMuted && error instanceof DOMException && error.name === 'NotAllowedError') {
+			if (
+				!isMuted &&
+				error instanceof DOMException &&
+				error.name === 'NotAllowedError'
+			) {
 				onSoundBlocked?.();
 			}
 		}
@@ -69,8 +76,12 @@
 	{:else}
 		<!-- loading animation -->
 		<div class="absolute top-1/2 left-1/2 flex -translate-1/2 gap-1">
-			<div class="size-6 animate-bounce rounded-full bg-yellow-200 [animation-delay:-0.3s]"></div>
-			<div class="size-6 animate-bounce rounded-full bg-yellow-200 [animation-delay:-0.15s]"></div>
+			<div
+				class="size-6 animate-bounce rounded-full bg-yellow-200 [animation-delay:-0.3s]"
+			></div>
+			<div
+				class="size-6 animate-bounce rounded-full bg-yellow-200 [animation-delay:-0.15s]"
+			></div>
 			<div class="size-6 animate-bounce rounded-full bg-yellow-200"></div>
 		</div>
 	{/if}

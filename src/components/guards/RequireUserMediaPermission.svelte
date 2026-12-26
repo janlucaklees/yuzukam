@@ -2,10 +2,13 @@
 	import { m } from '$paraglide/messages';
 	import Message from '$components/Message.svelte';
 	import MissingDeviceMessage from '$components/MissingDeviceMessage.svelte';
-	import { findMissingDevice, type MissingDevice } from '$lib/findMissingDevice';
+	import {
+		findMissingDevice,
+		type MissingDevice,
+	} from '$lib/findMissingDevice';
 	import pickLine from '$lib/pickLine';
 	import UserMediaPermissionHelper, {
-		type UserMediaPermissionState
+		type UserMediaPermissionState,
 	} from '$lib/UserMediaPermissionHelper';
 	import { onMount } from 'svelte';
 
@@ -14,7 +17,7 @@
 	let userMediaPermissionHelper: UserMediaPermissionHelper | undefined;
 	let userMediaPermissionState = $state<UserMediaPermissionState>({
 		isSupported: undefined,
-		state: undefined
+		state: undefined,
 	});
 	let missingDevice: MissingDevice | undefined = $state();
 

@@ -11,7 +11,9 @@
 
 	import SignalingSocket from '$lib/SignalingSocket';
 	import PeerManager from '$lib/PeerManager';
-	import BatteryMonitor, { type BatteryMonitorState } from '$lib/BatteryMonitor';
+	import BatteryMonitor, {
+		type BatteryMonitorState,
+	} from '$lib/BatteryMonitor';
 
 	const { children } = $props();
 
@@ -26,8 +28,8 @@
 		([$name, $batteryStatus]) => ({
 			// A name stored before there was a limit can be longer than the others accept.
 			name: $name.slice(0, MAX_NAME_LENGTH),
-			batteryStatus: $batteryStatus
-		})
+			batteryStatus: $batteryStatus,
+		}),
 	);
 	setContext('details', details);
 
@@ -92,7 +94,7 @@
 	});
 
 	function mapBatteryStatus(
-		batteryMonitorState: BatteryMonitorState
+		batteryMonitorState: BatteryMonitorState,
 	): DeviceDetails['batteryStatus'] {
 		if (!batteryMonitorState.isSupported) {
 			return undefined;
@@ -100,7 +102,7 @@
 
 		return {
 			isCharging: batteryMonitorState.isCharging,
-			level: batteryMonitorState.level
+			level: batteryMonitorState.level,
 		};
 	}
 </script>

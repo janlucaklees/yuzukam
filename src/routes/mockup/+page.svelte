@@ -92,7 +92,8 @@
 			object-fit: cover;
 
 			transform-origin: top left;
-			transform: perspective(1000px) skewX(15.3deg) skewY(-11deg) rotateY(25deg) rotateX(-3deg);
+			transform: perspective(1000px) skewX(15.3deg) skewY(-11deg) rotateY(25deg)
+				rotateX(-3deg);
 
 			border: 4px solid black;
 			border-top-width: 6px;

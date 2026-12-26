@@ -14,7 +14,9 @@ type ReceivingWindow = Window & { arrivals: Arrivals };
 type Chunk = VideoFrame | AudioData;
 
 // Chromium has it, TypeScript does not know it yet.
-type TrackReader = new (init: { track: MediaStreamTrack }) => { readable: ReadableStream<Chunk> };
+type TrackReader = new (init: { track: MediaStreamTrack }) => {
+	readable: ReadableStream<Chunk>;
+};
 
 /**
  * Pass as `prepare` of a monitor: looks at every frame and every sample of sound it is sent, from
@@ -22,7 +24,12 @@ type TrackReader = new (init: { track: MediaStreamTrack }) => { readable: Readab
  */
 export async function recordArrivals(context: BrowserContext): Promise<void> {
 	await context.addInitScript(() => {
-		const arrivals: Arrivals = { frames: 0, brightest: 0, seconds: 0, loudest: 0 };
+		const arrivals: Arrivals = {
+			frames: 0,
+			brightest: 0,
+			seconds: 0,
+			loudest: 0,
+		};
 		Object.assign(window, { arrivals });
 		const { MediaStreamTrackProcessor } = window as unknown as {
 			MediaStreamTrackProcessor: TrackReader;
@@ -38,7 +45,7 @@ export async function recordArrivals(context: BrowserContext): Promise<void> {
 			arrivals.frames++;
 			arrivals.brightest = data.reduce(
 				(max, value, index) => (index % 4 === 3 ? max : Math.max(max, value)),
-				arrivals.brightest
+				arrivals.brightest,
 			);
 		};
 		const listenTo = (sound: AudioData): void => {
@@ -47,11 +54,13 @@ export async function recordArrivals(context: BrowserContext): Promise<void> {
 			arrivals.seconds += sound.numberOfFrames / sound.sampleRate;
 			arrivals.loudest = samples.reduce(
 				(max, sample) => Math.max(max, Math.abs(sample)),
-				arrivals.loudest
+				arrivals.loudest,
 			);
 		};
 		const read = async (track: MediaStreamTrack): Promise<void> => {
-			const reader = new MediaStreamTrackProcessor({ track }).readable.getReader();
+			const reader = new MediaStreamTrackProcessor({
+				track,
+			}).readable.getReader();
 			for (;;) {
 				const { value, done } = await reader.read();
 				if (done) {
@@ -82,7 +91,7 @@ export async function forgetArrivals(monitor: Page): Promise<void> {
 			frames: 0,
 			brightest: 0,
 			seconds: 0,
-			loudest: 0
+			loudest: 0,
 		});
 	});
 }
@@ -94,14 +103,18 @@ export async function forgetArrivals(monitor: Page): Promise<void> {
  */
 export async function expectArrivals(
 	monitor: Page,
-	expected: { picture: boolean; sound: boolean }
+	expected: { picture: boolean; sound: boolean },
 ): Promise<void> {
 	const arrivals = (): Promise<Arrivals> =>
-		monitor.evaluate(() => ({ ...(window as unknown as ReceivingWindow).arrivals }));
+		monitor.evaluate(() => ({
+			...(window as unknown as ReceivingWindow).arrivals,
+		}));
 
 	await expect.poll(async () => (await arrivals()).frames).toBeGreaterThan(0);
 	const { seconds } = await arrivals();
-	await expect.poll(async () => (await arrivals()).seconds).toBeGreaterThan(seconds + 3);
+	await expect
+		.poll(async () => (await arrivals()).seconds)
+		.toBeGreaterThan(seconds + 3);
 
 	const { brightest, loudest } = await arrivals();
 	if (expected.picture) {

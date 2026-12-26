@@ -4,7 +4,7 @@ import {
 	type Browser,
 	type BrowserContext,
 	type Locator,
-	type Page
+	type Page,
 } from '@playwright/test';
 
 import { FAMILY, rememberFamily, type Family } from './family';
@@ -51,7 +51,7 @@ export async function openDevice(
 	browser: Browser,
 	mode: Mode | undefined,
 	name: string,
-	options: Options = {}
+	options: Options = {},
 ): Promise<Device> {
 	const stored = { ...(mode && { type: mode, name }), ...options.stored };
 	const { address = 'http://localhost:3000' } = options;
@@ -60,7 +60,7 @@ export async function openDevice(
 		locale: options.language ?? 'en-US',
 		// Firefox knows no such permissions; there the settings of the browser allow it.
 		...(browser.browserType().name() === 'chromium' && {
-			permissions: options.permissions ?? ['camera', 'microphone']
+			permissions: options.permissions ?? ['camera', 'microphone'],
 		}),
 		// Not an init script: that would run again on a reload and undo changed settings.
 		storageState: {
@@ -70,11 +70,11 @@ export async function openDevice(
 					origin: address,
 					localStorage: Object.entries(stored).map(([key, value]) => ({
 						name: key,
-						value: JSON.stringify(value)
-					}))
-				}
-			]
-		}
+						value: JSON.stringify(value),
+					})),
+				},
+			],
+		},
 	});
 	await options.prepare?.(context);
 	const page = await context.newPage();
@@ -91,7 +91,7 @@ export async function openDevice(
 /** Closes the app and opens it again on the same device, which keeps what it has stored. */
 export async function reopenDevice(
 	device: Device,
-	whileClosed?: () => Promise<void>
+	whileClosed?: () => Promise<void>,
 ): Promise<void> {
 	await device.page.close();
 	await whileClosed?.();
@@ -121,7 +121,9 @@ export async function confirmDeviceSelection(page: Page): Promise<void> {
 export async function expectOwnPicture(page: Page): Promise<void> {
 	const video = page.getByTestId('local-screen').getByTestId('screen-video');
 	await expect
-		.poll(() => video.evaluate((node) => (node as HTMLVideoElement).currentTime))
+		.poll(() =>
+			video.evaluate((node) => (node as HTMLVideoElement).currentTime),
+		)
 		.toBeGreaterThan(0);
 }
 
@@ -130,18 +132,24 @@ export const test = base.extend<{ devices: Devices }>({
 		const opened: Device[] = [];
 		const errors: string[] = [];
 
-		async function open(mode: Mode | undefined, name: string, options?: Options): Promise<Device> {
+		async function open(
+			mode: Mode | undefined,
+			name: string,
+			options?: Options,
+		): Promise<Device> {
 			const device = await openDevice(browser, mode, name, {
 				...options,
 				prepare: async (context) => {
-					context.on('weberror', (error) => errors.push(`${name}: ${error.error().message}`));
+					context.on('weberror', (error) =>
+						errors.push(`${name}: ${error.error().message}`),
+					);
 					context.on('console', (message) => {
 						if (message.text().includes('Content Security Policy')) {
 							errors.push(`${name}: ${message.text()}`);
 						}
 					});
 					await options?.prepare?.(context);
-				}
+				},
 			});
 			opened.push(device);
 			return device;
@@ -155,14 +163,16 @@ export const test = base.extend<{ devices: Devices }>({
 			},
 			openMonitor: (name, options) => open('monitor', name, options),
 			openUnpreparedCamera: (name, options) => open('camera', name, options),
-			openNewDevice: (options) => open(undefined, 'New device', options)
+			openNewDevice: (options) => open(undefined, 'New device', options),
 		});
 
 		for (const device of opened) {
 			await device.context.close();
 		}
-		expect(errors, 'uncaught errors and blocked content in the app').toEqual([]);
-	}
+		expect(errors, 'uncaught errors and blocked content in the app').toEqual(
+			[],
+		);
+	},
 });
 
 export { expect };
@@ -195,7 +205,10 @@ export async function closeSettings(page: Page): Promise<void> {
 	await expect(page.getByTestId('settings-panel')).toHaveCount(0);
 }
 
-export async function chooseMicrophone(page: Page, label: string): Promise<void> {
+export async function chooseMicrophone(
+	page: Page,
+	label: string,
+): Promise<void> {
 	await page.getByTestId('settings-microphone').selectOption({ label });
 }
 
@@ -205,12 +218,14 @@ export async function chooseCamera(page: Page, label: string): Promise<void> {
 
 /** The text of the option that a selection field shows. */
 export function chosenIn(select: Locator): Promise<string> {
-	return select.evaluate((node) => (node as HTMLSelectElement).selectedOptions[0]?.label);
+	return select.evaluate(
+		(node) => (node as HTMLSelectElement).selectedOptions[0]?.label,
+	);
 }
 
 /** The texts of all options that a selection field offers. */
 export function offeredIn(select: Locator): Promise<string[]> {
 	return select.evaluate((node) =>
-		Array.from((node as HTMLSelectElement).options, ({ label }) => label)
+		Array.from((node as HTMLSelectElement).options, ({ label }) => label),
 	);
 }

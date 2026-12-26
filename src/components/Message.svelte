@@ -24,7 +24,10 @@
 		{message}
 	</div>
 	{@render children?.()}
-	<div data-testid="message-hint" class="rounded-xl bg-yellow-200 px-4 py-3 text-center">
+	<div
+		data-testid="message-hint"
+		class="rounded-xl bg-yellow-200 px-4 py-3 text-center"
+	>
 		{hint}
 	</div>
 </div>

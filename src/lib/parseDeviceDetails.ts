@@ -4,7 +4,9 @@ import { isObject, isText } from '$lib/checks';
 /** Far more than the details need. */
 const MAX_LENGTH = 4096;
 
-function parseBatteryStatus(status: unknown): DeviceDetails['batteryStatus'] | null {
+function parseBatteryStatus(
+	status: unknown,
+): DeviceDetails['batteryStatus'] | null {
 	if (status === undefined) {
 		return undefined;
 	}
@@ -31,7 +33,9 @@ function parseJson(text: string): unknown {
 }
 
 /** Checks what another device tells about itself. Returns null when it does not fit. */
-export default function parseDeviceDetails(message: unknown): DeviceDetails | null {
+export default function parseDeviceDetails(
+	message: unknown,
+): DeviceDetails | null {
 	if (!isText(message, MAX_LENGTH)) {
 		return null;
 	}

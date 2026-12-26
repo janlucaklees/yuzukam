@@ -39,9 +39,12 @@ function toTopic({ roomId }: ClientData): string {
 function respond(
 	body: string | Bun.BunFile | null,
 	status = 200,
-	headers: Record<string, string> = {}
+	headers: Record<string, string> = {},
 ): Response {
-	return new Response(body, { status, headers: { ...SECURITY_HEADERS, ...headers } });
+	return new Response(body, {
+		status,
+		headers: { ...SECURITY_HEADERS, ...headers },
+	});
 }
 
 // The last line of defence: an error while handling a message would otherwise end the whole server, and
@@ -56,9 +59,9 @@ function announceDisconnect(ws: ServerWebSocket<ClientData>): void {
 			recipient: 'all',
 			subject: 'client-disconnected',
 			payload: {
-				uuid: ws.data.uuid
-			}
-		})
+				uuid: ws.data.uuid,
+			},
+		}),
 	);
 }
 
@@ -111,18 +114,23 @@ Bun.serve<ClientData>({
 
 			const wasUpgradeSuccessful = server.upgrade(req, {
 				// A browser drops the connection unless one of the protocols it named is confirmed.
-				headers: protocols === null ? undefined : { 'Sec-WebSocket-Protocol': PROTOCOL },
+				headers:
+					protocols === null
+						? undefined
+						: { 'Sec-WebSocket-Protocol': PROTOCOL },
 				data: {
 					uuid,
 					version,
 					roomId: roomId ?? '',
 					limiter: new MessageLimiter(),
-					isReplacement: false
-				}
+					isReplacement: false,
+				},
 			});
 
 			if (!wasUpgradeSuccessful) {
-				return respond('Expected a WebSocket connection.', 426, { Upgrade: 'websocket' });
+				return respond('Expected a WebSocket connection.', 426, {
+					Upgrade: 'websocket',
+				});
 			}
 
 			return undefined;
@@ -145,7 +153,10 @@ Bun.serve<ClientData>({
 
 			// Exclude the client, in case of a version mismatch.
 			if (ws.data.version !== pkg.version) {
-				ws.close(CloseCodes.VERSION_MISMATCH, 'Connection closed: Version mismatch.');
+				ws.close(
+					CloseCodes.VERSION_MISMATCH,
+					'Connection closed: Version mismatch.',
+				);
 				return;
 			}
 
@@ -156,7 +167,7 @@ Bun.serve<ClientData>({
 			ws.data.isReplacement = previousConnection !== undefined;
 			previousConnection?.close(
 				CloseCodes.MULTIPLE_CONNECTIONS,
-				'Connection closed: New client connection established.'
+				'Connection closed: New client connection established.',
 			);
 
 			// Subscribe the client to the broadcasted messages of its room.
@@ -170,9 +181,9 @@ Bun.serve<ClientData>({
 					recipient: 'all',
 					subject: 'client-connected',
 					payload: {
-						uuid
-					}
-				})
+						uuid,
+					},
+				}),
 			);
 
 			// Notify the client about successful connection.
@@ -181,8 +192,8 @@ Bun.serve<ClientData>({
 					sender: 'server',
 					recipient: uuid,
 					subject: 'connection-confirmed',
-					payload: {}
-				})
+					payload: {},
+				}),
 			);
 		},
 		message(ws, rawMessage) {
@@ -192,7 +203,10 @@ Bun.serve<ClientData>({
 			}
 
 			if (!ws.data.limiter.isWithinLimit()) {
-				ws.close(CloseCodes.TOO_MANY_MESSAGES, 'Connection closed: Too many messages.');
+				ws.close(
+					CloseCodes.TOO_MANY_MESSAGES,
+					'Connection closed: Too many messages.',
+				);
 				return;
 			}
 
@@ -217,7 +231,10 @@ Bun.serve<ClientData>({
 				return;
 			}
 
-			const checkedMessage = JSON.stringify({ sender: ws.data.uuid, ...message });
+			const checkedMessage = JSON.stringify({
+				sender: ws.data.uuid,
+				...message,
+			});
 
 			// Broadcast, if special 'all' recipient was used.
 			if (message.recipient === 'all') {
@@ -238,8 +255,8 @@ Bun.serve<ClientData>({
 			if (!recipient) {
 				ws.send(
 					JSON.stringify({
-						error: 'Invalid Recipient.'
-					})
+						error: 'Invalid Recipient.',
+					}),
 				);
 				return;
 			}
@@ -258,8 +275,8 @@ Bun.serve<ClientData>({
 
 			// Notify other clients.
 			announceDisconnect(ws);
-		}
-	}
+		},
+	},
 });
 
 console.log(`Server running on http://localhost:${PORT}`);

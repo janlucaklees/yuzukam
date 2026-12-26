@@ -2,7 +2,12 @@
 	import { onMount, onDestroy, getContext } from 'svelte';
 	import type { SvelteMap } from 'svelte/reactivity';
 	import type { Readable } from 'svelte/store';
-	import { ContractOutline, ExpandOutline, VolumeHigh, VolumeMute } from 'svelte-ionicons';
+	import {
+		ContractOutline,
+		ExpandOutline,
+		VolumeHigh,
+		VolumeMute,
+	} from 'svelte-ionicons';
 
 	import { m } from '$paraglide/messages';
 
@@ -43,7 +48,9 @@
 	const isMuted = $derived(!isSoundOn || isSoundBlocked);
 	let screen: HTMLElement | undefined = $state();
 	let fullscreenElement: Element | null | undefined = $state();
-	const isFullscreen = $derived(screen !== undefined && fullscreenElement === screen);
+	const isFullscreen = $derived(
+		screen !== undefined && fullscreenElement === screen,
+	);
 	const isReachable = $derived(peer.isReachable);
 
 	onMount(() => {
@@ -90,7 +97,9 @@
 	}
 
 	function toggleFullscreen(isEnabled: boolean): void {
-		const change = isEnabled ? screen?.requestFullscreen() : document.exitFullscreen();
+		const change = isEnabled
+			? screen?.requestFullscreen()
+			: document.exitFullscreen();
 
 		change?.catch((error: unknown) => console.error(error));
 	}

@@ -21,7 +21,9 @@
 
 	let input = $state('');
 	// svelte-ignore state_referenced_locally
-	let problem: 'none' | 'no-answer' | 'no-code' = $state(hasFailed ? 'no-answer' : 'none');
+	let problem: 'none' | 'no-answer' | 'no-code' = $state(
+		hasFailed ? 'no-answer' : 'none',
+	);
 
 	function onsubmit(event: SubmitEvent): void {
 		event.preventDefault();
