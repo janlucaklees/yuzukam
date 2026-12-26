@@ -4,7 +4,12 @@ services:
     build: ..
 
   https:
-    image: caddy:2-alpine
+    build:
+      # Its folder for certificates belongs to root.
+      dockerfile_inline: |
+        FROM caddy:2-alpine
+        RUN chown -R 1000:1000 /config /data
+        USER 1000:1000
     depends_on:
       - app
     ports:
@@ -16,7 +21,7 @@ services:
         target: /etc/caddy/Caddyfile
     volumes:
       # Keeps the certificate, so that browsers warn about it only once.
-      - certificate:/data
+      - certificates:/data
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://app:3000/']
       interval: 1s
@@ -37,4 +42,4 @@ configs:
       }
 
 volumes:
-  certificate:
+  certificates:

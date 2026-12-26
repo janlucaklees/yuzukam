@@ -4,7 +4,7 @@ WORKDIR /usr/src/app
 
 # Install dependencies first, to leverage docker build cache.
 COPY ./bun.lock ./package.json ./
-RUN bun install
+RUN bun install --frozen-lockfile
 
 # Build the frontend
 COPY ./src ./src
@@ -34,5 +34,8 @@ RUN chown -R yuzukam:yuzukam /usr/src/app
 
 USER yuzukam
 EXPOSE 3000
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --start-interval=1s \
+	CMD ["bun", "-e", "if (!(await fetch('http://127.0.0.1:3000/api/status')).ok) process.exit(1)"]
 
 CMD [ "run", "/usr/src/app/server.js" ]

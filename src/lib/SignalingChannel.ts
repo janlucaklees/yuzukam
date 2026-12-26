@@ -1,4 +1,4 @@
-import SignalingSocket from '$lib/SignalingSocket';
+import type SignalingSocket from '$lib/SignalingSocket';
 import { type SignalingEventMap } from '$types/SignalingEventMap';
 
 export default class SignalingChannel {
@@ -6,12 +6,12 @@ export default class SignalingChannel {
 
 	constructor(
 		private readonly socket: SignalingSocket,
-		private readonly peerUuid: string
+		private readonly peerUuid: string,
 	) {}
 
 	public sendMessage<K extends keyof SignalingEventMap>(
 		subject: K,
-		payload: SignalingEventMap[K]['payload']
+		payload: SignalingEventMap[K]['payload'],
 	): void {
 		if (this.isClosed) {
 			throw new Error('Channel Closed.');
@@ -22,7 +22,7 @@ export default class SignalingChannel {
 
 	public onMessage<K extends keyof SignalingEventMap>(
 		subject: K,
-		callback: (message: SignalingEventMap[K]) => void
+		callback: (message: SignalingEventMap[K]) => void,
 	): void {
 		this.socket.onMessage(subject, (message) => {
 			if (this.isClosed) {
