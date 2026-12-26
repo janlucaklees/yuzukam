@@ -7,6 +7,8 @@
 		"ref_name": { "include": ["refs/heads/master"], "exclude": [] }
 	},
 	"rules": [
+		{ "type": "deletion" },
+		{ "type": "non_fast_forward" },
 		{
 			"type": "pull_request",
 			"parameters": {

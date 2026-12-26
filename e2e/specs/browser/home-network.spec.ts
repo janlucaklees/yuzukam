@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
-import { expect, screenOf, test } from '../../support/devices';
+import { expect, screenOf, test, watcherOf } from '../../support/devices';
 import { expectMovingPicture } from '../../support/media';
 import { Client } from '../../support/server';
 
@@ -152,16 +152,19 @@ test.describe('Home network', () => {
 		});
 		const toCandidate = (address: string, type = 'host'): string =>
 			`candidate:1 1 udp 2122260223 ${address} 50000 typ ${type}`;
-		const lines = [...PUBLIC_ADDRESSES, '192.168.1.7'].map(
-			(address) => `a=${toCandidate(address)}\r\n`,
+		// The app never puts addresses there. Browsers read more than one kind of line ending.
+		const lines = [...PUBLIC_ADDRESSES, '192.168.1.7'].flatMap((address) =>
+			['\r\n', '\n', '\r'].map((end) => `a=${toCandidate(address)}${end}`),
 		);
 		observer.send(monitor.uuid, 'description', {
 			type: 'offer',
-			sdp: offer + lines.join(''),
+			sdp: `${offer}${lines.join('')}c=IN IP4 203.0.113.7\r\n`,
 		});
 		for (const candidate of [
 			...PUBLIC_ADDRESSES.map((address) => toCandidate(address)),
 			toCandidate('192.168.1.8', 'srflx'),
+			`${toCandidate('192.168.1.7')} raddr 203.0.113.7 rport 50000`,
+			`${toCandidate('192.168.1.7')}\na=${toCandidate('203.0.113.7')}`,
 			toCandidate('192.168.1.9'),
 		]) {
 			observer.send(monitor.uuid, 'icecandidate', {
@@ -173,10 +176,146 @@ test.describe('Home network', () => {
 
 		await expect.poll(() => acceptedBy(monitor.page)).toContain('192.168.1.9');
 		const accepted = await acceptedBy(monitor.page);
-		expect(accepted).toContain('192.168.1.7');
-		for (const address of [...PUBLIC_ADDRESSES, '192.168.1.8']) {
+		expect(accepted).toContain('v=0');
+		for (const address of [...PUBLIC_ADDRESSES, '192.168.1.7', '192.168.1.8']) {
 			expect(accepted).not.toContain(address);
 		}
 		await observer.close();
 	});
+
+	test('H-4 without a proof that they are in the home network, neither picture nor name gets through', async ({
+		devices,
+	}) => {
+		const prepare = pretendRoutes({ isForeign: true });
+		const camera = await devices.openCamera('Nursery', { prepare });
+		const monitor = await devices.openMonitor('Kitchen', { prepare });
+		const screen = screenOf(monitor, camera);
+
+		await expect(screen.getByTestId('route-refused')).toBeVisible();
+		await expect(
+			watcherOf(camera, monitor).getByTestId('route-refused'),
+		).toBeVisible();
+
+		await expect(screen.getByTestId('screen-video')).toHaveCount(0);
+		await expect(screen).not.toContainText('Nursery');
+		await expect(watcherOf(camera, monitor)).not.toContainText('Kitchen');
+		expect(await sentBy(camera.page)).toBe(0);
+	});
+
+	test('H-5 a connection that leaves the home network ends, and comes back with it', async ({
+		devices,
+	}) => {
+		test.setTimeout(120_000);
+		const prepare = pretendRoutes({ isForeign: false });
+		const camera = await devices.openCamera('Nursery', { prepare });
+		const monitor = await devices.openMonitor('Kitchen', { prepare });
+		const screen = screenOf(monitor, camera);
+		await expectMovingPicture(screen);
+
+		for (const { page } of [camera, monitor]) {
+			await page.evaluate(() => Object.assign(window, { isForeign: true }));
+		}
+		await expect(screen.getByTestId('screen-video')).toHaveCount(0);
+		await expect(screen.getByTestId('route-refused')).toBeVisible();
+		await expect(
+			watcherOf(camera, monitor).getByTestId('route-refused'),
+		).toBeVisible();
+
+		for (const { page } of [camera, monitor]) {
+			await page.evaluate(() => Object.assign(window, { isForeign: false }));
+		}
+		// The camera tries again after half a minute.
+		await expect(screen.getByTestId('screen-video')).toBeVisible({
+			timeout: 45_000,
+		});
+		await expectMovingPicture(screen);
+		await expect(screen.getByTestId('route-refused')).toHaveCount(0);
+	});
+
+	test('H-6 the proof of one device is enough', async ({ devices }) => {
+		// The monitor gets to know the camera only when it is connected to it.
+		const camera = await devices.openCamera('Nursery', {
+			prepare: claimAddresses([], { only: true }),
+		});
+		const monitor = await devices.openMonitor('Kitchen', {
+			prepare: pretendRoutes({ isForeign: false }),
+		});
+		await expectMovingPicture(screenOf(monitor, camera));
+
+		expect(await remoteTypeOf(monitor.page)).toBe('prflx');
+	});
 });
+
+type RouteWindow = Window & {
+	isForeign: boolean;
+	connections: RTCPeerConnection[];
+};
+
+/** While `isForeign`, the browser says of each connection what it says of one that something in between translates. */
+function pretendRoutes({
+	isForeign,
+}: {
+	isForeign: boolean;
+}): (context: BrowserContext) => Promise<void> {
+	return async (context) => {
+		await context.addInitScript((isForeign) => {
+			const connections: RTCPeerConnection[] = [];
+			Object.assign(window, { isForeign, connections });
+			window.RTCPeerConnection = class extends RTCPeerConnection {
+				constructor(configuration?: RTCConfiguration) {
+					super(configuration);
+					connections.push(this);
+				}
+
+				async getStats(): Promise<RTCStatsReport> {
+					const report = await super.getStats();
+					if (!(window as unknown as RouteWindow).isForeign) {
+						return report;
+					}
+					const changed = new Map<string, unknown>();
+					report.forEach((entry: { id: string; type: string }) =>
+						changed.set(
+							entry.id,
+							/^(local|remote)-candidate$/.test(entry.type)
+								? { ...entry, candidateType: 'prflx', address: undefined }
+								: entry,
+						),
+					);
+					return changed as unknown as RTCStatsReport;
+				}
+			};
+		}, isForeign);
+	};
+}
+
+/** How many bytes of picture and sound a page has sent. */
+function sentBy(page: Page): Promise<number> {
+	return page.evaluate(async () => {
+		let bytes = 0;
+		for (const connection of (window as unknown as RouteWindow).connections) {
+			(await connection.getStats()).forEach(
+				(entry: { type: string; bytesSent: number }) => {
+					bytes += entry.type === 'outbound-rtp' ? entry.bytesSent : 0;
+				},
+			);
+		}
+		return bytes;
+	});
+}
+
+/** How the browser got to know the address of the other device that it uses. */
+function remoteTypeOf(page: Page): Promise<string | undefined> {
+	return page.evaluate(async () => {
+		const { connections } = window as unknown as RouteWindow;
+		const entries: Record<string, unknown>[] = [];
+		(await connections.at(-1)!.getStats()).forEach((entry) =>
+			entries.push(entry),
+		);
+		const transport = entries.find(({ type }) => type === 'transport')!;
+		const pair = entries.find(
+			({ id }) => id === transport.selectedCandidatePairId,
+		)!;
+		return entries.find(({ id }) => id === pair.remoteCandidateId)
+			?.candidateType as string | undefined;
+	});
+}

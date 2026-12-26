@@ -1,16 +1,29 @@
-import { isHomeCandidate, keepHomeCandidates } from '$lib/homeNetwork';
+import {
+	isHomeCandidate,
+	isHomeRoute,
+	removeAddresses,
+} from '$lib/homeNetwork';
 import SignalingChannel from '$lib/SignalingChannel';
 import { EventSystem } from '$lib/event-system';
 import parseDeviceDetails from '$lib/parseDeviceDetails';
+import parseRouteProof from '$lib/parseRouteProof';
 import type { Callback } from '$types/Callback';
+import type { ConnectionState } from '$types/ConnectionState';
 import type { DeviceDetails } from '$types/DeviceDetails';
 
 interface PeerConnectionHandlerEventMap extends Record<string, unknown[]> {
-	connectionstatechange: [state: RTCPeerConnectionState];
-	stream: [stream: MediaStream];
+	/** `connected` only once the connection is known to stay in the home network. */
+	connectionstatechange: [state: ConnectionState];
+	/** Nothing while it is not known where the connection leads. */
+	stream: [stream: MediaStream | undefined];
 	/** What the other device tells about itself, now and whenever it changes. */
 	details: [details: DeviceDetails];
 }
+
+// In milliseconds. A connection can change its way at any time.
+const ROUTE_CHECK_INTERVAL = 1000;
+/** Browsers may learn a moment later that they were told an address. */
+const ROUTE_PATIENCE = 5000;
 
 // Asked again after every step, because the connection may be replaced or closed in the meantime.
 function isClosed(connection: RTCPeerConnection): boolean {
@@ -26,12 +39,32 @@ export default class PeerConnectionHandler {
 	private bufferedIceCandidates: RTCIceCandidateInit[] = [];
 	private hasOffer = false;
 
+	/** What to send, as soon as that is allowed. */
+	private outgoingStream?: MediaStream;
+	private incomingStream?: MediaStream;
+
+	/**
+	 * Whether this device, and the other one, can prove that the connection stays in the home network. One is
+	 * enough: often only one of them was told the other's address before it was used.
+	 */
+	private hasOwnProof = false;
+	private hasOtherProof = false;
+	private unprovenSince?: number;
+	private isRouteProven = false;
+	private readonly routeTimer: ReturnType<typeof setInterval>;
+
 	constructor(
 		channel: SignalingChannel,
 		private details: DeviceDetails,
 	) {
 		this.channel = channel;
 		this.connection = this.createConnection();
+		this.routeTimer = setInterval(
+			() => void this.checkRoute(),
+			ROUTE_CHECK_INTERVAL,
+		);
+
+		this.channel.onMessage('route-refused', () => this.endRefused());
 
 		this.channel.onMessage('icecandidate', (message) => {
 			if (this.connection.remoteDescription) {
@@ -80,18 +113,103 @@ export default class PeerConnectionHandler {
 		// Listen for incoming streams
 		connection.addEventListener('track', ({ track, streams }) => {
 			track.addEventListener('unmute', () => {
-				this.eventSystem.dispatch('stream', [streams[0]]);
+				if (connection !== this.connection) {
+					return;
+				}
+
+				this.incomingStream = streams[0];
+				if (this.isRouteProven) {
+					this.eventSystem.dispatch('stream', [streams[0]]);
+				}
 			});
 		});
 
 		// Connection state change listener
 		connection.addEventListener('connectionstatechange', () => {
-			this.eventSystem.dispatch('connectionstatechange', [
-				connection.connectionState,
-			]);
+			if (connection === this.connection) {
+				this.announceState();
+				void this.checkRoute();
+			}
 		});
 
 		return connection;
+	}
+
+	private announceState(): void {
+		const { connectionState } = this.connection;
+
+		this.eventSystem.dispatch('connectionstatechange', [
+			connectionState === 'connected' && !this.isRouteProven
+				? 'connecting'
+				: connectionState,
+		]);
+	}
+
+	/** Reads which way the connection takes at the moment. */
+	private async checkRoute(): Promise<void> {
+		const { connection } = this;
+		if (connection.connectionState !== 'connected') {
+			return;
+		}
+
+		const hasProof = await connection.getStats().then(isHomeRoute, () => false);
+		if (connection !== this.connection || isClosed(connection)) {
+			return;
+		}
+
+		if (hasProof !== this.hasOwnProof) {
+			this.hasOwnProof = hasProof;
+			this.sendRouteProof();
+		}
+		this.judgeRoute();
+	}
+
+	private sendRouteProof(): void {
+		if (this.detailsChannel?.readyState === 'open') {
+			this.detailsChannel.send(
+				JSON.stringify({ isHomeRoute: this.hasOwnProof }),
+			);
+		}
+	}
+
+	/** Lets picture, sound and details through while there is a proof, and ends the connection without one. */
+	private judgeRoute(): void {
+		const isProven = this.hasOwnProof || this.hasOtherProof;
+		if (isProven !== this.isRouteProven) {
+			this.isRouteProven = isProven;
+			this.attachTracks();
+			this.sendDetails();
+			this.eventSystem.dispatch('stream', [
+				isProven ? this.incomingStream : undefined,
+			]);
+			this.announceState();
+		}
+
+		if (isProven) {
+			this.unprovenSince = undefined;
+			return;
+		}
+
+		this.unprovenSince ??= performance.now();
+		if (performance.now() - this.unprovenSince >= ROUTE_PATIENCE) {
+			this.channel.sendMessage('route-refused', {});
+			this.endRefused();
+		}
+	}
+
+	private endRefused(): void {
+		this.connection.close();
+		this.forgetRoute();
+		this.eventSystem.dispatch('stream', [undefined]);
+		this.eventSystem.dispatch('connectionstatechange', ['refused']);
+	}
+
+	private forgetRoute(): void {
+		this.hasOwnProof = false;
+		this.hasOtherProof = false;
+		this.isRouteProven = false;
+		this.unprovenSince = undefined;
+		this.incomingStream = undefined;
 	}
 
 	/** For what the devices tell each other about themselves. It takes the same way as the video. */
@@ -102,13 +220,25 @@ export default class PeerConnectionHandler {
 			id: 0,
 		});
 
-		channel.addEventListener('open', () =>
-			channel.send(JSON.stringify(this.details)),
-		);
+		channel.addEventListener('open', () => {
+			this.sendRouteProof();
+			this.sendDetails();
+		});
 
 		channel.addEventListener('message', ({ data }) => {
+			if (channel !== this.detailsChannel) {
+				return;
+			}
+
+			const proof = parseRouteProof(data);
+			if (proof !== null) {
+				this.hasOtherProof = proof;
+				this.judgeRoute();
+				return;
+			}
+
 			const details = parseDeviceDetails(data);
-			if (details !== null) {
+			if (details !== null && this.isRouteProven) {
 				this.eventSystem.dispatch('details', [details]);
 			}
 		});
@@ -119,20 +249,22 @@ export default class PeerConnectionHandler {
 	/** Tells the other device, at once or as soon as there is a connection. */
 	public setDetails(details: DeviceDetails): void {
 		this.details = details;
+		this.sendDetails();
+	}
 
-		if (this.detailsChannel?.readyState === 'open') {
-			this.detailsChannel.send(JSON.stringify(details));
+	private sendDetails(): void {
+		if (this.isRouteProven && this.detailsChannel?.readyState === 'open') {
+			this.detailsChannel.send(JSON.stringify(this.details));
 		}
 	}
 
 	private replaceConnection(): void {
 		this.connection.close();
+		this.forgetRoute();
 		this.connection = this.createConnection();
 		this.bufferedIceCandidates = [];
 
-		this.eventSystem.dispatch('connectionstatechange', [
-			this.connection.connectionState,
-		]);
+		this.announceState();
 	}
 
 	public on<K extends keyof PeerConnectionHandlerEventMap>(
@@ -149,7 +281,7 @@ export default class PeerConnectionHandler {
 
 		await connection.setRemoteDescription({
 			type: description.type,
-			sdp: keepHomeCandidates(description.sdp ?? ''),
+			sdp: removeAddresses(description.sdp ?? ''),
 		});
 		// The candidates are for the connection that has taken its place.
 		if (isClosed(connection)) {
@@ -163,7 +295,10 @@ export default class PeerConnectionHandler {
 	}
 
 	private addIceCandidate(candidate: RTCIceCandidateInit): void {
-		if (!isHomeCandidate(candidate.candidate ?? '')) {
+		if (
+			isClosed(this.connection) ||
+			!isHomeCandidate(candidate.candidate ?? '')
+		) {
 			return;
 		}
 
@@ -201,10 +336,19 @@ export default class PeerConnectionHandler {
 	}
 
 	public replaceStream(stream: MediaStream): void {
+		this.outgoingStream = stream;
+		this.attachTracks();
+	}
+
+	private attachTracks(): void {
+		// A device that only receives has nothing to attach.
+		if (!this.outgoingStream) {
+			return;
+		}
+
+		const tracks = this.isRouteProven ? this.outgoingStream.getTracks() : [];
 		for (const { sender, receiver } of this.connection.getTransceivers()) {
-			const track = stream
-				.getTracks()
-				.find(({ kind }) => kind === receiver.track.kind);
+			const track = tracks.find(({ kind }) => kind === receiver.track.kind);
 			void sender.replaceTrack(track ?? null);
 		}
 	}
@@ -253,6 +397,7 @@ export default class PeerConnectionHandler {
 	}
 
 	public close(): void {
+		clearInterval(this.routeTimer);
 		this.connection.close();
 	}
 }

@@ -1,5 +1,5 @@
 import { MAX_NAME_LENGTH, type DeviceDetails } from '$types/DeviceDetails';
-import { isObject, isText } from '$lib/checks';
+import { isObject, isText, parseJson } from '$lib/checks';
 
 /** Far more than the details need. */
 const MAX_LENGTH = 4096;
@@ -22,14 +22,6 @@ function parseBatteryStatus(
 	}
 
 	return { isCharging: status.isCharging, level: status.level };
-}
-
-function parseJson(text: string): unknown {
-	try {
-		return JSON.parse(text);
-	} catch {
-		return null;
-	}
 }
 
 /** Checks what another device tells about itself. Returns null when it does not fit. */

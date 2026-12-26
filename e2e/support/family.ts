@@ -1,4 +1,4 @@
-import { webcrypto } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
 
 import type { Page } from '@playwright/test';
 
@@ -11,12 +11,53 @@ const encoder = new TextEncoder();
 export type Sealed = { iv: string; data: string };
 type Envelope = { sender: string; recipient: string; subject: string };
 
+/** The key of a device, as the app would make it up. */
+export function createDeviceKey(): string {
+	return Buffer.from(webcrypto.getRandomValues(new Uint8Array(16))).toString(
+		'hex',
+	);
+}
+
+/** The id under which the others know the device with this key. */
+export function toDeviceId(key: string): string {
+	const digits = createHash('sha256').update(key).digest('hex').slice(0, 32);
+	const variant = ((parseInt(digits[16], 16) & 0x3) | 0x8).toString(16);
+	return [
+		digits.slice(0, 8),
+		digits.slice(8, 12),
+		`8${digits.slice(13, 16)}`,
+		`${variant}${digits.slice(17, 20)}`,
+		digits.slice(20),
+	].join('-');
+}
+
 export class Family {
 	private constructor(
 		readonly secret: number[],
 		readonly roomId: string,
 		private readonly key: webcrypto.CryptoKey,
 	) {}
+
+	/** What the devices share that meet by a pairing code. */
+	static async fromPairingCode(code: string): Promise<Family> {
+		const bits = await subtle.deriveBits(
+			{
+				name: 'PBKDF2',
+				hash: 'SHA-256',
+				salt: encoder.encode('yuzukam pairing v1'),
+				iterations: 600_000,
+			},
+			await subtle.importKey(
+				'raw',
+				encoder.encode(code.replaceAll('-', '')),
+				'PBKDF2',
+				false,
+				['deriveBits'],
+			),
+			256,
+		);
+		return Family.create([...new Uint8Array(bits)]);
+	}
 
 	static async create(secret: number[]): Promise<Family> {
 		const master = await subtle.importKey(
@@ -65,12 +106,16 @@ export class Family {
 		};
 	}
 
-	async seal(envelope: Envelope, payload: unknown): Promise<Sealed> {
+	async seal(
+		envelope: Envelope,
+		payload: unknown,
+		sentAt = Date.now(),
+	): Promise<Sealed> {
 		const iv = webcrypto.getRandomValues(new Uint8Array(12));
 		const data = await subtle.encrypt(
 			Family.toAlgorithm(envelope, iv),
 			this.key,
-			encoder.encode(JSON.stringify(payload)),
+			encoder.encode(JSON.stringify({ sentAt, payload })),
 		);
 		return {
 			iv: Buffer.from(iv).toString('base64'),
@@ -82,12 +127,12 @@ export class Family {
 		envelope: Envelope,
 		{ iv, data }: Sealed,
 	): Promise<Record<string, unknown>> {
-		const payload = await subtle.decrypt(
+		const content = await subtle.decrypt(
 			Family.toAlgorithm(envelope, new Uint8Array(Buffer.from(iv, 'base64'))),
 			this.key,
 			new Uint8Array(Buffer.from(data, 'base64')),
 		);
-		return JSON.parse(Buffer.from(payload).toString());
+		return JSON.parse(Buffer.from(content).toString()).payload;
 	}
 }
 

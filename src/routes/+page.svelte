@@ -2,6 +2,7 @@
 	import { family } from '$stores/family';
 	import { type } from '$stores/type';
 
+	import RequireDevice from '$components/guards/RequireDevice.svelte';
 	import RequireFamily from '$components/guards/RequireFamily.svelte';
 	import RequireInternetConnection from '$components/guards/RequireInternetConnection.svelte';
 	import RequireModeSelection from '$components/guards/RequireModeSelection.svelte';
@@ -24,25 +25,29 @@
 		<RequireSecureContext>
 			<RequireFamily>
 				<RequireModeSelection>
-					<SignalingSocketProvider>
-						<RequireSignalingSocketConnection>
-							<PeerProvider>
-								{#if $type === 'camera'}
-									<RequireUserMediaPermission>
-										<RequireUserMediaDevices>
-											<RequireUserMediaSelection>
-												<Camera />
-											</RequireUserMediaSelection>
-										</RequireUserMediaDevices>
-									</RequireUserMediaPermission>
-								{:else}
-									<RequireCameraPeerPresence>
-										<Monitor />
-									</RequireCameraPeerPresence>
-								{/if}
-							</PeerProvider>
-						</RequireSignalingSocketConnection>
-					</SignalingSocketProvider>
+					<RequireDevice>
+						{#snippet children(device)}
+							<SignalingSocketProvider {device}>
+								<RequireSignalingSocketConnection>
+									<PeerProvider>
+										{#if $type === 'camera'}
+											<RequireUserMediaPermission>
+												<RequireUserMediaDevices>
+													<RequireUserMediaSelection>
+														<Camera />
+													</RequireUserMediaSelection>
+												</RequireUserMediaDevices>
+											</RequireUserMediaPermission>
+										{:else}
+											<RequireCameraPeerPresence>
+												<Monitor />
+											</RequireCameraPeerPresence>
+										{/if}
+									</PeerProvider>
+								</RequireSignalingSocketConnection>
+							</SignalingSocketProvider>
+						{/snippet}
+					</RequireDevice>
 				</RequireModeSelection>
 			</RequireFamily>
 		</RequireSecureContext>

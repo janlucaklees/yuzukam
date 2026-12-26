@@ -19,6 +19,11 @@ export default class Rooms<Connection> {
 		return room === undefined || room.has(uuid) || room.size < MAX_DEVICES;
 	}
 
+	/** How many are in a room besides one of its devices. */
+	public countOthers(roomId: string): number {
+		return (this.rooms.get(roomId)?.size ?? 1) - 1;
+	}
+
 	public enter(roomId: string, uuid: string, connection: Connection): void {
 		const room = this.rooms.get(roomId) ?? new Map<string, Connection>();
 		room.set(uuid, connection);

@@ -16,6 +16,7 @@
 	import FamilyConfirmation from '$components/FamilyConfirmation.svelte';
 	import FamilyInvitation from '$components/FamilyInvitation.svelte';
 	import FamilySelection from '$components/FamilySelection.svelte';
+	import JoiningMessage from '$components/JoiningMessage.svelte';
 	import Message from '$components/Message.svelte';
 	import MessageButton from '$components/MessageButton.svelte';
 	import PairingCodeEntry from '$components/PairingCodeEntry.svelte';
@@ -31,8 +32,9 @@
 		| { name: 'none' }
 		/** With a code from a link. Anybody can make one, so it counts only once someone has agreed. */
 		| { name: 'confirmation'; code: string }
-		| { name: 'entry'; hasFailed: boolean }
-		| { name: 'joining' }
+		| { name: 'entry'; lastProblem: 'none' | 'no-answer' | 'declined' }
+		/** With a sign as soon as the other device has answered. */
+		| { name: 'joining'; sign?: string }
 		/** For the first device: brings in the second. */
 		| { name: 'invitation' };
 
@@ -62,13 +64,16 @@
 	async function join(code: string): Promise<void> {
 		step = { name: 'joining' };
 
-		const secret = await acceptInvitation(code);
-		if (secret === null) {
-			step = { name: 'entry', hasFailed: true };
+		const result = await acceptInvitation(
+			code,
+			(sign) => (step = { name: 'joining', sign }),
+		);
+		if (result.outcome !== 'accepted') {
+			step = { name: 'entry', lastProblem: result.outcome };
 			return;
 		}
 
-		await joinFamily(secret);
+		await joinFamily(result.secret);
 		leaveSteps();
 	}
 </script>
@@ -85,22 +90,17 @@
 		onDecline={leaveSteps}
 	/>
 {:else if step.name === 'joining'}
-	<Message
-		testId="family-joining"
-		imageSource="yuzu_searching.png"
-		message={m.family_joining()}
-		hint={m.family_joining_hint()}
-	/>
+	<JoiningMessage sign={step.sign} />
 {:else if step.name === 'entry'}
 	<PairingCodeEntry
-		hasFailed={step.hasFailed}
+		lastProblem={step.lastProblem}
 		onSubmit={(code) => void join(code)}
 		onBack={leaveSteps}
 	/>
 {:else if $family === null}
 	<FamilySelection
 		onStart={() => void start()}
-		onJoin={() => (step = { name: 'entry', hasFailed: false })}
+		onJoin={() => (step = { name: 'entry', lastProblem: 'none' })}
 	/>
 {:else if step.name === 'invitation'}
 	<Message

@@ -16,6 +16,16 @@ export async function codeOn(page: Page): Promise<string> {
 	return (await code.textContent())!;
 }
 
+/** Lets a device in on the one that shows the code, once both show the same sign. Settles with the sign. */
+export async function letIn(host: Page, guest: Page): Promise<string> {
+	const sign = host.getByTestId('pairing-sign');
+	await expect(sign).toHaveText(/^\d{3} \d{3}$/);
+	const text = (await sign.textContent())!;
+	await expect(guest.getByTestId('pairing-sign')).toHaveText(text);
+	await host.getByTestId('family-let-in').click();
+	return text;
+}
+
 /** Reads the QR code the way the camera of a phone does: from the pattern it sees. */
 export async function scan(qrCode: Locator): Promise<string> {
 	const size = 400;

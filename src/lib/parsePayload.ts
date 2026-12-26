@@ -2,6 +2,7 @@ import { isObject, isText } from '$lib/checks';
 
 import type {
 	JoinAnswer,
+	JoinKey,
 	JoinRequest,
 	Presence,
 } from '$types/SignalingEventMap';
@@ -9,7 +10,7 @@ import type {
 type Fields = Record<string, unknown>;
 
 /** Far more than any browser needs. */
-const MAX_DESCRIPTION_LENGTH = 64 * 1024;
+const MAX_DESCRIPTION_LENGTH = 24 * 1024;
 const MAX_CANDIDATE_LENGTH = 1024;
 const MAX_ID_LENGTH = 256;
 const MAX_KEY_LENGTH = 256;
@@ -59,13 +60,16 @@ function isLineIndex(value: unknown): value is number {
 	);
 }
 
-function parseJoinRequest({ publicKey }: Fields): JoinRequest | null {
+function parseJoinRequest({ commitment }: Fields): JoinRequest | null {
+	return isText(commitment, MAX_KEY_LENGTH) ? { commitment } : null;
+}
+
+function parseJoinKey({ publicKey }: Fields): JoinKey | null {
 	return isText(publicKey, MAX_KEY_LENGTH) ? { publicKey } : null;
 }
 
-function parseJoinAnswer({ publicKey, secret }: Fields): JoinAnswer | null {
+function parseJoinAnswer({ secret }: Fields): JoinAnswer | null {
 	if (
-		!isText(publicKey, MAX_KEY_LENGTH) ||
 		!isObject(secret) ||
 		!isText(secret.iv, MAX_KEY_LENGTH) ||
 		!isText(secret.data, MAX_KEY_LENGTH)
@@ -73,7 +77,7 @@ function parseJoinAnswer({ publicKey, secret }: Fields): JoinAnswer | null {
 		return null;
 	}
 
-	return { publicKey, secret: { iv: secret.iv, data: secret.data } };
+	return { secret: { iv: secret.iv, data: secret.data } };
 }
 
 /**
@@ -96,8 +100,14 @@ export default function parsePayload(
 			return parseDescription(payload);
 		case 'icecandidate':
 			return parseIceCandidate(payload);
+		case 'route-refused':
+		case 'join-refusal':
+			return {};
 		case 'join-request':
 			return parseJoinRequest(payload);
+		case 'join-offer':
+		case 'join-reveal':
+			return parseJoinKey(payload);
 		case 'join-answer':
 			return parseJoinAnswer(payload);
 		default:

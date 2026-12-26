@@ -2,4 +2,4 @@ rules:
   unpinned-uses:
     config:
       policies:
-        '*': ref-pin # a tag is enough, no commit hash
+        '*': hash-pin # a tag can be moved to other code

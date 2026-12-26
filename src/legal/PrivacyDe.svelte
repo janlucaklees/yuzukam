@@ -36,7 +36,9 @@
 </p>
 <p>
 	Der Server hält diese Angaben nur im Arbeitsspeicher und nur, solange dein
-	Gerät verbunden ist. Er führt kein Protokoll darüber, wer sich verbindet.
+	Gerät verbunden ist. Deine Internetadresse bleibt dort bis zu zwei Minuten
+	länger, zusammen damit, wie stark sie den Server genutzt hat, damit ihn
+	niemand überlasten kann. Er führt kein Protokoll darüber, wer sich verbindet.
 	Tritt ein Fehler auf, kann eine Fehlermeldung deine Internetadresse enthalten.
 	Sie dient nur der Fehlersuche und wird gelöscht, sobald das Fehlerprotokoll
 	seine feste Größe erreicht.
@@ -58,8 +60,9 @@
 <h2>Was auf deinem Gerät gespeichert wird</h2>
 <ul>
 	<li>
-		das Geheimnis deiner Familie, verschlüsselt, und die Kennung deines Geräts,
-		damit du es nur einmal koppeln musst
+		das Geheimnis deiner Familie, verschlüsselt, und ein zufälliger Schlüssel
+		deines Geräts, aus dem seine Kennung folgt, damit du es nur einmal koppeln
+		musst
 	</li>
 	<li>
 		was du einstellst: Name, Platz des Geräts, Kamera, Mikrofon und Sprache

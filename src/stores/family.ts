@@ -1,6 +1,6 @@
 import { get, writable } from 'svelte/store';
 
-import { forgetDeviceId } from '$lib/family/deviceId';
+import { forgetDevice } from '$lib/family/device';
 import {
 	forgetSecret,
 	loadSecret,
@@ -46,7 +46,7 @@ export async function joinFamily(
 	secret: Uint8Array<ArrayBuffer>,
 ): Promise<void> {
 	if (get(family)) {
-		forgetDeviceId();
+		forgetDevice();
 	}
 
 	await saveSecret(secret).catch((error: unknown) => console.error(error));

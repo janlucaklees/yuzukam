@@ -9,3 +9,12 @@ updates:
     directory: '/' # Location of package manifests
     schedule:
       interval: 'monthly'
+  # Both are pinned to a hash, so updates come only this way.
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'monthly'
+  - package-ecosystem: 'docker'
+    directory: '/'
+    schedule:
+      interval: 'monthly'

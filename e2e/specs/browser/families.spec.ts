@@ -14,9 +14,10 @@ import {
 	test,
 	watcherOf,
 } from '../../support/devices';
-import { FAMILY, OTHER_FAMILY } from '../../support/family';
+import { Family, FAMILY, OTHER_FAMILY, toDeviceId } from '../../support/family';
 import { expectMovingPicture } from '../../support/media';
-import { codeOn, inviteFromSettings, scan } from '../../support/pairing';
+import { codeOn, inviteFromSettings, letIn, scan } from '../../support/pairing';
+import { Client } from '../../support/server';
 
 /**
  * The names of all that the app has stored in the browser, except for the copy of itself and the scroll
@@ -65,6 +66,7 @@ test.describe('Family', () => {
 			).toBeVisible();
 			expect(monitor.page.url()).toBe('http://localhost:3000/');
 			await monitor.page.getByTestId('family-accept').click();
+			await letIn(camera.page, monitor.page);
 			await monitor.page.getByTestId('mode-selection-monitor').click();
 			await expect(
 				camera.page.getByTestId('family-invitation-accepted'),
@@ -95,6 +97,7 @@ test.describe('Family', () => {
 			.replaceAll('0', 'o')
 			.replaceAll('1', 'l');
 		await enterCode(monitor.page, typed);
+		await letIn(camera.page, monitor.page);
 
 		await monitor.page.getByTestId('mode-selection-monitor').click();
 		await expectMovingPicture(screenOf(monitor, camera));
@@ -106,6 +109,7 @@ test.describe('Family', () => {
 		const first = await devices.openNewDevice({ family: null });
 		await first.page.getByTestId('family-join').click();
 		await enterCode(first.page, code);
+		const sign = await letIn(camera.page, first.page);
 		await expect(first.page.getByTestId('mode-selection')).toBeVisible();
 
 		const second = await devices.openNewDevice({ family: null });
@@ -121,7 +125,55 @@ test.describe('Family', () => {
 		await camera.page.getByTestId('family-invite-again').click();
 		expect(await codeOn(camera.page)).not.toBe(code);
 		await enterCode(second.page, await codeOn(camera.page));
+		expect(await letIn(camera.page, second.page)).not.toBe(sign);
 		await expect(second.page.getByTestId('mode-selection')).toBeVisible();
+	});
+
+	test('K-14 a device that nobody lets in stays outside', async ({
+		devices,
+	}) => {
+		const camera = await devices.openCamera('Nursery');
+		const code = await inviteFromSettings(camera.page);
+		const guest = await devices.openNewDevice({ family: null });
+		await guest.page.getByTestId('family-join').click();
+		await enterCode(guest.page, code);
+
+		await expect(guest.page.getByTestId('pairing-sign')).toHaveText(
+			/^\d{3} \d{3}$/,
+		);
+		await camera.page.getByTestId('family-keep-out').click();
+
+		await expect(guest.page.getByTestId('pairing-code-problem')).toContainText(
+			'did not let me in',
+		);
+		await expect(
+			camera.page.getByTestId('family-invitation-declined'),
+		).toBeVisible();
+		expect(await storedBy(guest.page)).not.toContain('secret');
+	});
+
+	test('K-15 a device that shows another key than announced is not even asked about', async ({
+		devices,
+	}) => {
+		const camera = await devices.openCamera('Nursery');
+		const code = await inviteFromSettings(camera.page);
+		const guest = new Client({ family: await Family.fromPairingCode(code) });
+		await guest.expectMessage({ subject: 'connection-confirmed' });
+
+		guest.send('all', 'join-request', { commitment: 'AAAA' });
+		await guest.expectMessage({ subject: 'join-offer' });
+		const { sender, payload } = guest.received.find(
+			({ subject }) => subject === 'join-offer',
+		)!;
+		// A proper key, only not the one it had committed to.
+		guest.send(sender!, 'join-reveal', payload!);
+
+		await expect(
+			camera.page.getByTestId('family-invitation-declined'),
+		).toBeVisible();
+		await expect(camera.page.getByTestId('pairing-sign')).toHaveCount(0);
+		await guest.expectMessage({ subject: 'join-refusal' });
+		await guest.close();
 	});
 
 	test('K-4 a link does nothing before someone agrees', async ({ devices }) => {
@@ -143,6 +195,7 @@ test.describe('Family', () => {
 
 		await camera.page.evaluate((link) => location.assign(link), link);
 		await camera.page.getByTestId('family-accept').click();
+		await letIn(stranger.page, camera.page);
 		await expectMovingPicture(allRemoteScreens(stranger));
 		// Under another id, so that nobody can tell that it was in the other family.
 		await expect(screenOf(stranger, camera)).toHaveCount(0);
@@ -310,6 +363,10 @@ test.describe('What the server gets to know', () => {
 			const monitor = await devices.openNewDevice({ family: null, prepare });
 			await monitor.page.goto(`/#code=${code}`);
 			await monitor.page.getByTestId('family-accept').click();
+			await expect(camera.page.getByTestId('family-let-in')).toBeVisible();
+			// Before someone has agreed, there is nothing to get.
+			expect(traffic.join('\n')).not.toContain('"subject":"join-answer"');
+			await letIn(camera.page, monitor.page);
 			await monitor.page.getByTestId('mode-selection-monitor').click();
 			await expectMovingPicture(screenOf(monitor, camera));
 
@@ -332,7 +389,15 @@ test.describe('What the server gets to know', () => {
 			const addresses = traffic
 				.filter((entry) => /^(ws|http)/.test(entry))
 				.join();
-			for (const id of [FAMILY.roomId, camera.uuid, monitor.uuid]) {
+			const keys = await Promise.all(
+				[camera, monitor].map(({ page }) =>
+					page.evaluate(
+						() => JSON.parse(localStorage.getItem('deviceKey')!) as string,
+					),
+				),
+			);
+			expect(keys.map(toDeviceId)).toEqual([camera.uuid, monitor.uuid]);
+			for (const id of [FAMILY.roomId, camera.uuid, monitor.uuid, ...keys]) {
 				expect(addresses).not.toContain(id);
 			}
 		},
@@ -361,6 +426,63 @@ test.describe('What the server gets to know', () => {
 			.slice(before)
 			.filter((entry) => !/"(ping|pong)"/.test(entry));
 		expect(since).toEqual([]);
+	});
+
+	test('K-16 a message that the server delivers again has no effect', async ({
+		devices,
+	}) => {
+		const warnings: string[] = [];
+		let repeat: (() => void) | undefined;
+		const monitor = await devices.openMonitor('Kitchen', {
+			prepare: async (context) => {
+				context.on('console', (message) => warnings.push(message.text()));
+				await context.routeWebSocket(/\/api\/connect/, (page) => {
+					const server = page.connectToServer();
+					server.onMessage((data) => {
+						page.send(data);
+						// Tells that the camera was opened anew, which ends its picture.
+						if (String(data).includes('"subject":"introduction"')) {
+							repeat ??= () => page.send(data);
+						}
+					});
+				});
+			},
+		});
+		const camera = await devices.openCamera('Nursery');
+		const screen = screenOf(monitor, camera);
+		await expectMovingPicture(screen);
+		await screen.evaluate((node) => node.setAttribute('data-marked', ''));
+
+		repeat!();
+
+		await expect.poll(() => warnings.join()).toContain('Ignored a message');
+		await expectMovingPicture(screen);
+		await expect(screen).toHaveAttribute('data-marked', '');
+	});
+
+	test('K-17 a message that was held back for long has no effect', async ({
+		devices,
+	}) => {
+		const monitor = await devices.openMonitor('Kitchen');
+		await expect(monitor.page.getByTestId('message-no-camera')).toBeVisible();
+		const [late, early, timely] = [new Client(), new Client(), new Client()];
+		for (const client of [late, early, timely]) {
+			await client.expectMessage({ subject: 'connection-confirmed' });
+		}
+		const minutes = (count: number): number => Date.now() + count * 60_000;
+
+		late.send('all', 'presence', { type: 'camera' }, minutes(-6));
+		early.send('all', 'presence', { type: 'camera' }, minutes(6));
+		// A clock that is a little wrong does no harm.
+		timely.send('all', 'presence', { type: 'camera' }, minutes(-4));
+
+		await expect(allRemoteScreens(monitor)).toHaveCount(1);
+		await expect(
+			monitor.page.getByTestId(`remote-screen-${timely.uuid}`),
+		).toBeVisible();
+		for (const client of [late, early, timely]) {
+			await client.close();
+		}
 	});
 
 	type Forgery = (message: Record<string, unknown>) => Record<string, unknown>;

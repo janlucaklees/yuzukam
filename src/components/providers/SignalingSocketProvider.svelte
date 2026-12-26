@@ -5,15 +5,16 @@
 	import { family } from '$stores/family';
 	import { reachServer } from '$stores/server';
 
-	import { getDeviceId } from '$lib/family/deviceId';
+	import type { Device } from '$lib/family/device';
 	import SignalingSocket from '$lib/SignalingSocket';
 	import CloseCodes from '$types/CloseCodes';
 
 	interface Props {
+		device: Device;
 		children: Snippet;
 	}
 
-	let { children }: Props = $props();
+	let { device, children }: Props = $props();
 
 	//
 	// Get values from the local storage.
@@ -21,7 +22,8 @@
 
 	// Establish connection to the signaling server and expose it to all children.
 	// This is only rendered for a family, and rendered anew for another one, see RequireFamily.
-	const socket = new SignalingSocket(getDeviceId(), $family!.room);
+	// svelte-ignore state_referenced_locally
+	const socket = new SignalingSocket(device, $family!.room);
 	setContext('socket', socket);
 	onDestroy(() => socket.close());
 
