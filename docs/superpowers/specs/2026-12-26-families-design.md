@@ -66,7 +66,9 @@ internet.
 
 - The app comes from the server. Whoever takes over the server could deliver a changed app that gives the secret
   away. No web app can prevent that.
-- The server sees the internet address of each family and when it is connected. It stores and logs neither.
+- The server sees the internet address of each family and when it is connected. It stores and logs neither. To
+  limit what one address may do, it counts connections and sent bytes per address, in memory, for at most
+  five minutes after the last connection: `2026-12-26-server-limits-design.md`.
 - Messages can be held back or repeated by the server. That can interrupt, but not listen in.
 - Every private network counts as the home network: a page sees addresses, not which network they belong to.
 - Over a routed VPN, or across a second router at home, a device that does not film is seen only as found

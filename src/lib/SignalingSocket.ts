@@ -31,6 +31,9 @@ const SERVER_SUBJECTS = [
 
 // In milliseconds.
 const RECONNECT_DELAY = 3000;
+const MAX_RECONNECT_DELAY = 30_000;
+/** A connection that lasted this long was a good one, and the next attempt is a first one again. */
+const SETTLED_AFTER = 10_000;
 const SIGN_OF_LIFE_INTERVAL = 5000;
 
 /** For a connection that ended without anybody saying so. The same code browsers use for it. */
@@ -48,6 +51,10 @@ export default class SignalingSocket {
 	private lostSocket?: WebSocket;
 
 	private isClosed = false;
+
+	/** How many connections in a row did not come about or did not last. */
+	private failures = 0;
+	private confirmedAt?: number;
 
 	private readonly events = new EventSystem<SignalingSocketEventMap>();
 	private readonly messages = new EventSystem<MessageEventMap>();
@@ -80,6 +87,7 @@ export default class SignalingSocket {
 			toProtocols(this.secrets.roomId, this.clientUuid),
 		);
 		this.isWaitingForSignOfLife = false;
+		this.confirmedAt = undefined;
 
 		socket.addEventListener('open', () => {
 			this.waitingMessages.forEach((message) => socket.send(message));
@@ -126,7 +134,27 @@ export default class SignalingSocket {
 
 			console.log('reconnecting...');
 			this.socket = this.createSocket();
-		}, RECONNECT_DELAY);
+		}, this.nextReconnectDelay());
+	}
+
+	/**
+	 * A server that refuses this device, or ends its connection right away, has its reasons: it is full, or
+	 * the device asked too much of it. Asking again at once and for ever would only add to that, so every
+	 * attempt in a row waits twice as long as the one before. A little chance spreads out the devices that
+	 * all lost the server at the same moment.
+	 */
+	private nextReconnectDelay(): number {
+		const hasLasted =
+			this.confirmedAt !== undefined &&
+			performance.now() - this.confirmedAt >= SETTLED_AFTER;
+		this.failures = hasLasted ? 0 : this.failures + 1;
+
+		const delay = Math.min(
+			RECONNECT_DELAY * 2 ** Math.max(0, this.failures - 1),
+			MAX_RECONNECT_DELAY,
+		);
+
+		return delay * (1 + Math.random() * 0.3);
 	}
 
 	/**
@@ -167,6 +195,9 @@ export default class SignalingSocket {
 		}
 
 		if (SERVER_SUBJECTS.includes(subject)) {
+			if (subject === 'connection-confirmed') {
+				this.confirmedAt = performance.now();
+			}
 			this.dispatchMessage(message);
 			return;
 		}

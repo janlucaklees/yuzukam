@@ -56,7 +56,10 @@ the server. The secret itself is random, is never shown, and is stored encrypted
 not give out.
 
 **Nothing is kept on the server.** No recordings, no accounts, no analytics, no tracking. The server stores nothing
-and writes no log of who connects. Only an error message can contain an internet address.
+and writes no log of who connects. Only an error message can contain an internet address. So that nobody can
+overload it, the server counts per internet address how many connections it has and how much it has sent. That
+is in memory only, never written down, and forgotten at most five minutes after the last device of that address
+has left.
 
 **Your device remembers only what it needs.** That is its family, a random id, and what you set, such as its name, the
 camera and the language, and whether camera, microphone and sound are switched on. It makes up the id when it first connects in a family. "Leave the family" deletes all of
@@ -119,8 +122,67 @@ mise run try
 It prints the address to open. Each browser warns about the certificate once, because nobody but your computer
 vouches for it; continue anyway. Only the copy for offline use is missing this way. `mise run try:stop` ends it.
 
-The server needs no settings and keeps no data. Behind a reverse proxy, the `Host` header has to be passed on
-unchanged; otherwise the server refuses its own page as a foreign one.
+### Running the server
+
+The server keeps no data and starts without settings. To run it for others, set the following where the
+container is started. This is the whole list:
+
+1. **The trusted proxy.** Behind a reverse proxy, set `TRUSTED_PROXIES` to the address from which the proxy's
+   requests reach the server. The server limits what one internet address may do, and takes the address of a
+   device from the `X-Forwarded-For` header only when the request comes from there.
+   - **Until it is set, the limits per address protect nothing and harm everybody:** every device counts as
+     the proxy, and all families together share what one address gets, which is 50 connections and one
+     allowance each of new connections and of bytes. A single visitor can use those up; then nobody else gets
+     in, and every connected device is closed within seconds.
+   - To find the value, start the server without it and open the app through the proxy. The server then logs
+     that a request named a forwarded address, and from which address it came, if that is one within a
+     network of your own. The address of the proxy is the value. A device of that same network which reaches
+     the server without the proxy, and names a forwarded address, is logged the same way: take the address
+     you know to be the proxy's. Each such address is logged once. An address on the internet is never logged;
+     if your proxy has one, you know it.
+   - Never name more than the proxy: whoever is named can make up addresses.
+   - Only the proxy may be able to reach the server's port. Where a forwarded port makes every sender look
+     like one address, and the port can be reached without the proxy, naming that address lets anybody make
+     up addresses.
+   - Also pass on the `Host` header unchanged; otherwise the server refuses its own page as a foreign one.
+2. **Memory: 1 GB, no swap beyond it, and a restart when the container ends**
+   (`--memory 1g --memory-swap 1g --restart always`). With swap, a container at its limit is not ended but
+   slowed down.
+3. **Two settings of the operating system, for the container alone, and both of them:**
+   `--sysctl "net.ipv4.tcp_wmem=4096 16384 131072" --sysctl net.ipv4.tcp_orphan_retries=1`.
+   - The first has the system keep at most 128 KiB for a connection whose device does not read, instead of
+     up to 4 MiB.
+   - Together they have the system drop what is still on its way when the server ends such a connection. By
+     default it keeps that for some six minutes, and the server cannot throw it away. Either one alone does
+     not do it. That the pair does is measured on one system, not understood; if it fails on yours, the
+     memory limit of 2 is what remains.
+   - The price: a device whose line stalls for a second just when the server ends its connection may not
+     learn why, and connects again to find out.
+4. **A health check that ends a server which hangs.** The image brings one: `/api/status` every ten seconds,
+   three seconds to answer. Docker only marks the container; have it restarted when it is unhealthy. Where the
+   deployment sets a health command of its own, that replaces the image's: give it a timeout, as in
+   `wget -q -T 3 -O /dev/null http://127.0.0.1:3000/api/status`, every ten seconds.
+5. **In this order when the server updates itself from the image:** first 1 to 4, then the new image. The image
+   before it runs unchanged with all of them set.
+
+The server runs without 2 and 3 as well. What its own limits bound then, and what not, is in the document
+linked below. A reverse proxy keeps data for devices that do not read too, in the memory of its own machine,
+where no setting of this container reaches.
+
+| Setting                           | Default | Meaning                                                                                          |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `TRUSTED_PROXIES`                 | nobody  | addresses and ranges, separated by commas: `192.0.2.7, 10.89.0.0/24, fd00::/8`                   |
+| `PORT`                            | 3000    | the port the server listens on                                                                   |
+| `MAX_CONNECTIONS`                 | 400     | connections in all; each can take 1.5 MB of memory, so raise the memory limit with it            |
+| `MAX_CONNECTIONS_PER_ADDRESS`     | 50      | connections of one internet address at the same time                                             |
+| `MAX_NEW_CONNECTIONS_PER_ADDRESS` | 200     | connections one address may open at once; that many again come back within 100 seconds           |
+| `MAX_TRAFFIC_PER_ADDRESS`         | 8388608 | bytes one address may have the server send at once; that many again come back within 256 seconds |
+
+A setting that is wrong ends the start. These limits bound the memory of the server, and with 2 and 3 that of
+its container; they do not keep it reachable against somebody who wants it gone, which eight internet
+addresses are enough for. Why these numbers,
+and what remains:
+[docs/superpowers/specs/2026-12-26-server-limits-design.md](./docs/superpowers/specs/2026-12-26-server-limits-design.md).
 
 ### Texts and languages
 

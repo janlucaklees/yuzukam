@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 
 import {
 	expect,
@@ -7,8 +7,8 @@ import {
 	type WebSocketRoute,
 } from '@playwright/test';
 
-/** Ends the server. It is started again five seconds later, see docker-compose.yml. */
-export async function restartServer(): Promise<void> {
+/** The process id of the server at port 3000. */
+async function findServer(): Promise<number> {
 	for (const id of (await readdir('/proc')).filter((name) =>
 		/^\d+$/.test(name),
 	)) {
@@ -20,11 +20,37 @@ export async function restartServer(): Promise<void> {
 			program.endsWith('bun') &&
 			options.some((option) => option.endsWith('server.js'))
 		) {
-			process.kill(Number(id), 'SIGKILL');
-			return;
+			return Number(id);
 		}
 	}
 	throw new Error('The server does not run.');
+}
+
+/** Ends the server. It is started again five seconds later, see docker-compose.yml. */
+export async function restartServer(): Promise<void> {
+	process.kill(await findServer(), 'SIGKILL');
+}
+
+/**
+ * Follows how much memory the server occupies, in bytes, from now on. Asked later, it says how much more
+ * that was at most since then.
+ */
+export async function watchServerMemory(): Promise<() => Promise<number>> {
+	const server = await findServer();
+	const read = async (field: string): Promise<number> => {
+		const status = await readFile(`/proc/${server}/status`, 'utf8');
+		return (
+			Number(new RegExp(`^${field}:\\s+(\\d+) kB$`, 'm').exec(status)![1]) *
+			1024
+		);
+	};
+
+	// Has the system forget the most the server ever occupied, so that a test does not depend on what
+	// ran before it.
+	await writeFile(`/proc/${server}/clear_refs`, '5');
+	const before = await read('VmRSS');
+
+	return async () => (await read('VmHWM')) - before;
 }
 
 /** Sends a signal to a program and everything it has started. */

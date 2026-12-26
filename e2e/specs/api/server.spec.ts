@@ -1,6 +1,7 @@
 import { FAMILY, OTHER_FAMILY } from '../../support/family';
 import {
 	APP_VERSION,
+	Client,
 	expect,
 	requestConnection,
 	requestRaw,
@@ -345,12 +346,11 @@ test.describe('Rooms', () => {
 			Array.from({ length: 20 }, () => connect({ family: OTHER_FAMILY })),
 		);
 
-		const connectAs = (uuid: string): Promise<number> =>
-			requestConnection({
-				'Sec-WebSocket-Protocol': `yuzukam, room.${OTHER_FAMILY.roomId}, device.${uuid}`,
-			});
-		expect(await connectAs(UUID)).toBe(429);
-		expect(await connectAs(clients[0].uuid)).toBe(101);
+		const further = new Client({ family: OTHER_FAMILY, uuid: UUID });
+		expect(await further.closed).toBe(4420);
+		expect(further.received).toEqual([]);
+
+		await connect({ family: OTHER_FAMILY, uuid: clients[0].uuid });
 	});
 });
 
@@ -529,7 +529,7 @@ test.describe('Passing messages on', () => {
 	test('I-22 deeply nested JSON is refused', async ({ connect }) => {
 		const sender = await connect();
 
-		sender.sendRaw('['.repeat(30_000) + ']'.repeat(30_000));
+		sender.sendRaw('['.repeat(16_000) + ']'.repeat(16_000));
 
 		await sender.expectMessage({ error: 'Invalid message.' });
 	});
@@ -540,7 +540,7 @@ test.describe('Passing messages on', () => {
 		const sender = await connect();
 		const recipient = await connect();
 
-		const offer = { type: 'offer', sdp: 'x'.repeat(48_000) };
+		const offer = { type: 'offer', sdp: 'x'.repeat(24_000) };
 		sender.send(recipient.uuid, 'description', offer);
 
 		await recipient.expectMessage({ subject: 'description', payload: offer });
@@ -555,7 +555,7 @@ test.describe('Passing messages on', () => {
 
 			sender.send(first.uuid, 'description', {
 				type: 'offer',
-				sdp: 'x'.repeat(65_536),
+				sdp: 'x'.repeat(25_000),
 			});
 			await sender.closed;
 

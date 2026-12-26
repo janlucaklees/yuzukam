@@ -36,10 +36,12 @@
 </p>
 <p>
 	Der Server hält diese Angaben nur im Arbeitsspeicher und nur, solange dein
-	Gerät verbunden ist. Er führt kein Protokoll darüber, wer sich verbindet.
-	Tritt ein Fehler auf, kann eine Fehlermeldung deine Internetadresse enthalten.
-	Sie dient nur der Fehlersuche und wird gelöscht, sobald das Fehlerprotokoll
-	seine feste Größe erreicht.
+	Gerät verbunden ist. Damit ihn niemand überlasten kann, zählt er je
+	Internetadresse, wie viele Verbindungen sie hat und wie viel sie gesendet hat,
+	höchstens fünf Minuten länger. Er führt kein Protokoll darüber, wer sich
+	verbindet. Tritt ein Fehler auf, kann eine Fehlermeldung deine Internetadresse
+	enthalten. Sie dient nur der Fehlersuche und wird gelöscht, sobald das
+	Fehlerprotokoll seine feste Größe erreicht.
 </p>
 
 <h2>Was nur deine Geräte sehen</h2>

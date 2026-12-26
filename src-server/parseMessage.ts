@@ -10,10 +10,11 @@ type ClientMessage = {
 };
 
 /**
- * The largest message accepted, in bytes. The largest one the app sends is a description: about 8 kB
- * from Chromium, once it is encrypted.
+ * The largest message accepted, in bytes. The largest one the app sends is a description: measured,
+ * 8.3 kB from Chromium and 5 kB from Firefox, once it is encrypted. Four times that leaves room for
+ * browsers that describe more.
  */
-const MAX_MESSAGE_SIZE = 64 * 1024;
+const MAX_MESSAGE_SIZE = 32 * 1024;
 
 const MAX_ID_LENGTH = 64;
 const MAX_IV_LENGTH = 32;

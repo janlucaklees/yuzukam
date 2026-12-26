@@ -35,7 +35,9 @@ RUN chown -R yuzukam:yuzukam /usr/src/app
 USER yuzukam
 EXPOSE 3000
 
+# A server that hangs gives no answer, which counts as a failure after three seconds. Asked with wget,
+# because a second Bun every ten seconds would take a good part of the memory the container may use.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --start-interval=1s \
-	CMD ["bun", "-e", "if (!(await fetch('http://127.0.0.1:3000/api/status')).ok) process.exit(1)"]
+	CMD ["sh", "-c", "wget -q -T 3 -O /dev/null \"http://127.0.0.1:${PORT:-3000}/api/status\""]
 
 CMD [ "run", "/usr/src/app/server.js" ]

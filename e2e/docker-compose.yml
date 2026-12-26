@@ -6,6 +6,26 @@ services:
     # Starts the server again five seconds after a test has ended it.
     init: true
     command: ['sh', '-c', 'while :; do bun run server.js; sleep 5; done']
+    # The memory the README recommends, but none of its settings for the system: as the server runs where
+    # nobody has set them yet. The tests come in over this address, and name the address a device is to be
+    # counted under the way a proxy does.
+    mem_limit: 1g
+    environment:
+      TRUSTED_PROXIES: 127.0.0.1
+
+  # A second server at port 3001 with limits small enough to reach them with a handful of connections.
+  limited:
+    build: ..
+    user: '${HOST_UID}:${HOST_GID}'
+    network_mode: 'service:app'
+    init: true
+    environment:
+      PORT: 3001
+      TRUSTED_PROXIES: 127.0.0.1
+      MAX_CONNECTIONS: 12
+      MAX_CONNECTIONS_PER_ADDRESS: 5
+      MAX_NEW_CONNECTIONS_PER_ADDRESS: 10
+      MAX_TRAFFIC_PER_ADDRESS: 2097152
 
   # A browser that may not use the camera hides its address behind a name, but only if it sees a way to the
   # outside. This gives the app and the tests one that leads nowhere.

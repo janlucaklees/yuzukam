@@ -19,6 +19,13 @@ export default class Rooms<Connection> {
 		return room === undefined || room.has(uuid) || room.size < MAX_DEVICES;
 	}
 
+	/** Everybody in the room but the device itself, as they are now. */
+	public others(roomId: string, uuid: string): Connection[] {
+		return [...(this.rooms.get(roomId) ?? [])]
+			.filter(([other]) => other !== uuid)
+			.map(([, connection]) => connection);
+	}
+
 	public enter(roomId: string, uuid: string, connection: Connection): void {
 		const room = this.rooms.get(roomId) ?? new Map<string, Connection>();
 		room.set(uuid, connection);

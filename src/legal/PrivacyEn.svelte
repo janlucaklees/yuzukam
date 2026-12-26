@@ -37,8 +37,10 @@
 </p>
 <p>
 	The server keeps these details in memory only, and only while your device is
-	connected. It writes no log of who connects. When something goes wrong, an
-	error message can contain your internet address. It only serves to find the
+	connected. So that nobody can overload it, it counts per internet address how
+	many connections that address has and how much it has sent, for at most five
+	minutes longer. It writes no log of who connects. When something goes wrong,
+	an error message can contain your internet address. It only serves to find the
 	error, and is deleted once the error log reaches its fixed size.
 </p>
 
