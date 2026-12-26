@@ -175,7 +175,7 @@ test.describe('On a small phone', () => {
 	}
 
 	async function openLink(page: Page): Promise<void> {
-		await page.evaluate(() => location.assign('#code=ABCD-EFGH'));
+		await page.evaluate(() => location.assign('#code=ABCD-EFGH-JKMN'));
 	}
 
 	const SCREENS: {

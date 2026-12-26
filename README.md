@@ -48,8 +48,8 @@ gets. With it they encrypt every message they send over the server, and recognis
 from the family. The keys that protect picture and sound are checked that way too. So nobody without the secret can
 pass themselves off as one of your devices.
 
-**The pairing code is only for pairing.** It works for one device and for ten minutes at most. With it the new
-device receives the secret, encrypted. In the QR code it is in the part of the address that browsers don't send to
+**The pairing code is only for pairing.** It works for one device and for ten minutes at most. It has
+far too many possibilities to try them all, even for the server. With it the new device receives the secret, encrypted. In the QR code it is in the part of the address that browsers don't send to
 the server. The secret itself is random, is never shown, and is stored encrypted, with a key that the browser does
 not give out.
 
@@ -60,8 +60,6 @@ log of who connects.
 
 - The app comes from the server, as with every web page. Whoever took over the server could deliver a changed app.
   You can read the code here, but not check that the server delivers exactly this one.
-- Only while a device is being paired, the short code is all that protects you from the server. Whoever ran it with
-  very many computers could try to guess the code within its ten minutes. Afterwards the code is worth nothing.
 - The server does see your internet address, how many of your devices are connected, and when.
 - Someone who can use one of your paired devices can watch, and can add more devices.
 - A browser that deletes the data of the page forgets the pairing. Safari may do so when you haven't opened Yuzukam

@@ -57,7 +57,7 @@ test.describe('Family', () => {
 
 		const code = await inviteFromSettings(camera.page);
 		// The way someone types it on a phone, with letters that look like digits.
-		const typed = code.toLowerCase().replace('-', ' ').replaceAll('0', 'o').replaceAll('1', 'l');
+		const typed = code.toLowerCase().replaceAll('-', ' ').replaceAll('0', 'o').replaceAll('1', 'l');
 		await enterCode(monitor.page, typed);
 
 		await monitor.page.getByTestId('mode-selection-monitor').click();
@@ -180,7 +180,7 @@ test.describe('Family', () => {
 			length: 48
 		});
 		expect(stored.others).not.toContain(code);
-		expect(stored.others).not.toContain(code.replace('-', ''));
+		expect(stored.others).not.toContain(code.replaceAll('-', ''));
 	});
 
 	test('K-9 a code that nobody uses becomes invalid', async ({ devices }) => {
@@ -233,7 +233,7 @@ test.describe('What the server gets to know', () => {
 			expect(seen).toContain('"subject":"description"');
 			for (const secret of [
 				code,
-				code.replace('-', ''),
+				code.replaceAll('-', ''),
 				'Nursery',
 				'fingerprint',
 				'candidate:',

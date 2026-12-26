@@ -12,7 +12,7 @@ export async function inviteFromSettings(page: Page): Promise<string> {
 
 export async function codeOn(page: Page): Promise<string> {
 	const code = page.getByTestId('pairing-code');
-	await expect(code).toHaveText(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+	await expect(code).toHaveText(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){2}$/);
 	return (await code.textContent())!;
 }
 

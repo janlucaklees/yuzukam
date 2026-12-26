@@ -17,7 +17,7 @@
 
 	// More than a code has, for the ways people write it.
 	const MAX_LENGTH = 40;
-	const EXAMPLE = formatPairingCode('ABCDEFGH');
+	const EXAMPLE = formatPairingCode('ABCDEFGHJKMN');
 
 	let input = $state('');
 	// svelte-ignore state_referenced_locally

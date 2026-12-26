@@ -15,7 +15,7 @@ internet.
 
 ## Approaches
 
-1. **A one-time code that hands over a random secret (chosen).** 8 characters, as text and as a QR code, valid for one
+1. **A one-time code that hands over a random secret (chosen).** 12 characters, as text and as a QR code, valid for one
    device and ten minutes. What protects the family is a random 256-bit secret nobody ever sees or types.
 2. **A lasting family code.** Simpler, and a device can join while all others are off. But the code is then the
    secret itself: whoever reads it once, stays in. JLK asked for something safer after the pairing.
@@ -23,7 +23,8 @@ internet.
 
 ## How it works
 
-- **The code:** 8 random characters (40 bits) of an alphabet without look-alikes. PBKDF2 (600,000 rounds) turns it
+- **The code:** 12 random characters (60 bits) of an alphabet without look-alikes. With 8, whoever runs the server
+  could have worked out all codes once, in advance, and put themselves in between while a device is paired. PBKDF2 (600,000 rounds) turns it
   into a room on the server for just this pairing, and a key for the messages in it.
 - **The handover:** both devices make a key pair for this one time (ECDH, P-256). The family's secret is encrypted with
   what results from them, inside messages that are already protected by the code. Someone who records all of it and

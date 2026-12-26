@@ -1,6 +1,8 @@
 // Without I, L, O and U, which are easily mistaken for others.
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-const CODE_LENGTH = 8;
+// 60 bits. The server knows the room that follows from a code, so it must be out of reach to work out all
+// codes, even in advance and with many computers.
+const CODE_LENGTH = 12;
 
 /** Makes up a code for bringing one device into the family. */
 export function createPairingCode(): string {
@@ -23,7 +25,7 @@ export function parsePairingCode(input: string): string | null {
 	return isCode ? code : null;
 }
 
-/** In two halves, as it is easier to read and type: `ABCD-EFGH`. */
+/** In groups, as it is easier to read and type: `ABCD-EFGH-JKMN`. */
 export function formatPairingCode(code: string): string {
-	return `${code.slice(0, CODE_LENGTH / 2)}-${code.slice(CODE_LENGTH / 2)}`;
+	return code.match(/.{1,4}/g)?.join('-') ?? '';
 }

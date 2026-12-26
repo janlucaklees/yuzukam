@@ -43,7 +43,7 @@
 	"code_hint": "Öffne auf einem Gerät der Familie die Einstellungen und drück auf „{button}“. Tipp dann den Code hier ein.",
 	"code_label": "Code",
 	"code_submit": "Lass mich rein",
-	"code_wrong": "Das ist kein Code. Er hat acht Buchstaben und Ziffern.",
+	"code_wrong": "Das ist kein Code. Er hat zwölf Buchstaben und Ziffern.",
 	"code_no_answer": "Auf diesen Code antwortet niemand. Ist er auf dem anderen Gerät noch offen?",
 	"insecure": "Iih! Hier könnte ja jeder reingucken!\nPsst … dieser Weg ist mir nicht sicher!\nIch komm nur durch die sichere Tür!",
 	"insecure_hint": "Bitte öffne Yuzukam mit https:// am Anfang der Adresse.",
