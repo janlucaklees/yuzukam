@@ -1,6 +1,6 @@
 {
 	"mode_question": "Where do I stay? With your little one, or with you?\nHmm... do I stay with the baby, or with you?\nOoh, a new friend! Who do I stay with?",
-	"mode_hint": "You can always change this in the settings.",
+	"mode_hint": "With the baby? Please tell everyone in the room that I can hear them. You can always change this in the settings.",
 	"mode_camera": "With the baby",
 	"mode_camera_description": "I film and listen.",
 	"mode_monitor": "With me",
@@ -69,7 +69,7 @@
 	"keep_with_me": "Keep it with me",
 	"device_selection_title": "Select input devices",
 	"device_selection_confirm": "Confirm",
-	"device_selection_hint": "You can always change them in the settings. Please tell everyone in the room that I can hear them.",
+	"device_selection_hint": "You can always change them in the settings.",
 	"camera_error": "Huh? Something’s being silly with the camera...\nUhh... something’s being weird with the camera.\nHmm... something went wrong with the camera",
 	"camera_error_hint": "An error occurred. Maybe this message will help you: {error}",
 	"own_picture": "You",

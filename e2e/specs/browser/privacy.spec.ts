@@ -132,12 +132,12 @@ test.describe('Legal pages', () => {
 		});
 	}
 
-	test('T-5 a camera asks to tell everyone in the room', async ({
+	test('T-5 a new device asks to tell everyone in the room', async ({
 		devices,
 	}) => {
-		const { page } = await devices.openUnpreparedCamera('Nursery');
+		const { page } = await devices.openNewDevice();
 
-		await expect(page.getByTestId('device-selection')).toContainText(
+		await expect(page.getByTestId('mode-selection')).toContainText(
 			'tell everyone in the room',
 		);
 	});

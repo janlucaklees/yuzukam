@@ -1,6 +1,6 @@
 {
 	"mode_question": "Wo bleibe ich? Bei deinem kleinen Schatz oder bei dir?\nHmm … bleib ich beim Baby oder bei dir?\nOh, hallo du! Bei wem darf ich bleiben?",
-	"mode_hint": "Das kannst du jederzeit in den Einstellungen ändern.",
+	"mode_hint": "Beim Baby? Sag bitte allen im Raum, dass ich zuhöre. Du kannst das jederzeit in den Einstellungen ändern.",
 	"mode_camera": "Beim Baby",
 	"mode_camera_description": "Ich filme und lausche.",
 	"mode_monitor": "Bei mir",
@@ -69,7 +69,7 @@
 	"keep_with_me": "Bei mir behalten",
 	"device_selection_title": "Kamera und Mikrofon wählen",
 	"device_selection_confirm": "Bestätigen",
-	"device_selection_hint": "Du kannst beides jederzeit in den Einstellungen ändern. Sag bitte allen im Raum, dass ich zuhöre.",
+	"device_selection_hint": "Du kannst beides jederzeit in den Einstellungen ändern.",
 	"camera_error": "Huch? Die Kamera macht Quatsch …\nÖhm … irgendwas ist komisch mit der Kamera.\nHmm … mit der Kamera ist was schiefgegangen.",
 	"camera_error_hint": "Es ist ein Fehler aufgetreten. Vielleicht hilft dir diese Meldung: {error}",
 	"own_picture": "Du",

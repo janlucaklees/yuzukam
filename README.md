@@ -57,7 +57,7 @@ not give out.
 and writes no log of who connects. Only an error message can contain an internet address.
 
 **Your device remembers only what it needs.** That is its family, a random id, and what you set, such as its name, the
-camera and the language. It makes up the id when it first connects in a family. "Leave the family" deletes all of
+camera and the language, and whether camera, microphone and sound are switched on. It makes up the id when it first connects in a family. "Leave the family" deletes all of
 that. A copy of the app stays, so that it starts without internet; it contains nothing about you.
 
 The privacy notice is in the app, linked from the first page and from the settings.
