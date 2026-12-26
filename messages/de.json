@@ -1,6 +1,6 @@
 {
 	"mode_question": "Wo bleibe ich? Bei deinem kleinen Schatz oder bei dir?\nHmm … bleib ich beim Baby oder bei dir?\nOh, hallo du! Bei wem darf ich bleiben?",
-	"mode_hint": "Das kannst du jederzeit in den Einstellungen ändern.",
+	"mode_hint": "Beim Baby? Sag bitte allen im Raum, dass ich zuhöre. Du kannst das jederzeit in den Einstellungen ändern.",
 	"mode_camera": "Beim Baby",
 	"mode_camera_description": "Ich filme und lausche.",
 	"mode_monitor": "Bei mir",
@@ -13,7 +13,7 @@
 	"microphone": "Mikrofon:",
 	"camera": "Kamera:",
 	"family_question": "Hi! Bin ich dein erstes Yuzukam?\nHallöchen! Gibt es noch mehr wie mich?\nOh, ein neues Zuhause! Ist schon jemand da?",
-	"family_hint": "Nur Geräte derselben Familie sehen sich. Du koppelst jedes Gerät einmal.",
+	"family_hint": "Nur Geräte derselben Familie sehen sich. Du koppelst jedes Gerät einmal, und es merkt sich das, bis es sie verlässt.",
 	"family_start": "Ich bin das erste",
 	"family_start_description": "Ich gründe eine neue Familie.",
 	"family_join": "Es gibt schon andere",
@@ -30,7 +30,7 @@
 	"family_welcome_hint": "Das geht auch später, in den Einstellungen jedes Geräts der Familie.",
 	"family_add": "Gerät hinzufügen",
 	"family_leave": "Familie verlassen",
-	"family_leave_question": "Dieses Gerät sieht die anderen dann nicht mehr und braucht einen neuen Code von ihnen, um zurückzukommen.",
+	"family_leave_question": "Dieses Gerät vergisst dann die Familie, seinen Namen und alle Einstellungen. Um zurückzukommen, braucht es einen neuen Code von den anderen.",
 	"family_stay": "Bleiben",
 	"invitation_scan": "Scann das mit der Kamera des neuen Geräts",
 	"invitation_qr_code": "QR-Code, der ein weiteres Gerät in die Familie holt",
@@ -74,5 +74,7 @@
 	"camera_error_hint": "Es ist ein Fehler aufgetreten. Vielleicht hilft dir diese Meldung: {error}",
 	"own_picture": "Du",
 	"watching": "{name} schaut zu",
-	"sound_blocked": "Der Ton ist aus! Tipp hier, um {name} zu hören"
+	"sound_blocked": "Der Ton ist aus! Tipp hier, um {name} zu hören",
+	"legal_privacy": "Datenschutz",
+	"legal_imprint": "Impressum"
 }

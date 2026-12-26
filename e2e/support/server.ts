@@ -40,8 +40,12 @@ export class Client {
 	}: Identity = {}) {
 		this.uuid = uuid;
 		this.family = family;
-		const url = `ws://${HOST}/api/connect?version=${version}&uuid=${this.uuid}`;
-		this.socket = new WebSocket(url, ['yuzukam', `room.${family.roomId}`]);
+		const url = `ws://${HOST}/api/connect?version=${version}`;
+		this.socket = new WebSocket(url, [
+			'yuzukam',
+			`room.${family.roomId}`,
+			`device.${uuid}`,
+		]);
 		this.socket.addEventListener('message', (event) => {
 			this.work = this.work.then(async () => {
 				this.received.push(await this.unseal(JSON.parse(event.data)));
@@ -141,12 +145,12 @@ export function requestConnection(
 	headers: OutgoingHttpHeaders,
 	uuid: string = crypto.randomUUID(),
 ): Promise<number> {
-	const path = `/api/connect?version=${APP_VERSION}&uuid=${uuid}`;
+	const path = `/api/connect?version=${APP_VERSION}`;
 	const handshake = {
 		Connection: 'Upgrade',
 		Upgrade: 'websocket',
 		'Sec-WebSocket-Version': '13',
-		'Sec-WebSocket-Protocol': `yuzukam, room.${FAMILY.roomId}`,
+		'Sec-WebSocket-Protocol': `yuzukam, room.${FAMILY.roomId}, device.${uuid}`,
 		'Sec-WebSocket-Key': btoa('sixteen bytes ..'),
 	};
 
