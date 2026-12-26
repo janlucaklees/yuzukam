@@ -4,12 +4,6 @@ on:
   push:
     branches: [master]
 
-# One after the other, so that `stable` never has to go back. Of those
-# that wait, GitHub keeps only the newest.
-concurrency:
-  group: master
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -36,7 +30,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - run: git push origin HEAD:refs/heads/stable
+      # When a newer commit was faster, `stable` contains this one already.
+      - run: |
+          git push origin HEAD:refs/heads/stable || {
+            git fetch origin stable
+            git merge-base --is-ancestor HEAD FETCH_HEAD
+          }
       # A push with the workflow's own token starts no other workflow.
       - run: gh workflow run image.yml --ref stable
         env:
