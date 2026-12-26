@@ -18,10 +18,16 @@ interface SignalingSocketEventMap {
 	error: [error: Event];
 }
 
-type MessageEventMap = { [K in keyof SignalingEventMap]: [message: SignalingEventMap[K]] };
+type MessageEventMap = {
+	[K in keyof SignalingEventMap]: [message: SignalingEventMap[K]];
+};
 
 /** What only the server has to say. Everything else comes from other devices, and is sealed. */
-const SERVER_SUBJECTS = ['connection-confirmed', 'client-connected', 'client-disconnected'];
+const SERVER_SUBJECTS = [
+	'connection-confirmed',
+	'client-connected',
+	'client-disconnected',
+];
 
 // In milliseconds.
 const RECONNECT_DELAY = 3000;
@@ -58,15 +64,21 @@ export default class SignalingSocket {
 
 	constructor(
 		private readonly clientUuid: string,
-		private readonly secrets: RoomSecrets
+		private readonly secrets: RoomSecrets,
 	) {
 		this.endpoint = `ws${location.protocol.replace('http', '')}//${location.host}/api/connect?version=${__APP_VERSION__}&uuid=${clientUuid}`;
 		this.socket = this.createSocket();
-		this.signOfLifeTimer = setInterval(() => this.checkSignOfLife(), SIGN_OF_LIFE_INTERVAL);
+		this.signOfLifeTimer = setInterval(
+			() => this.checkSignOfLife(),
+			SIGN_OF_LIFE_INTERVAL,
+		);
 	}
 
 	private createSocket(): WebSocket {
-		const socket = new WebSocket(this.endpoint, toProtocols(this.secrets.roomId));
+		const socket = new WebSocket(
+			this.endpoint,
+			toProtocols(this.secrets.roomId),
+		);
 		this.isWaitingForSignOfLife = false;
 
 		socket.addEventListener('open', () => {
@@ -79,9 +91,13 @@ export default class SignalingSocket {
 			this.enqueueIncoming(() => this.handleMessage(data));
 		});
 
-		socket.addEventListener('error', (error) => this.events.dispatch('error', [error]));
+		socket.addEventListener('error', (error) =>
+			this.events.dispatch('error', [error]),
+		);
 
-		socket.addEventListener('close', ({ code, reason }) => this.handleClose(socket, code, reason));
+		socket.addEventListener('close', ({ code, reason }) =>
+			this.handleClose(socket, code, reason),
+		);
 
 		return socket;
 	}
@@ -95,7 +111,10 @@ export default class SignalingSocket {
 		this.enqueueIncoming(() => this.events.dispatch('close', [code]));
 
 		// Reconnect, but only if it wasn't closed for a good reason.
-		if (code === CloseCodes.MULTIPLE_CONNECTIONS || code === CloseCodes.GRACEFUL_SHUTDOWN) {
+		if (
+			code === CloseCodes.MULTIPLE_CONNECTIONS ||
+			code === CloseCodes.GRACEFUL_SHUTDOWN
+		) {
 			console.log('Not reconnecting, reason: ', reason);
 			return;
 		}
@@ -153,22 +172,32 @@ export default class SignalingSocket {
 		}
 
 		// Not even from the server: it could hand a message back to its sender, or to the wrong device.
-		if (sender === this.clientUuid || (recipient !== 'all' && recipient !== this.clientUuid)) {
+		if (
+			sender === this.clientUuid ||
+			(recipient !== 'all' && recipient !== this.clientUuid)
+		) {
 			return;
 		}
 
 		const content = await this.secrets.open(
 			{ sender, recipient, subject },
-			payload as SealedPayload
+			payload as SealedPayload,
 		);
 		const parsedPayload = parsePayload(subject, content);
 		if (parsedPayload === null) {
-			console.warn('Ignored a message that no device of this room can have sent.');
+			console.warn(
+				'Ignored a message that no device of this room can have sent.',
+			);
 			return;
 		}
 
 		if (!this.isClosed) {
-			this.dispatchMessage({ sender, recipient, subject, payload: parsedPayload });
+			this.dispatchMessage({
+				sender,
+				recipient,
+				subject,
+				payload: parsedPayload,
+			});
 		}
 	}
 
@@ -182,7 +211,7 @@ export default class SignalingSocket {
 	public sendMessage<K extends keyof SignalingEventMap>(
 		recipient: string,
 		subject: K,
-		payload: SignalingEventMap[K]['payload']
+		payload: SignalingEventMap[K]['payload'],
 	): Promise<void> {
 		// What it says now: the object may be changed before its turn comes.
 		const content = JSON.parse(JSON.stringify(payload)) as object;
@@ -213,14 +242,14 @@ export default class SignalingSocket {
 
 	public onMessage<K extends keyof SignalingEventMap>(
 		subject: K,
-		callback: (message: SignalingEventMap[K]) => void
+		callback: (message: SignalingEventMap[K]) => void,
 	): void {
 		this.messages.on(subject, callback);
 	}
 
 	public on<K extends keyof SignalingSocketEventMap>(
 		type: K,
-		callback: Callback<SignalingSocketEventMap[K]>
+		callback: Callback<SignalingSocketEventMap[K]>,
 	): void {
 		this.events.on(type, callback);
 	}
@@ -233,6 +262,9 @@ export default class SignalingSocket {
 	public close(): void {
 		this.isClosed = true;
 		clearInterval(this.signOfLifeTimer);
-		this.socket.close(CloseCodes.GRACEFUL_SHUTDOWN, 'Connection closed: Graceful shutdown.');
+		this.socket.close(
+			CloseCodes.GRACEFUL_SHUTDOWN,
+			'Connection closed: Graceful shutdown.',
+		);
 	}
 }

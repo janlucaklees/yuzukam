@@ -1,6 +1,9 @@
 import { writable, type Writable } from 'svelte/store';
 
-export default function createPersistentRune<T>(key: string, defaultValue: T): Writable<T> {
+export default function createPersistentRune<T>(
+	key: string,
+	defaultValue: T,
+): Writable<T> {
 	if (localStorage.getItem(key) === null) {
 		localStorage.setItem(key, JSON.stringify(defaultValue));
 	}

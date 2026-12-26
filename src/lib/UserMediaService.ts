@@ -39,15 +39,21 @@ const enabledState = loadEnabledState();
 
 function isGone(
 	constraint: MediaStreamConstraints['audio' | 'video'],
-	availableDevices: MediaDeviceInfo[]
+	availableDevices: MediaDeviceInfo[],
 ): boolean {
-	if (typeof constraint !== 'object' || typeof constraint.deviceId !== 'object') {
+	if (
+		typeof constraint !== 'object' ||
+		typeof constraint.deviceId !== 'object'
+	) {
 		return false;
 	}
 
 	const { exact } = constraint.deviceId as ConstrainDOMStringParameters;
 
-	return exact !== undefined && !availableDevices.some(({ deviceId }) => deviceId === exact);
+	return (
+		exact !== undefined &&
+		!availableDevices.some(({ deviceId }) => deviceId === exact)
+	);
 }
 
 export default class UserMediaService {
@@ -57,20 +63,22 @@ export default class UserMediaService {
 		audio: {
 			echoCancellation: true,
 			noiseSuppression: true,
-			autoGainControl: true
+			autoGainControl: true,
 		},
 		video: {
 			width: { ideal: 640 },
 			height: { ideal: 360 },
-			frameRate: { ideal: 12 }
-		}
+			frameRate: { ideal: 12 },
+		},
 	};
 
 	private stream: MediaStream | undefined;
 
 	private latestRestart = 0;
 
-	public async updateConstraints(constraints: MediaStreamConstraints): Promise<void> {
+	public async updateConstraints(
+		constraints: MediaStreamConstraints,
+	): Promise<void> {
 		this.constraints = Object.assign(this.constraints, constraints);
 
 		await this.restartStream();
@@ -90,8 +98,12 @@ export default class UserMediaService {
 	}
 
 	private applyEnabledState(stream: MediaStream | undefined): void {
-		stream?.getAudioTracks().forEach((track) => (track.enabled = enabledState.audio));
-		stream?.getVideoTracks().forEach((track) => (track.enabled = enabledState.video));
+		stream
+			?.getAudioTracks()
+			.forEach((track) => (track.enabled = enabledState.audio));
+		stream
+			?.getVideoTracks()
+			.forEach((track) => (track.enabled = enabledState.video));
 	}
 
 	private async restartStream(): Promise<void> {
@@ -124,7 +136,7 @@ export default class UserMediaService {
 					console.log('Restarting local camera feed...');
 
 					void this.restartStream();
-				})
+				}),
 			);
 
 			this.eventSystem.dispatch('stream', [stream]);
@@ -154,7 +166,7 @@ export default class UserMediaService {
 			// Better any microphone or camera than none, but only in place of the one that is gone.
 			return navigator.mediaDevices.getUserMedia({
 				audio: isAudioGone ? true : audio,
-				video: isVideoGone ? true : video
+				video: isVideoGone ? true : video,
 			});
 		}
 	}
@@ -166,7 +178,7 @@ export default class UserMediaService {
 
 	public on<K extends keyof UserMediaServiceEventMap>(
 		type: K,
-		callback: Callback<UserMediaServiceEventMap[K]>
+		callback: Callback<UserMediaServiceEventMap[K]>,
 	): void {
 		this.eventSystem.on(type, callback);
 	}

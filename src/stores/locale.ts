@@ -5,7 +5,7 @@ import {
 	extractLocaleFromNavigator,
 	isLocale,
 	overwriteGetLocale,
-	type Locale
+	type Locale,
 } from '$paraglide/runtime';
 
 import createPersistentRune from '$stores/persistentStore';
@@ -14,7 +14,7 @@ import createPersistentRune from '$stores/persistentStore';
 export const chosenLocale = createPersistentRune<Locale | null>('locale', null);
 
 export const locale = derived(chosenLocale, (chosen) =>
-	isLocale(chosen) ? chosen : (extractLocaleFromNavigator() ?? baseLocale)
+	isLocale(chosen) ? chosen : (extractLocaleFromNavigator() ?? baseLocale),
 );
 
 // Every text asks for the language when it is shown. Reading it from a rune makes the text follow a

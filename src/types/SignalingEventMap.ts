@@ -27,4 +27,9 @@ interface SignalingEventMap {
 	presence: Message<'presence', Presence>;
 }
 
-export { type JoinAnswer, type JoinRequest, type Presence, type SignalingEventMap };
+export {
+	type JoinAnswer,
+	type JoinRequest,
+	type Presence,
+	type SignalingEventMap,
+};

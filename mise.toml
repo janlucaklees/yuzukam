@@ -1,15 +1,156 @@
-[tasks."test:smoke"]
-description = "Smoke tests against the production image, in a throwaway stack (every commit, and before an image is published)"
-run = "e2e/scripts/run.sh smoke"
+[vars]
+nix = "nix develop --quiet --no-warn-dirty -c"
 
-[tasks."test:regression"]
-description = "The full test suite against the production image, in a throwaway stack (every night)"
-run = "e2e/scripts/run.sh regression"
+[env]
+PROJECT = "yuzukam"
+# The branch as a host name: feat/new-login becomes feat-new-login.
+BRANCH = "{{ exec(command='(git branch --show-current | grep . || echo detached) | tr A-Z a-z | sed -E \"s/[^a-z0-9]+/-/g; s/^-+//\" | cut -c1-40 | sed -E \"s/-+$//\"') }}"
+HOST_UID = "{{ exec(command='id -u') }}"
+HOST_GID = "{{ exec(command='id -g') }}"
+
+[tasks.init]
+description = "Make a fresh clone or worktree ready to work"
+depends = ["hooks", "deps"]
+
+[tasks.hooks]
+description = "Install the commit hooks"
+run = "lefthook install --reset-hooks-path"
+
+[tasks.deps]
+description = "Install the packages, of the app and of its tests"
+depends = ["network"]
+sources = ["package.json", "bun.lock", "e2e/package.json", "e2e/bun.lock"]
+outputs = ["node_modules/.installed"]
+run = [
+	"docker compose run --rm -T --no-deps frontend bun install --frozen-lockfile",
+	"docker compose run --rm -T --no-deps -w /app/e2e frontend bun install --frozen-lockfile",
+	"touch node_modules/.installed",
+]
+
+[tasks.generate]
+description = "Write the code that is made from the texts and the routes"
+depends = ["deps"]
+run = ["{{vars.nix}} bun run --bun compile:messages", "{{vars.nix}} bun --bun svelte-kit sync"]
+
+[tasks.network]
+description = "Create the network of the machine's Traefik where it is missing (CI)"
+run = "docker network inspect traefik_network >/dev/null 2>&1 || docker network create traefik_network"
+
+# --- Run -------------------------------------------------------------------
+
+[tasks.start]
+description = "Start the project and print its address"
+depends = ["generate"]
+run = [
+	"docker compose up -d --wait",
+	"curl -fsS -o /dev/null --retry 20 --retry-delay 1 --retry-all-errors http://$BRANCH.$PROJECT.localhost/api/status http://$BRANCH.$PROJECT.localhost 2>/dev/null",
+	"echo http://$BRANCH.$PROJECT.localhost",
+]
+
+[tasks.stop]
+description = "Stop the project"
+run = "docker compose stop"
+
+[tasks.logs]
+description = "Follow the logs"
+run = "docker compose logs -f"
+
+[tasks.remove]
+description = "Remove the containers of this checkout"
+run = "docker compose down -v"
 
 [tasks.try]
-description = "Run this checkout over HTTPS, to try it on other devices in the home network"
+description = "Run the production image over HTTPS, to try it on other devices in the home network"
 run = "scripts/try.sh start"
 
 [tasks."try:stop"]
 description = "End what `mise run try` has started"
 run = "scripts/try.sh stop"
+
+[tasks.build]
+description = "Build the server and the frontend"
+depends = ["generate"]
+run = ["{{vars.nix}} bun run build:server", "{{vars.nix}} bun run --bun build:frontend"]
+
+[tasks."font:japanese"]
+description = "Cut the Japanese font to the characters in use, when `lint:messages` misses some"
+run = ["{{vars.nix}} bun scripts/build-japanese-font.ts", "mise run format src/japanese-font.css"]
+
+# --- Check -----------------------------------------------------------------
+
+[tasks.check]
+description = "Everything a pull request has to pass"
+run = [
+	{ task = "format:check" },
+	{ task = "lint" },
+	{ task = "typecheck" },
+	{ task = "reuse" },
+	{ task = "build" },
+]
+
+[tasks.format]
+description = "Format everything, or only the given files"
+depends = ["deps"]
+run = "{{vars.nix}} treefmt --quiet --no-cache"
+
+[tasks."format:check"]
+description = "Fail when a file is not formatted"
+depends = ["deps"]
+run = "{{vars.nix}} treefmt --ci"
+
+[tasks.lint]
+description = "Run every linter"
+# One after the other: Nix shells that start at the same time block each other.
+run = "mise run --jobs 1 'lint:*'"
+
+[tasks."lint:code"]
+depends = ["generate"]
+run = "{{vars.nix}} bun --bun eslint --max-warnings 0 ."
+
+[tasks."lint:messages"]
+description = "Check that every language has every text, and the font every character"
+run = "{{vars.nix}} bun run check:messages"
+
+[tasks."lint:shell"]
+run = "git ls-files -z '*.sh' | xargs -0r {{vars.nix}} shellcheck"
+
+[tasks."lint:yaml"]
+run = "git ls-files -z '*.yml' '*.yaml' | xargs -0r {{vars.nix}} yamllint --strict"
+
+[tasks."lint:markdown"]
+run = [
+	"git ls-files -z '*.md' ':!CHANGELOG.md' | xargs -0r {{vars.nix}} markdownlint-cli2 --no-globs",
+	"git ls-files -z '*.md' ':!CHANGELOG.md' | xargs -0r {{vars.nix}} lychee --offline --include-fragments --no-progress --quiet",
+]
+
+[tasks."lint:docker"]
+run = "git ls-files -z '*Dockerfile*' | xargs -0r {{vars.nix}} hadolint --failure-threshold warning --ignore DL3008 --ignore DL3018"
+
+[tasks."lint:workflows"]
+run = ["{{vars.nix}} actionlint", "{{vars.nix}} zizmor --offline --quiet --min-severity medium .github/workflows"]
+
+[tasks."lint:nix"]
+run = "{{vars.nix}} deadnix --fail --no-lambda-pattern-names flake.nix"
+
+[tasks.typecheck]
+description = "Check the types"
+depends = ["generate"]
+run = [
+	"{{vars.nix}} bun --bun svelte-check --tsconfig ./tsconfig.json",
+	"{{vars.nix}} bun --bun tsc -p src-server",
+	"{{vars.nix}} bun --bun tsc -p e2e",
+]
+
+[tasks.reuse]
+description = "Check that every file has a licence"
+run = "{{vars.nix}} reuse lint --quiet || {{vars.nix}} reuse lint"
+
+# --- Test ------------------------------------------------------------------
+
+[tasks."test:smoke"]
+description = "The short set, against the production image: on every commit and before stable moves"
+run = "e2e/scripts/run.sh smoke"
+
+[tasks."test:regression"]
+description = "Every test, against the production image: at night"
+run = "e2e/scripts/run.sh regression"

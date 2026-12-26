@@ -1,6 +1,10 @@
 import { get, writable } from 'svelte/store';
 
-import { forgetSecret, loadSecret, saveSecret } from '$lib/family/familyStorage';
+import {
+	forgetSecret,
+	loadSecret,
+	saveSecret,
+} from '$lib/family/familyStorage';
 import RoomSecrets from '$lib/family/RoomSecrets';
 
 const SECRET_LENGTH = 32;
@@ -37,7 +41,9 @@ export async function recallFamily(): Promise<void> {
 	await enter(secret);
 }
 
-export async function joinFamily(secret: Uint8Array<ArrayBuffer>): Promise<void> {
+export async function joinFamily(
+	secret: Uint8Array<ArrayBuffer>,
+): Promise<void> {
 	await saveSecret(secret).catch((error: unknown) => console.error(error));
 	await enter(secret);
 }

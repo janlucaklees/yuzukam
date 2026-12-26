@@ -80,7 +80,15 @@ log of who connects.
 
 ## Development
 
-`make start` runs Yuzukam on <http://localhost:5173>. You need Docker.
+You need [mise](https://mise.jdx.dev), Docker, [Nix](https://nixos.org), lefthook, reuse, and
+[Traefik](https://traefik.io) on port 80 with the Docker network `traefik_network`.
+
+```bash
+mise trust && mise run init && mise run start
+```
+
+It prints the address, which has the name of the branch in it, so several checkouts can run at the same time.
+`mise tasks` lists everything else.
 
 Browsers give out camera and microphone only on `localhost` or over HTTPS. To try your checkout on other devices
 in your network, such as your phone, start it with a certificate of its own:
@@ -100,15 +108,14 @@ unchanged; otherwise the server refuses its own page as a foreign one.
 The texts are in `messages/`, one file per language, and
 [Paraglide](https://paraglidejs.com) turns them into typed functions with each start and build. Where a
 text has several lines, the app shows one of them at random. A build fails when a language lacks a text,
-or when the Japanese font lacks a character. For the latter, run `scripts/build-japanese-font.sh`.
+or when the Japanese font lacks a character. For the latter, run `mise run font:japanese`.
 
 To add a language, add its file, name it in `project.inlang/settings.json`, and add it to the choice in
 `src/components/Settings.svelte`.
 
 ## Tests
 
-The end-to-end tests run in Chromium, a few in Firefox, against the production image built from your checkout. You need
-[mise](https://mise.jdx.dev) and Docker; everything else is in containers.
+The end-to-end tests run in Chromium, a few in Firefox, against the production image built from your checkout.
 
 ```bash
 mise run test:smoke       # the most important cases; also on every commit

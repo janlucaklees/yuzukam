@@ -291,7 +291,7 @@ English in every other case of this document.
 
 In L-7 the test decides in place of chance which variant is shown, and keeps the app from reaching the server for
 the server that does not answer. That no text is missing in a language,
-and that the Japanese font has every character, `bun run check:messages` makes sure in every build.
+and that the Japanese font has every character, `mise run lint:messages` and every build make sure.
 
 ## Privacy
 

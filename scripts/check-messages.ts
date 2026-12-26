@@ -5,7 +5,9 @@
 import { join } from 'node:path';
 
 const root = join(import.meta.dir, '..');
-const { baseLocale, locales } = await Bun.file(join(root, 'project.inlang/settings.json')).json();
+const { baseLocale, locales } = await Bun.file(
+	join(root, 'project.inlang/settings.json'),
+).json();
 
 type Messages = Record<string, string>;
 
@@ -29,28 +31,33 @@ function compare(locale: string, messages: Messages, base: Messages): string[] {
 			return [`${locale}: "${key}" has an empty line`];
 		}
 		if (listValues(messages[key]) !== listValues(base[key])) {
-			return [`${locale}: "${key}" needs the values ${listValues(base[key]) || '(none)'}`];
+			return [
+				`${locale}: "${key}" needs the values ${listValues(base[key]) || '(none)'}`,
+			];
 		}
 		return [];
 	});
 }
 
-async function findCharactersWithoutFont(messages: Messages): Promise<string[]> {
+async function findCharactersWithoutFont(
+	messages: Messages,
+): Promise<string[]> {
 	const styles = await Bun.file(join(root, 'src/japanese-font.css')).text();
 	const ranges = [...styles.matchAll(/U\+([0-9a-f]+)(?:-([0-9a-f]+))?/g)].map(
-		([, first, last = first]) => [parseInt(first, 16), parseInt(last, 16)]
+		([, first, last = first]) => [parseInt(first, 16), parseInt(last, 16)],
 	);
 	const isCovered = (code: number): boolean =>
 		// Latin comes from the font of the other languages.
-		code < 0x80 || ranges.some(([first, last]) => first <= code && code <= last);
+		code < 0x80 ||
+		ranges.some(([first, last]) => first <= code && code <= last);
 
 	const missing = [...new Set(Object.values(messages).join(''))].filter(
-		(character) => !isCovered(character.codePointAt(0)!)
+		(character) => !isCovered(character.codePointAt(0)!),
 	);
 
 	return missing.length === 0
 		? []
-		: [`ja: the font lacks ${missing.join(' ')}, run scripts/build-japanese-font.sh`];
+		: [`ja: the font lacks ${missing.join(' ')}, run "mise run font:japanese"`];
 }
 
 const base = await readMessages(baseLocale);

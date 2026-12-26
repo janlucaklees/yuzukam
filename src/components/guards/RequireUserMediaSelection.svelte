@@ -13,8 +13,12 @@
 
 	let isInitializing: boolean = $state(true);
 
-	const availableAudioDevices = $derived($mediaDevices.filter(({ kind }) => kind === 'audioinput'));
-	const availableVideoDevices = $derived($mediaDevices.filter(({ kind }) => kind === 'videoinput'));
+	const availableAudioDevices = $derived(
+		$mediaDevices.filter(({ kind }) => kind === 'audioinput'),
+	);
+	const availableVideoDevices = $derived(
+		$mediaDevices.filter(({ kind }) => kind === 'videoinput'),
+	);
 
 	let isDeviceSelectionRequired: boolean | undefined = $state(undefined);
 
@@ -28,8 +32,14 @@
 			return;
 		}
 
-		const audioDevice = determineMediaDevice(availableAudioDevices, $selectedAudioInput);
-		const videoDevice = determineMediaDevice(availableVideoDevices, $selectedVideoInput);
+		const audioDevice = determineMediaDevice(
+			availableAudioDevices,
+			$selectedAudioInput,
+		);
+		const videoDevice = determineMediaDevice(
+			availableVideoDevices,
+			$selectedVideoInput,
+		);
 
 		if (audioDevice && videoDevice) {
 			// Persist the devices to be used. One that is still hidden has no id, and must not replace what
@@ -47,7 +57,7 @@
 
 	function onConfirm({
 		selectedAudioInputId,
-		selectedVideoInputId
+		selectedVideoInputId,
 	}: {
 		selectedAudioInputId: string;
 		selectedVideoInputId: string;
@@ -60,5 +70,9 @@
 {#if isDeviceSelectionRequired === false}
 	{@render children()}
 {:else if isDeviceSelectionRequired === true}
-	<UserMediaSelect {availableAudioDevices} {availableVideoDevices} {onConfirm} />
+	<UserMediaSelect
+		{availableAudioDevices}
+		{availableVideoDevices}
+		{onConfirm}
+	/>
 {/if}

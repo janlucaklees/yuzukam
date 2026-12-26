@@ -9,13 +9,17 @@ export type Entrance = {
 };
 
 /** Opens an entrance on a port of its own. Pages under localhost may use camera and microphone. */
-export async function openEntrance(host: string | undefined): Promise<Entrance> {
+export async function openEntrance(
+	host: string | undefined,
+): Promise<Entrance> {
 	const sockets = new Set<Socket>();
 	let target = host;
 
 	const track = (socket: Socket): Socket => {
 		sockets.add(socket);
-		return socket.on('close', () => sockets.delete(socket)).on('error', () => socket.destroy());
+		return socket
+			.on('close', () => sockets.delete(socket))
+			.on('error', () => socket.destroy());
 	};
 
 	const server = createServer((incoming) => {
@@ -44,6 +48,6 @@ export async function openEntrance(host: string | undefined): Promise<Entrance> 
 		close: () => {
 			leadTo(undefined);
 			server.close();
-		}
+		},
 	};
 }

@@ -1,9 +1,11 @@
 export default function determineMediaDevice(
 	availableDevices: MediaDeviceInfo[],
-	preferredDeviceId: string
+	preferredDeviceId: string,
 ): MediaDeviceInfo | undefined {
 	// If preferrred device is in list of available devices, just return that device.
-	const matchingDevice = availableDevices.find((device) => device.deviceId === preferredDeviceId);
+	const matchingDevice = availableDevices.find(
+		(device) => device.deviceId === preferredDeviceId,
+	);
 	if (matchingDevice) {
 		return matchingDevice;
 	}

@@ -3,11 +3,6 @@ services:
   app:
     build: ..
     user: '${HOST_UID:?start this through mise}:${HOST_GID:?start this through mise}'
-    healthcheck:
-      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
-      interval: 1s
-      timeout: 2s
-      retries: 30
     # Starts the server again five seconds after a test has ended it.
     init: true
     command: ['sh', '-c', 'while :; do bun run server.js; sleep 5; done']

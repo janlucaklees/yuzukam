@@ -14,18 +14,19 @@
 
 	let { onSelect }: Props = $props();
 
-	const options: { mode: ClientType; label: string; description: string }[] = $derived([
-		{
-			mode: 'camera',
-			label: m.mode_camera(),
-			description: m.mode_camera_description()
-		},
-		{
-			mode: 'monitor',
-			label: m.mode_monitor(),
-			description: m.mode_monitor_description()
-		}
-	]);
+	const options: { mode: ClientType; label: string; description: string }[] =
+		$derived([
+			{
+				mode: 'camera',
+				label: m.mode_camera(),
+				description: m.mode_camera_description(),
+			},
+			{
+				mode: 'monitor',
+				label: m.mode_monitor(),
+				description: m.mode_monitor_description(),
+			},
+		]);
 </script>
 
 <Message

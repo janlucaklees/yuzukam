@@ -16,11 +16,18 @@ function without(...kinds: Kind[]): (context: BrowserContext) => Promise<void> {
 			}
 			const missing = (): string[] =>
 				(window as unknown as { missingKinds: string[] }).missingKinds;
-			const enumerate = navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices);
-			navigator.mediaDevices.enumerateDevices = async (): Promise<MediaDeviceInfo[]> =>
-				(await enumerate()).filter(({ kind }) => !missing().includes(kind));
-			const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-			navigator.mediaDevices.getUserMedia = async (constraints): Promise<MediaStream> => {
+			const enumerate = navigator.mediaDevices.enumerateDevices.bind(
+				navigator.mediaDevices,
+			);
+			navigator.mediaDevices.enumerateDevices = async (): Promise<
+				MediaDeviceInfo[]
+			> => (await enumerate()).filter(({ kind }) => !missing().includes(kind));
+			const open = navigator.mediaDevices.getUserMedia.bind(
+				navigator.mediaDevices,
+			);
+			navigator.mediaDevices.getUserMedia = async (
+				constraints,
+			): Promise<MediaStream> => {
 				if (
 					(constraints?.video && missing().includes('videoinput')) ||
 					(constraints?.audio && missing().includes('audioinput'))
@@ -41,20 +48,36 @@ async function plugIn(page: Page): Promise<void> {
 }
 
 for (const { id, title, missing, message } of [
-	{ id: 'G-1', title: 'a camera', missing: ['videoinput'], message: 'has no camera.' },
-	{ id: 'G-2', title: 'a microphone', missing: ['audioinput'], message: 'has no microphone.' },
+	{
+		id: 'G-1',
+		title: 'a camera',
+		missing: ['videoinput'],
+		message: 'has no camera.',
+	},
+	{
+		id: 'G-2',
+		title: 'a microphone',
+		missing: ['audioinput'],
+		message: 'has no microphone.',
+	},
 	{
 		id: 'G-3',
 		title: 'both',
 		missing: ['videoinput', 'audioinput'],
-		message: 'is missing a camera, a microphone or both.'
-	}
+		message: 'is missing a camera, a microphone or both.',
+	},
 ] satisfies { id: string; title: string; missing: Kind[]; message: string }[]) {
-	test(`${id} a device without ${title} is told so and can watch`, async ({ devices }) => {
+	test(`${id} a device without ${title} is told so and can watch`, async ({
+		devices,
+	}) => {
 		const camera = await devices.openCamera('Nursery');
-		const device = await devices.openNewDevice({ prepare: without(...missing) });
+		const device = await devices.openNewDevice({
+			prepare: without(...missing),
+		});
 		await device.page.getByTestId('mode-selection-camera').click();
-		await expect(device.page.getByTestId('message-no-device')).toContainText(message);
+		await expect(device.page.getByTestId('message-no-device')).toContainText(
+			message,
+		);
 		await expect(device.page.getByTestId('device-selection')).toHaveCount(0);
 
 		await device.page.getByTestId('keep-with-me').click();
@@ -67,17 +90,23 @@ for (const { id, title, missing, message } of [
 }
 
 for (const { id, title, prepare } of [
-	{ id: 'G-4', title: 'after the permission was given', prepare: without('videoinput') },
+	{
+		id: 'G-4',
+		title: 'after the permission was given',
+		prepare: without('videoinput'),
+	},
 	{
 		id: 'G-6',
 		title: 'before the permission was given',
 		prepare: async (context: BrowserContext) => {
 			await without('videoinput')(context);
 			await leavePermissionUndecided(context);
-		}
-	}
+		},
+	},
 ]) {
-	test(`${id} a camera plugged in later is noticed, ${title}`, async ({ devices }) => {
+	test(`${id} a camera plugged in later is noticed, ${title}`, async ({
+		devices,
+	}) => {
 		const { page } = await devices.openUnpreparedCamera('Nursery', { prepare });
 		await expect(page.getByTestId('message-no-device')).toBeVisible();
 
@@ -89,10 +118,12 @@ for (const { id, title, prepare } of [
 }
 
 test('G-7 a browser that lists nothing before the permission is given can send', async ({
-	devices
+	devices,
 }) => {
 	const monitor = await devices.openMonitor('Kitchen');
-	const camera = await devices.openCamera('Nursery', { prepare: leavePermissionUndecided });
+	const camera = await devices.openCamera('Nursery', {
+		prepare: leavePermissionUndecided,
+	});
 
 	await expectMovingPicture(screenOf(monitor, camera));
 });

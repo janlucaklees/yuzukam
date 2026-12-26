@@ -1,0 +1,42 @@
+name: Master
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - uses: jdx/mise-action@v5
+      - run: mise run check
+      - run: mise run test:smoke
+
+  promote:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # When a newer commit was faster, `stable` contains this one already.
+      - run: |
+          git push origin HEAD:refs/heads/stable || {
+            git fetch origin stable
+            git merge-base --is-ancestor HEAD FETCH_HEAD
+          }
+      # A push with the workflow's own token starts no other workflow.
+      - run: gh workflow run image.yml --ref stable
+        env:
+          GH_TOKEN: ${{ github.token }}

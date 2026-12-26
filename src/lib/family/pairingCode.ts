@@ -21,7 +21,8 @@ export function parsePairingCode(input: string): string | null {
 		.replace(/[IL]/g, '1');
 
 	const isCode =
-		code.length === CODE_LENGTH && [...code].every((character) => ALPHABET.includes(character));
+		code.length === CODE_LENGTH &&
+		[...code].every((character) => ALPHABET.includes(character));
 	return isCode ? code : null;
 }
 

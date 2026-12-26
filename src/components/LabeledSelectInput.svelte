@@ -10,7 +10,14 @@
 		testId?: string;
 	}
 
-	let { value = $bindable(), label, placeholder, options, labelClass, testId }: Props = $props();
+	let {
+		value = $bindable(),
+		label,
+		placeholder,
+		options,
+		labelClass,
+		testId,
+	}: Props = $props();
 </script>
 
 <label

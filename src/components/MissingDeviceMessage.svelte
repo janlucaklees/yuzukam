@@ -17,7 +17,7 @@
 	const HINTS: Record<MissingDevice, () => string> = {
 		camera: m.missing_device_hint_camera,
 		microphone: m.missing_device_hint_microphone,
-		'camera-or-microphone': m.missing_device_hint_camera_or_microphone
+		'camera-or-microphone': m.missing_device_hint_camera_or_microphone,
 	};
 </script>
 

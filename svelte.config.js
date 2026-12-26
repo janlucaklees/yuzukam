@@ -8,7 +8,7 @@ const config = {
 	preprocess: vitePreprocess(),
 
 	compilerOptions: {
-		runes: true // or false, to keep legacy reactivity by default
+		runes: true, // or false, to keep legacy reactivity by default
 	},
 
 	kit: {
@@ -17,16 +17,16 @@ const config = {
 			assets: 'build/frontend',
 			fallback: undefined,
 			precompress: false,
-			strict: true
+			strict: true,
 		}),
 		alias: {
 			$paraglide: 'src/paraglide',
 			$components: 'src/components',
 			$lib: 'src/lib',
 			$types: 'src/types',
-			$stores: 'src/stores'
-		}
-	}
+			$stores: 'src/stores',
+		},
+	},
 };
 
 export default config;

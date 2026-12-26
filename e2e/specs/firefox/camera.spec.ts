@@ -6,19 +6,21 @@ import {
 	expectOwnPicture,
 	openSettings,
 	screenOf,
-	test
+	test,
 } from '../../support/devices';
 import { expectBlackPicture, expectMovingPicture } from '../../support/media';
 
 function storedDevices(page: Page): Promise<(string | null)[]> {
 	return page.evaluate(() => [
 		localStorage.getItem('selectedAudioInput'),
-		localStorage.getItem('selectedVideoInput')
+		localStorage.getItem('selectedVideoInput'),
 	]);
 }
 
 // Firefox lists devices without an id until the page has used them once, so after every load.
-test('U-16 a camera in Firefox starts, and starts again after a reload', async ({ devices }) => {
+test('U-16 a camera in Firefox starts, and starts again after a reload', async ({
+	devices,
+}) => {
 	const { page } = await devices.openUnpreparedCamera('Nursery');
 	await expectOwnPicture(page);
 	const chosen = await storedDevices(page);
@@ -32,11 +34,17 @@ test('U-16 a camera in Firefox starts, and starts again after a reload', async (
 	}
 
 	await openSettings(page);
-	expect(await chosenIn(page.getByTestId('settings-microphone'))).toBe('Default Audio Device');
-	expect(await chosenIn(page.getByTestId('settings-camera'))).toBe('Default Video Device');
+	expect(await chosenIn(page.getByTestId('settings-microphone'))).toBe(
+		'Default Audio Device',
+	);
+	expect(await chosenIn(page.getByTestId('settings-camera'))).toBe(
+		'Default Video Device',
+	);
 });
 
-test('U-17 what is switched off in Firefox stays off after a reload', async ({ devices }) => {
+test('U-17 what is switched off in Firefox stays off after a reload', async ({
+	devices,
+}) => {
 	const camera = await devices.openUnpreparedCamera('Nursery');
 	const monitor = await devices.openMonitor('Kitchen');
 	const screen = screenOf(monitor, camera);
@@ -49,7 +57,10 @@ test('U-17 what is switched off in Firefox stays off after a reload', async ({ d
 
 	await expectOwnPicture(camera.page);
 	for (const button of ['toggle-camera', 'toggle-microphone']) {
-		await expect(camera.page.getByTestId(button)).toHaveAttribute('aria-pressed', 'false');
+		await expect(camera.page.getByTestId(button)).toHaveAttribute(
+			'aria-pressed',
+			'false',
+		);
 	}
 	await expectBlackPicture(camera.page.getByTestId('local-screen'));
 	await expectBlackPicture(screen);

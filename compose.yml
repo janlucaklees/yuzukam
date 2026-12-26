@@ -1,0 +1,44 @@
+name: ${PROJECT}-${BRANCH}
+
+# The checkout is mounted into both, so that a change shows at once.
+x-service: &service
+  image: oven/bun:1-slim
+  working_dir: /app
+  user: '${HOST_UID}:${HOST_GID}'
+  init: true
+  volumes: ['.:/app']
+  environment:
+    HOME: /tmp
+  networks:
+    # The project's own network comes first: every worktree is on
+    # traefik_network, under the same names.
+    default: { priority: 100 }
+    traefik_network: { priority: 10 }
+
+services:
+  server:
+    <<: *service
+    command: bun run dev:server
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik_network
+      # The longer rule wins, so everything else goes to the frontend.
+      - traefik.http.routers.${PROJECT}-${BRANCH}-server.rule=Host(`${BRANCH}.${PROJECT}.localhost`) && PathPrefix(`/api/`)
+      - traefik.http.routers.${PROJECT}-${BRANCH}-server.entrypoints=web
+      - traefik.http.routers.${PROJECT}-${BRANCH}-server.service=${PROJECT}-${BRANCH}-server
+      - traefik.http.services.${PROJECT}-${BRANCH}-server.loadbalancer.server.port=3000
+
+  frontend:
+    <<: *service
+    command: bun run dev:frontend
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik_network
+      - traefik.http.routers.${PROJECT}-${BRANCH}.rule=Host(`${BRANCH}.${PROJECT}.localhost`)
+      - traefik.http.routers.${PROJECT}-${BRANCH}.entrypoints=web
+      - traefik.http.routers.${PROJECT}-${BRANCH}.service=${PROJECT}-${BRANCH}
+      - traefik.http.services.${PROJECT}-${BRANCH}.loadbalancer.server.port=5173
+
+networks:
+  traefik_network:
+    external: true

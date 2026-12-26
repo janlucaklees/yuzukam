@@ -1,0 +1,37 @@
+name: Nightly
+
+# GitHub mails the owner when a scheduled run fails, and only then.
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v7
+      # Compared with the last finished run, not with a time: GitHub starts
+      # scheduled runs hours late, and a commit could fall between two of them.
+      - name: Has master changed since the last run?
+        id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh run list --workflow nightly.yml --branch master --status completed --limit 20 \
+            --json headSha,conclusion \
+            --jq 'map(select(.conclusion == "success" or .conclusion == "failure"))[0].headSha // ""')
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$last" != "$GITHUB_SHA" ]; then
+            echo 'run=true' >>"$GITHUB_OUTPUT"
+          fi
+      - uses: jdx/mise-action@v5
+        if: steps.changed.outputs.run
+      - run: mise run test:regression
+        if: steps.changed.outputs.run

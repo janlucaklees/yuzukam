@@ -1,12 +1,22 @@
 import type { Locator } from '@playwright/test';
 
 import { recordCaptures } from '../../support/captures';
-import { allRemoteScreens, expect, reopenDevice, screenOf, test } from '../../support/devices';
-import { expectMovingPicture, expectSound, refuseSoundUntilPressed } from '../../support/media';
+import {
+	allRemoteScreens,
+	expect,
+	reopenDevice,
+	screenOf,
+	test,
+} from '../../support/devices';
+import {
+	expectMovingPicture,
+	expectSound,
+	refuseSoundUntilPressed,
+} from '../../support/media';
 import {
 	breakVideoConnections,
 	expectVideoConnections,
-	restartServer
+	restartServer,
 } from '../../support/outages';
 
 /** The monitor plays the sound, and says so. */
@@ -15,17 +25,28 @@ async function expectAudible(screen: Locator): Promise<void> {
 	await expectMovingPicture(screen);
 	await expect(video).toHaveJSProperty('muted', false);
 	await expect(video).toHaveJSProperty('paused', false);
-	await expect(screen.getByTestId('toggle-sound')).toHaveAttribute('aria-pressed', 'true');
+	await expect(screen.getByTestId('toggle-sound')).toHaveAttribute(
+		'aria-pressed',
+		'true',
+	);
 	await expectSound(screen);
 }
 
 async function expectMuted(screen: Locator): Promise<void> {
 	await expectMovingPicture(screen);
-	await expect(screen.getByTestId('screen-video')).toHaveJSProperty('muted', true);
-	await expect(screen.getByTestId('toggle-sound')).toHaveAttribute('aria-pressed', 'false');
+	await expect(screen.getByTestId('screen-video')).toHaveJSProperty(
+		'muted',
+		true,
+	);
+	await expect(screen.getByTestId('toggle-sound')).toHaveAttribute(
+		'aria-pressed',
+		'false',
+	);
 }
 
-test('A-1 the sound is on again when the camera was reloaded', async ({ devices }) => {
+test('A-1 the sound is on again when the camera was reloaded', async ({
+	devices,
+}) => {
 	const camera = await devices.openCamera('Nursery');
 	const monitor = await devices.openMonitor('Kitchen');
 	const screen = screenOf(monitor, camera);
@@ -39,7 +60,9 @@ test('A-1 the sound is on again when the camera was reloaded', async ({ devices 
 	await expectAudible(screen);
 });
 
-test('A-2 only the camera that was heard is heard when it comes back', async ({ devices }) => {
+test('A-2 only the camera that was heard is heard when it comes back', async ({
+	devices,
+}) => {
 	const heard = await devices.openCamera('Nursery');
 	const silent = await devices.openCamera('Playroom');
 	const monitor = await devices.openMonitor('Kitchen');
@@ -71,9 +94,15 @@ test('A-3 sound that was switched off again stays off', async ({ devices }) => {
 	await expectMuted(screen);
 });
 
-test('A-4 the sound is on again after everything broke off', async ({ devices }) => {
-	const camera = await devices.openCamera('Nursery', { prepare: recordCaptures });
-	const monitor = await devices.openMonitor('Kitchen', { prepare: recordCaptures });
+test('A-4 the sound is on again after everything broke off', async ({
+	devices,
+}) => {
+	const camera = await devices.openCamera('Nursery', {
+		prepare: recordCaptures,
+	});
+	const monitor = await devices.openMonitor('Kitchen', {
+		prepare: recordCaptures,
+	});
 	const screen = screenOf(monitor, camera);
 	await screen.getByTestId('toggle-sound').click();
 	await expectAudible(screen);
@@ -85,16 +114,22 @@ test('A-4 the sound is on again after everything broke off', async ({ devices })
 	await expectAudible(screen);
 });
 
-test('A-5 a monitor that may not play the sound says so', async ({ devices }) => {
+test('A-5 a monitor that may not play the sound says so', async ({
+	devices,
+}) => {
 	const camera = await devices.openCamera('Nursery');
-	const monitor = await devices.openMonitor('Kitchen', { prepare: refuseSoundUntilPressed });
+	const monitor = await devices.openMonitor('Kitchen', {
+		prepare: refuseSoundUntilPressed,
+	});
 	const screen = screenOf(monitor, camera);
 	await screen.getByTestId('toggle-sound').click();
 	await expectAudible(screen);
 	await expect(screen.getByTestId('sound-blocked')).toHaveCount(0);
 
 	await monitor.page.reload();
-	await expect(screen.getByTestId('sound-blocked')).toContainText('The sound is off!');
+	await expect(screen.getByTestId('sound-blocked')).toContainText(
+		'The sound is off!',
+	);
 	await expectMuted(screen);
 
 	await screen.getByTestId('sound-blocked').click();
