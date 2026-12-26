@@ -1,6 +1,6 @@
 # Yuzukam
 
-A privacy-first, self-hosted baby monitor for your local network.
+A privacy-first baby monitor that runs in the browser. Nothing to install, nothing to host, no account.
 
 <p align="center">
 <img src="static/mockup/mockup.png" alt="A mockup illustration showing a laptop and a smartphone side by side. The laptop screen displays a cute baby wrapped in a blanket with a yuzu fruit for a head, labeled 'You' with the text 'Papa is watching' below. The smartphone shows the same baby image, labeled 'Yuzu-chan'. Above the laptop is the text 'Put this next to your child,' and above the phone is the text 'Keep watch on your phone,' with arrows pointing to each device.">
@@ -8,138 +8,92 @@ A privacy-first, self-hosted baby monitor for your local network.
 
 ## About
 
-Yuzukam is a baby monitoring web-app meant to be self hosted in your local network - no data
-stored, no cloud-connection, no subscriptions. Designed for privacy-minded parents that host their
-own stuff.
+Yuzukam turns devices you already have into a baby monitor. An old laptop next to the bed films, your phone
+shows the picture. You open the same web page on both and pair them once.
 
-## Setup
+One server delivers the app for everybody and introduces your devices to each other. Picture and sound go
+directly from device to device and never leave your home network.
 
-To use Yuzukam in your local network, some setup is required:
-Browsers block webcam and microphone access on non-secure pages.
-You’ll need to either enable HTTPS in your network or use a Chromium-based browser with a security
-exception.
+## Getting started
 
-The following steps walk you through the best option of using a official letsencrypt certificate for
-your local network.
+You need two devices in the same network, each with a current browser, and an internet connection.
 
-### 1. Prerequisites
+1. **Open Yuzukam on the first device** and choose “I’m the first”. It shows a QR code and a pairing code.
+2. **Scan the QR code with the second device**, or open Yuzukam there, choose “There are others” and type the
+   code. Then confirm.
+3. **Choose where each device stays:** “With the baby” films, “With me” shows the picture.
 
-- **A home server** (or any other always-on device on your LAN) to run Yuzukam on.
-- **A domain you own.**
-- **A DNS provider that lets you manage records programmatically** (i.e. has an API) - most do.
-- **A DNS server on your local network** that you control, e.g. AdGuard Home, Pi-hole, or your
-  router's built-in DNS settings.
+> ⚙️ Click the gear icon in the top right to give the device a name (e.g. “nursery” or your baby's name) or to
+> change where it stays.
 
-If you're already self-hosting things at home, there's a good chance you already have all of this.
+You do this once. From then on it is enough to open the page, or to unfold the laptop on which it is still open:
+the devices find each other again by themselves.
 
-### 2. Host Yuzukam
+- **More devices:** press “Add a device” in the settings of any paired device.
+- **Removing a device:** press “Leave the family” in its settings. If a device got lost, leave the family on all
+  the others and pair them anew. The lost one then no longer finds them.
 
-Run Yuzukam on your home server (or any other always-on device on your LAN) using Docker Compose or
-the containerization system of your choice. Setup a reverse proxy that terminates HTTPS, like
-Traefik - which also can create and renew the certificate automatically. The proxy has to pass on the
-`Host` header unchanged (Traefik does); otherwise Yuzukam refuses its own page as a foreign one.
-A detailed guide is in the making.
+## How it stays private
 
-Yuzukam takes two environment variables:
+**Picture and sound stay at home.** They go straight from one device to the other over WebRTC, encrypted. Yuzukam
+hands out and accepts only addresses of the home network, so there is no way for them to the internet, and none
+over the server. This also means that you can't watch from elsewhere.
 
-- `YUZUKAM_PIN` is required. It is what you enter once on every device. Choose it yourself, with at least
-  6 characters; letters and symbols are fine too. Without it the container stops right after the start,
-  again and again, and says why in its log (`docker compose logs yuzukam`).
-- `YUZUKAM_SECRET` is optional, but you want it. It is what Yuzukam recognises a device by that has
-  entered the PIN. You never enter it anywhere. Without one of at least 32 characters, every device
-  asks for the PIN again after each restart.
+**The server only introduces your devices to each other.** It delivers the web page and passes on the few messages
+with which two devices find each other. Everything else, such as the name and the battery level of a device, goes
+directly between the devices.
 
-```yaml
-services:
-  yuzukam:
-    image: ghcr.io/janlucaklees/yuzukam:latest
-    restart: unless-stopped
-    environment:
-      # Both from a file named .env next to this one.
-      YUZUKAM_PIN: '${YUZUKAM_PIN}'
-      YUZUKAM_SECRET: '${YUZUKAM_SECRET}'
-```
+**Not even the server can listen in or put itself in between.** Your devices share a secret that the server never
+gets. With it they encrypt every message they send over the server, and recognise whether a message really comes
+from the family. The keys that protect picture and sound are checked that way too. So nobody without the secret can
+pass themselves off as one of your devices.
 
-Put your PIN into the `.env` file:
+**The pairing code is only for pairing.** It works for one device and for ten minutes at most. It has
+far too many possibilities to try them all, even for the server. With it the new device receives the secret, encrypted. In the QR code it is in the part of the address that browsers don't send to
+the server. The secret itself is random, is never shown, and is stored encrypted, with a key that the browser does
+not give out.
 
-```bash
-YUZUKAM_PIN='your own PIN'
-```
+**Nothing is kept.** No recordings, no accounts, no analytics, no tracking. The server stores nothing and writes no
+log of who connects.
 
-This adds a random secret to it:
+### What this can't do
 
-```bash
-echo "YUZUKAM_SECRET='$(openssl rand -hex 32)'" >> .env
-```
-
-- Always put the PIN in quotes, wherever you set it, or it may arrive as a different one: in a YAML
-  file, `0123456` without quotes is a number and becomes `42798`.
-- Take a long one, such as four random words, if your Yuzukam can be reached from the internet.
-- Every device asks for the PIN once and remembers that it may come in.
-- To change the PIN, change the variable and start the container anew. Every device then asks for the
-  new one. Do this when a device gets lost. A new secret signs every device out as well, with the PIN
-  staying the same.
-- After five wrong PINs, only one more try per minute is possible, for all devices together. Devices
-  that are already in don't notice.
-
-### 3. Prepare your camera device
-
-Choose a device to place near your baby - usually an old laptop or something with a webcam and
-microphone.
-
-### 4. Start monitoring your baby
-
-Open Yuzukam in the browser on your camera device, enter the PIN and choose “With the
-baby”. Position it so the webcam faces your baby.
-
-> ⚙️ Click the gear icon in the top right to give the device a name (e.g. “nursery” or your baby's
-> name).
-
-Then, from any other device in your home network, open the same Yuzukam address, enter
-the PIN and choose “With me” to monitor the stream.
-
-> 🖥️ Each device asks only on first launch whether it stays with the baby or with you, and neither
-> films nor shows anything until you choose. The choice is saved on the device. To change it later, click the gear icon in the top right
-> and change where the device stays.
-
-### Alternatives (not recommended)
-
-If setting up a domain and DNS provider isn't an option for you, two fallbacks exist:
-
-- **Chrome insecure-origin override**: in a Chromium-based browser (Chrome, Brave, Edge), visit
-  [chrome://flags/#unsafely-treat-insecure-origin-as-secure](chrome://flags/#unsafely-treat-insecure-origin-as-secure)
-  and add your host device's address as `http://<host>:<port>`. Desktop Chromium only - no mobile,
-  no Safari/Firefox.
-- **Self-signed / local CA certificate**: skips the domain/DNS requirement, but reliably installing
-  a custom CA across every OS and browser today is enough of a hassle (some browsers keep their own
-  certificate store instead of trusting the OS's) that it isn't recommended.
+- The app comes from the server, as with every web page. Whoever took over the server could deliver a changed app.
+  You can read the code here, but not check that the server delivers exactly this one.
+- The server does see your internet address, how many of your devices are connected, and when.
+- Someone who can use one of your paired devices can watch, and can add more devices.
+- A browser that deletes the data of the page forgets the pairing. Safari may do so when you haven't opened Yuzukam
+  for a week; adding it to the home screen should prevent that. Then pair the device again.
+- Without internet your devices can't find each other. A picture that is already running goes on.
+- A device that is connected to your home by VPN counts as being at home.
+- Some networks keep devices apart from each other, mostly guest networks. No picture gets through there.
 
 ## Features
 
 - Supports watching multiple babies from multiple devices simultaneously
 - Lets you name devices for clarity (e.g. "nursery", "living room", or your child's name)
+- Reconnects by itself after a device slept, lost its network or was restarted
 - Speaks English, German and Japanese: the language of your browser, or the one you choose in the
   settings
 - Runs in any modern browser, on Linux, Windows and probably Mac!
 - Gives new life to old devices
 
-## Privacy
-
-- ❌ No internet streaming (local network only)
-- ❌ No recording or cloud storage
-- ❌ No phoning home, no analytics, no tracking
-- ❌ No account needed, no subscriptions
-- 🔒 Only devices that know your PIN get in
-
 ## Development
 
-`make start` runs Yuzukam on <http://localhost:5173>. It takes the PIN from your shell or from a file
-named `.env`, which git ignores. Without a PIN the server does not start and says so in the output:
+`make start` runs Yuzukam on <http://localhost:5173>. You need Docker.
+
+Browsers give out camera and microphone only on `localhost` or over HTTPS. To try your checkout on other devices
+in your network, such as your phone, start it with a certificate of its own:
 
 ```bash
-echo "YUZUKAM_PIN='choose-one'" >> .env
-echo "YUZUKAM_SECRET='$(openssl rand -hex 32)'" >> .env
+mise run try
 ```
+
+It prints the address to open. Each browser warns about the certificate once, because nobody but your computer
+vouches for it; continue anyway. Only the copy for offline use is missing this way. `mise run try:stop` ends it.
+
+The server needs no settings and keeps no data. Behind a reverse proxy, the `Host` header has to be passed on
+unchanged; otherwise the server refuses its own page as a foreign one.
 
 ### Texts and languages
 
@@ -194,6 +148,5 @@ please refer to the [NOTICE.md](./NOTICE.md) file.
 
 ---
 
-**Yuzukam** is a self-hosted, local-only baby monitor built for privacy-conscious parents and DIY
-home server setups. It runs entirely offline and is ideal for repurposing old devices as secure,
-cloud-free baby cams.
+**Yuzukam** is a baby monitor for privacy-conscious parents. It gives old devices a second life, and what they see
+stays at home.

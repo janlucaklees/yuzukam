@@ -35,7 +35,7 @@ test(
 test('W-2 a monitor opened first waits for a camera', async ({ devices }) => {
 	const monitor = await devices.openMonitor('Kitchen');
 	await expect(monitor.page.getByTestId('message-no-camera')).toContainText(
-		'Open this web page on another device to keep an eye on your little one.'
+		'Open the settings and press “Add a device”'
 	);
 
 	const camera = await devices.openCamera('Nursery');

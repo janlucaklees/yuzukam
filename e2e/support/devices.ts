@@ -7,7 +7,7 @@ import {
 	type Page
 } from '@playwright/test';
 
-import { browserCookie } from './access';
+import { FAMILY, rememberFamily, type Family } from './family';
 
 type Mode = 'camera' | 'monitor';
 
@@ -18,8 +18,8 @@ type Options = {
 	stored?: Record<string, unknown>;
 	/** Where the device opens the app, if not on the usual server. */
 	address?: string;
-	/** The device has not entered the PIN yet. */
-	signedOut?: boolean;
+	/** The family of the device, `null` for none. */
+	family?: Family | null;
 	/** The language of the browser, if not English. */
 	language?: string;
 	/** Runs before the device opens the app. */
@@ -45,9 +45,9 @@ export type Devices = {
 	openNewDevice: (options?: Options) => Promise<Device>;
 };
 
-// The one place that knows how a device gets into its mode. It has entered the
-// PIN before, unless told otherwise. Without a mode the device is a new one, with nothing stored.
-async function openDevice(
+// The one place that knows how a device gets into its mode. It has been
+// paired before, unless told otherwise. Without a mode the device is a new one, with nothing stored.
+export async function openDevice(
 	browser: Browser,
 	mode: Mode | undefined,
 	name: string,
@@ -64,7 +64,7 @@ async function openDevice(
 		}),
 		// Not an init script: that would run again on a reload and undo changed settings.
 		storageState: {
-			cookies: options.signedOut ? [] : [browserCookie],
+			cookies: [],
 			origins: [
 				{
 					origin: address,
@@ -78,6 +78,11 @@ async function openDevice(
 	});
 	await options.prepare?.(context);
 	const page = await context.newPage();
+	const { family = FAMILY } = options;
+	if (family !== null) {
+		await page.goto('/manifest.json');
+		await rememberFamily(page, family);
+	}
 	await page.goto('/');
 
 	return { name, uuid: await uuidOf(page), page, context };
@@ -100,10 +105,10 @@ async function uuidOf(page: Page): Promise<string> {
 	return JSON.parse((await stored.jsonValue())!);
 }
 
-/** Enters a PIN and sends it off. */
-export async function enterPin(page: Page, pin: string): Promise<void> {
-	await page.getByTestId('pin-input').fill(pin);
-	await page.getByTestId('pin-submit').click();
+/** Types a pairing code and sends it off. */
+export async function enterCode(page: Page, code: string): Promise<void> {
+	await page.getByTestId('pairing-code-input').fill(code);
+	await page.getByTestId('pairing-code-submit').click();
 }
 
 /** Accepts the camera and microphone that a camera proposes on its first start. */

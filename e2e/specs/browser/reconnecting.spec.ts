@@ -8,6 +8,7 @@ import {
 	confirmDeviceSelection,
 	expect,
 	expectOwnPicture,
+	openDevice,
 	openSettings,
 	reopenDevice,
 	screenOf,
@@ -21,7 +22,8 @@ import {
 	expectOneOpenVideoConnection,
 	expectVideoConnections,
 	Line,
-	restartServer
+	restartServer,
+	signalProcessTree
 } from '../../support/outages';
 
 type Pair = { camera: Device; monitor: Device; cameraLine: Line; monitorLine: Line };
@@ -216,4 +218,42 @@ pairTest('R-11 two that swap their roles without the server connect later', asyn
 	await expectMovingPicture(screenOf(camera, monitor));
 	await expectSound(screenOf(camera, monitor));
 	await expectOneOpenVideoConnection(camera.page);
+});
+
+pairTest('R-12 a connection that died unnoticed is replaced', async ({ pair }) => {
+	const { camera, monitor, cameraLine } = pair;
+
+	await cameraLine.silence();
+	await breakVideoConnections(monitor.page);
+
+	await cameraLine.expectConnections(2);
+	await expectFoundEachOther(pair, 'Playroom');
+	await expectOneOpenVideoConnection(camera.page);
+});
+
+test('R-13 a camera that was asleep is back without anybody touching it', async ({
+	devices,
+	playwright
+}) => {
+	test.setTimeout(120_000);
+	const monitor = await devices.openMonitor('Kitchen');
+	// A browser of its own, the only one that sleeps.
+	const laptop = await playwright.chromium.launchServer({
+		channel: 'chromium',
+		args: ['--use-fake-device-for-media-stream=device-count=3']
+	});
+	const browser = await playwright.chromium.connect(laptop.wsEndpoint());
+	const camera = await openDevice(browser, 'camera', 'Nursery');
+	await confirmDeviceSelection(camera.page);
+	await expectMovingPicture(screenOf(monitor, camera));
+
+	const { pid } = laptop.process();
+	await signalProcessTree(pid!, 'SIGSTOP');
+	await restartServer();
+	await expect(monitor.page.getByTestId('message-no-camera')).toBeVisible({ timeout: 40_000 });
+	await signalProcessTree(pid!, 'SIGCONT');
+
+	await expectMovingPicture(screenOf(monitor, camera));
+	await expectSound(screenOf(monitor, camera));
+	await laptop.close();
 });

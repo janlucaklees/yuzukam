@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { onMount, getContext } from 'svelte';
 	import type { SvelteMap } from 'svelte/reactivity';
+	import type { Readable } from 'svelte/store';
 
 	import { m } from '$paraglide/messages';
 
+	import type { DeviceDetails } from '$types/DeviceDetails';
 	import type { Peer } from '$types/Peer';
 
 	import type SignalingSocket from '$lib/SignalingSocket';
@@ -24,6 +26,7 @@
 	// Context
 	const socket: SignalingSocket = getContext('socket');
 	const peers: SvelteMap<string, Peer> = getContext('peers');
+	const ownDetails: Readable<DeviceDetails> = getContext('details');
 
 	//
 	// Constants
@@ -41,9 +44,16 @@
 
 	onMount(() => {
 		channel = socket.createChannel(peer.uuid);
-		connection = new PeerConnectionHandler(channel);
+		connection = new PeerConnectionHandler(channel, $ownDetails);
 		connection.setToTransmit(stream);
 		void connection.call();
+
+		connection.on('details', (details) => {
+			const known = peers.get(peer.uuid);
+			if (known) {
+				peers.set(peer.uuid, { ...known, details });
+			}
+		});
 
 		connection.on('connectionstatechange', (newState) => {
 			connectionState = newState;
@@ -56,6 +66,8 @@
 			channel?.close();
 		};
 	});
+
+	$effect(() => connection?.setDetails($ownDetails));
 
 	// Takes over a stream that replaces the first one, without the monitor having to reconnect.
 	$effect(() => {
@@ -97,7 +109,7 @@
 >
 	<ConnectionStateIndicator state={connectionState} />
 
-	{m.watching({ name: peer.name })}
+	{peer.details ? m.watching({ name: peer.details.name }) : m.connecting()}
 </div>
 
 <style>

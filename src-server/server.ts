@@ -3,10 +3,12 @@ import pkg from '../package.json';
 import { type ServerWebSocket } from 'bun';
 import { validate as isValidUuid } from 'uuid';
 
-import type { AccessDenial } from '../src/types/Access';
 import CloseCodes from '../src/types/CloseCodes';
+import { PING, PONG } from '../src/types/signsOfLife';
+import { parseRoomId, PROTOCOL } from '../src/types/roomProtocol';
 
-import AccessControl, { isLongEnough, MIN_PIN_LENGTH, MIN_SECRET_LENGTH } from './AccessControl';
+import MessageLimiter from './MessageLimiter';
+import Rooms from './Rooms';
 import createSecurityHeaders from './securityHeaders';
 import isOwnPage from './isOwnPage';
 import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
@@ -15,29 +17,24 @@ const PORT = 3000;
 const PUBLIC_DIRECTORY = './public';
 const SECURITY_HEADERS = createSecurityHeaders(PUBLIC_DIRECTORY);
 
-// In bytes. Only the PIN is ever sent as the body of a request.
-const MAX_REQUEST_SIZE = 4096;
-
-const { YUZUKAM_PIN = '', YUZUKAM_SECRET = '' } = process.env;
-
-// Whoever hosts Yuzukam notices that it does not run, and finds the reason in the log.
-if (!isLongEnough(YUZUKAM_PIN)) {
-	console.error(
-		`Yuzukam can't start: YUZUKAM_PIN is missing or shorter than ${MIN_PIN_LENGTH} characters. Set it, always in quotes, for example YUZUKAM_PIN='your own PIN', and start Yuzukam again.`
-	);
-	process.exit(1);
-}
-
-const accessControl = new AccessControl(YUZUKAM_PIN, YUZUKAM_SECRET);
+// In bytes. Nothing the app requests has a body.
+const MAX_REQUEST_SIZE = 1024;
 
 type ClientData = {
 	version: string;
 	uuid: string;
+	roomId: string;
+	limiter: MessageLimiter;
 	/** Whether the others may still know this client from a connection that this one replaced. */
 	isReplacement: boolean;
 };
 
-const clients = new Map<string, ServerWebSocket<ClientData>>();
+const rooms = new Rooms<ServerWebSocket<ClientData>>();
+
+/** The channel for messages to everybody in a room. */
+function toTopic({ roomId }: ClientData): string {
+	return `room:${roomId}`;
+}
 
 function respond(
 	body: string | Bun.BunFile | null,
@@ -47,38 +44,13 @@ function respond(
 	return new Response(body, { status, headers: { ...SECURITY_HEADERS, ...headers } });
 }
 
-function refuse(denial: AccessDenial): Response {
-	const isBlocked = denial.reason === 'too-many-attempts';
-
-	return respond(JSON.stringify(denial), isBlocked ? 429 : 401, {
-		'Content-Type': 'application/json',
-		'Cache-Control': 'no-store',
-		...(isBlocked && { 'Retry-After': String(denial.waitSeconds) })
-	});
-}
-
-/** Tells a device whether it may come in, and lets it in with the right PIN. */
-async function handleAccess(req: Request): Promise<Response> {
-	if (!isOwnPage(req)) {
-		return respond('Foreign page.', 403);
-	}
-
-	if (req.method === 'POST') {
-		const denial = accessControl.checkPin(await req.text());
-		return denial ? refuse(denial) : respond(null, 204, accessControl.createCookieHeader(req));
-	}
-
-	const denial = accessControl.check(req);
-	return denial ? refuse(denial) : respond(null, 204, { 'Cache-Control': 'no-store' });
-}
-
 // The last line of defence: an error while handling a message would otherwise end the whole server, and
 // with it the connection of every device.
 process.on('uncaughtException', (error) => console.error(error));
 
 function announceDisconnect(ws: ServerWebSocket<ClientData>): void {
 	ws.publish(
-		'general',
+		toTopic(ws.data),
 		JSON.stringify({
 			sender: 'server',
 			recipient: 'all',
@@ -96,13 +68,10 @@ Bun.serve<ClientData>({
 	maxRequestBodySize: MAX_REQUEST_SIZE,
 	fetch(req, server) {
 		const url = new URL(req.url);
-		const clientIP = server.requestIP(req)?.address ?? 'unknown';
-		const timestamp = new Date().toISOString().replace('T', ' ').split('.')[0];
 
-		console.log(`[${timestamp}] ${clientIP} accessed ${url.pathname}`);
-
-		if (url.pathname === '/api/access') {
-			return handleAccess(req);
+		// Lets the app tell a server that is gone from one that only refuses a connection.
+		if (url.pathname === '/api/status') {
+			return respond(null, 204, { 'Cache-Control': 'no-store' });
 		}
 
 		if (url.pathname === '/api/connect') {
@@ -125,18 +94,29 @@ Bun.serve<ClientData>({
 				return respond('Foreign page.', 403);
 			}
 
-			// An outdated app doesn't know about the PIN. It is let through as far as being told to renew
+			const protocols = req.headers.get('sec-websocket-protocol');
+			const roomId = parseRoomId(protocols);
+
+			// An outdated app may not know about rooms. It is let through as far as being told to renew
 			// itself, see below, and learns nothing else.
-			const denial = version === pkg.version ? accessControl.check(req) : null;
-			if (denial) {
-				return refuse(denial);
+			if (version === pkg.version) {
+				if (roomId === null) {
+					return respond('No room given.', 400);
+				}
+
+				if (!rooms.hasSpaceFor(roomId, uuid)) {
+					return respond('Too many devices.', 429);
+				}
 			}
 
 			const wasUpgradeSuccessful = server.upgrade(req, {
-				headers: version === pkg.version ? accessControl.createCookieHeader(req) : undefined,
+				// A browser drops the connection unless one of the protocols it named is confirmed.
+				headers: protocols === null ? undefined : { 'Sec-WebSocket-Protocol': PROTOCOL },
 				data: {
 					uuid,
 					version,
+					roomId: roomId ?? '',
+					limiter: new MessageLimiter(),
 					isReplacement: false
 				}
 			});
@@ -161,7 +141,7 @@ Bun.serve<ClientData>({
 		// The connection of a client that sends more is closed.
 		maxPayloadLength: MAX_MESSAGE_SIZE,
 		open(ws) {
-			const uuid = ws.data.uuid;
+			const { uuid, roomId } = ws.data;
 
 			// Exclude the client, in case of a version mismatch.
 			if (ws.data.version !== pkg.version) {
@@ -169,22 +149,22 @@ Bun.serve<ClientData>({
 				return;
 			}
 
-			// Store the client in the client map. Close any open connection for the same client; by then
+			// Let the client into its room. Close any open connection for the same client; by then
 			// it is no longer the registered one.
-			const previousConnection = clients.get(uuid);
-			clients.set(uuid, ws);
+			const previousConnection = rooms.find(roomId, uuid);
+			rooms.enter(roomId, uuid, ws);
 			ws.data.isReplacement = previousConnection !== undefined;
 			previousConnection?.close(
 				CloseCodes.MULTIPLE_CONNECTIONS,
 				'Connection closed: New client connection established.'
 			);
 
-			// Subscribe the client to the general channel for broadcasted messages.
-			ws.subscribe('general');
+			// Subscribe the client to the broadcasted messages of its room.
+			ws.subscribe(toTopic(ws.data));
 
 			// Notify other clients.
 			ws.publish(
-				'general',
+				toTopic(ws.data),
 				JSON.stringify({
 					sender: 'server',
 					recipient: 'all',
@@ -207,7 +187,18 @@ Bun.serve<ClientData>({
 		},
 		message(ws, rawMessage) {
 			// One that was refused or replaced has nothing more to say.
-			if (clients.get(ws.data.uuid) !== ws) {
+			if (rooms.find(ws.data.roomId, ws.data.uuid) !== ws) {
+				return;
+			}
+
+			if (!ws.data.limiter.isWithinLimit()) {
+				ws.close(CloseCodes.TOO_MANY_MESSAGES, 'Connection closed: Too many messages.');
+				return;
+			}
+
+			// A sign of life, see SignalingSocket.
+			if (rawMessage === PING) {
+				ws.send(PONG);
 				return;
 			}
 
@@ -220,7 +211,7 @@ Bun.serve<ClientData>({
 				return;
 			}
 
-			const message = parseMessage(json, ws.data.uuid);
+			const message = parseMessage(json);
 			if (message === null) {
 				ws.send(JSON.stringify({ error: 'Invalid message.' }));
 				return;
@@ -238,12 +229,12 @@ Bun.serve<ClientData>({
 					announceDisconnect(ws);
 				}
 
-				ws.publish('general', checkedMessage);
+				ws.publish(toTopic(ws.data), checkedMessage);
 				return;
 			}
 
 			// Return error when recipient was not found.
-			const recipient = clients.get(message.recipient);
+			const recipient = rooms.find(ws.data.roomId, message.recipient);
 			if (!recipient) {
 				ws.send(
 					JSON.stringify({
@@ -258,13 +249,12 @@ Bun.serve<ClientData>({
 		close(ws) {
 			// Only the registered connection stands for the client. One that was replaced by a newer
 			// connection or refused because of its version leaves without a word.
-			if (clients.get(ws.data.uuid) !== ws) {
+			if (rooms.find(ws.data.roomId, ws.data.uuid) !== ws) {
 				return;
 			}
 
-			// Remove the client from the client map and the general broadcasting channel.
-			clients.delete(ws.data.uuid);
-			ws.unsubscribe('general');
+			rooms.leave(ws.data.roomId, ws.data.uuid);
+			ws.unsubscribe(toTopic(ws.data));
 
 			// Notify other clients.
 			announceDisconnect(ws);
@@ -273,9 +263,3 @@ Bun.serve<ClientData>({
 });
 
 console.log(`Server running on http://localhost:${PORT}`);
-
-if (!accessControl.isSecretSet) {
-	console.error(
-		`Every device has to enter the PIN again after each restart: YUZUKAM_SECRET is missing or shorter than ${MIN_SECRET_LENGTH} characters. Make one with "openssl rand -hex 32", set it and restart.`
-	);
-}

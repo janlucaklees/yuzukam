@@ -12,8 +12,9 @@
 	import { selectedAudioInput } from '$stores/selectedAudioInput';
 	import { mediaDevices } from '$stores/mediaDevices';
 
-	import { MAX_NAME_LENGTH } from '$types/ClientMetadata';
+	import { MAX_NAME_LENGTH } from '$types/DeviceDetails';
 
+	import FamilySettings from './FamilySettings.svelte';
 	import LabeledTextInput from './LabeledTextInput.svelte';
 	import LabeledSelectInput from './LabeledSelectInput.svelte';
 
@@ -127,6 +128,8 @@
 							}))}
 						/>
 					{/if}
+
+					<FamilySettings />
 				</div>
 			</div>
 		</div>

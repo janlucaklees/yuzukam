@@ -3,7 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { recordCaptures } from '../../support/captures';
 import {
 	closeSettings,
-	enterPin,
+	enterCode,
 	expect,
 	offeredIn,
 	openSettings,
@@ -171,17 +171,11 @@ test.describe('On a small phone', () => {
 	/** The server cannot be reached. */
 	async function hideServer(context: BrowserContext): Promise<void> {
 		await pickByAddress(context);
-		await context.route('**/api/access', (route) => route.abort());
+		await context.route('**/api/status', (route) => route.abort());
 	}
 
-	/** The server refuses every PIN, as after too many wrong ones. */
-	async function refusePins(context: BrowserContext): Promise<void> {
-		await pickByAddress(context);
-		await context.route('**/api/access', (route) =>
-			route.request().method() === 'POST'
-				? route.fulfill({ status: 429, json: { reason: 'too-many-attempts', waitSeconds: 59 } })
-				: route.continue()
-		);
+	async function openLink(page: Page): Promise<void> {
+		await page.evaluate(() => location.assign('#code=ABCD-EFGH-JKMN'));
 	}
 
 	const SCREENS: {
@@ -195,12 +189,30 @@ test.describe('On a small phone', () => {
 			open: (devices, language) => devices.openNewDevice({ language, prepare: pickByAddress })
 		},
 		{
-			testId: 'pin-entry',
+			testId: 'family-selection',
 			open: (devices, language) =>
-				devices.openNewDevice({ language, signedOut: true, prepare: refusePins }),
+				devices.openNewDevice({ language, family: null, prepare: pickByAddress })
+		},
+		{
+			testId: 'family-confirmation',
+			open: (devices, language) =>
+				devices.openNewDevice({ language, family: null, prepare: pickByAddress }),
+			reach: openLink
+		},
+		{
+			// Of a device that would leave its family for another one.
+			testId: 'family-confirmation',
+			open: (devices, language) => devices.openNewDevice({ language, prepare: pickByAddress }),
+			reach: openLink
+		},
+		{
+			testId: 'pairing-entry',
+			open: (devices, language) =>
+				devices.openNewDevice({ language, family: null, prepare: pickByAddress }),
 			reach: async (page) => {
-				await enterPin(page, 'wrong');
-				await expect(page.getByTestId('pin-wait')).toBeVisible();
+				await page.getByTestId('family-join').click();
+				await enterCode(page, 'ABC');
+				await expect(page.getByTestId('pairing-code-problem')).not.toBeEmpty();
 			}
 		},
 		{
@@ -241,8 +253,10 @@ test.describe('On a small phone', () => {
 		{ name: 'German', language: 'de-DE' },
 		{ name: 'Japanese', language: 'ja-JP' }
 	]) {
-		for (const { testId, open, reach } of SCREENS) {
-			test(`L-7 every ${name} text of ${testId} fits`, async ({ devices }) => {
+		for (const [index, { testId, open, reach }] of SCREENS.entries()) {
+			test(`L-7 every ${name} text of screen ${index + 1}, ${testId}, fits`, async ({
+				devices
+			}) => {
 				const { page } = await open(devices, language);
 
 				// There are three or four variants, so these reach each of them.
@@ -260,6 +274,28 @@ test.describe('On a small phone', () => {
 				}
 			});
 		}
+
+		test(`L-10 the ${name} invitation fits`, async ({ devices }) => {
+			const { page } = await devices.openNewDevice({ language, family: null });
+			await page.setViewportSize({ width: 320, height: 568 });
+			await page.getByTestId('family-start').click();
+			for (const testId of ['pairing-qr-code', 'pairing-code', 'family-continue']) {
+				await expect(page.getByTestId(testId)).toBeInViewport({ ratio: 1 });
+			}
+			await page.evaluate(() => document.fonts.ready);
+			await expectNothingCutOff(page);
+
+			await page.getByTestId('family-continue').click();
+			await openSettings(page);
+			await expectNothingCutOff(page);
+			await page.getByTestId('family-add').click();
+			await expect(page.getByTestId('pairing-code')).toBeVisible();
+			await expectNothingCutOff(page);
+			await page.getByTestId('family-add-close').click();
+			await page.getByTestId('family-leave').click();
+			await expect(page.getByTestId('family-leave-confirm')).toBeVisible();
+			await expectNothingCutOff(page);
+		});
 
 		test(`L-9 the ${name} notice about the sound fits`, async ({ devices }) => {
 			const camera = await devices.openCamera('Nursery');
@@ -333,14 +369,17 @@ test.describe('On a small phone', () => {
 		});
 	}
 
-	/** No text sticks out of its box or of the page to the side. Long device names in a field may. */
+	/**
+	 * No text sticks out of its box or of the page to the side. Long device names in a field may, and what
+	 * SvelteKit has only screen readers say.
+	 */
 	async function expectNothingCutOff(page: Page): Promise<void> {
 		await expect
 			.poll(() =>
 				page.evaluate(() =>
 					[...document.querySelectorAll('body *')]
 						.filter((node) => node.checkVisibility() && node.childNodes.length > 0)
-						.filter((node) => !node.matches('svg, svg *, select, select *'))
+						.filter((node) => !node.matches('svg, svg *, select, select *, #svelte-announcer'))
 						.filter((node) => {
 							const { left, right, width } = node.getBoundingClientRect();
 							const hasText = [...node.childNodes].some(

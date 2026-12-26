@@ -5,3 +5,11 @@ run = "e2e/scripts/run.sh smoke"
 [tasks."test:regression"]
 description = "The full test suite against the production image, in a throwaway stack (every night)"
 run = "e2e/scripts/run.sh regression"
+
+[tasks.try]
+description = "Run this checkout over HTTPS, to try it on other devices in the home network"
+run = "scripts/try.sh start"
+
+[tasks."try:stop"]
+description = "End what `mise run try` has started"
+run = "scripts/try.sh stop"

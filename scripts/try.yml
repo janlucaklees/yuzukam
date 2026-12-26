@@ -1,0 +1,40 @@
+# Started by try.sh.
+services:
+  app:
+    build: ..
+
+  https:
+    image: caddy:2-alpine
+    depends_on:
+      - app
+    ports:
+      - '${TRY_PORT:?start this through mise}:443'
+    environment:
+      ADDRESS: '${TRY_ADDRESS:?start this through mise}'
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      # Keeps the certificate, so that browsers warn about it only once.
+      - certificate:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://app:3000/']
+      interval: 1s
+      timeout: 2s
+      retries: 30
+
+configs:
+  caddyfile:
+    content: |
+      {
+        # Browsers don't say which address they mean when it is a number.
+        default_sni {$$ADDRESS}
+        auto_https disable_redirects
+      }
+      https://{$$ADDRESS} {
+        tls internal
+        reverse_proxy app:3000
+      }
+
+volumes:
+  certificate:

@@ -7,12 +7,14 @@
 	src: url('/fonts/mochiy-pop-one-japanese-400.woff2') format('woff2');
 	unicode-range:
 		U+2026, U+3001-3002, U+300c-300d, U+3041-3096, U+3099-309a, U+309d-309e, U+30a1-30fe, U+4e00,
-		U+4e09, U+4e21, U+4e2d, U+4e8b-4e8c, U+4f7f, U+4f9b, U+5144, U+5148, U+518d, U+5225, U+524d,
-		U+52d5, U+53e4, U+53ef-53f0, U+540d, U+548c, U+5834, U+5909, U+5927, U+59b9, U+59c9, U+5b50,
-		U+5b88, U+5b9a, U+5ba4, U+5bdd, U+5c0f, U+5c45, U+5c4b, U+5e2f, U+5ea6, U+5f1f, U+6240, U+624b,
-		U+643a, U+658e, U+65b0, U+65b9, U+65e5, U+6642, U+66f8, U+672b-672c, U+6a29, U+6bcd, U+6c7a,
-		U+6d0b, U+7236, U+7384, U+751f, U+7528, U+767a, U+78ba, U+7956, U+79d2, U+7aef, U+7f6e, U+81ea,
-		U+898b, U+8a00, U+8a2d, U+8a31, U+8a71, U+8a8d, U+8a9e, U+8aad, U+8d64, U+8db3, U+8fbc, U+8fd4,
-		U+9032, U+9078, U+90e8, U+958b, U+9593, U+95a2, U+9650, U+968e, U+96fb, U+97f3, U+ff01, U+ff1a,
+		U+4e09, U+4e21, U+4e2d, U+4e86, U+4e8b-4e8c, U+4eca, U+4f7f, U+4f9b, U+50cf, U+5144, U+5148,
+		U+5165, U+518d, U+51fa, U+5206, U+524d, U+529b, U+52a0, U+52d5, U+53d6, U+53e4, U+53ef-53f0,
+		U+540c-540d, U+548c, U+5834, U+5909, U+5927, U+59b9, U+59c9, U+5b50, U+5b57, U+5b88, U+5b8c,
+		U+5b9a, U+5ba4, U+5bb6, U+5bdd, U+5c0f, U+5c45, U+5c4b, U+5e2f, U+5ea6, U+5f1f, U+6240, U+624b,
+		U+629c, U+62bc, U+63a5, U+643a, U+6570, U+6587, U+658e, U+65b0, U+65b9, U+65cf, U+65e5, U+6620,
+		U+6642, U+66f8, U+672b-672c, U+6a29, U+6b21, U+6bcd, U+6c7a, U+6d0b, U+7236, U+7384, U+751f,
+		U+7528, U+767a, U+78ba, U+7956, U+7aef, U+7d9a, U+7f6e, U+805e, U+81ea, U+82f1, U+898b, U+8a00,
+		U+8a2d, U+8a31, U+8a71, U+8a8d, U+8a9e, U+8aad, U+8d64, U+8db3, U+8fbc, U+8fd4, U+8ffd, U+9032,
+		U+9078, U+90e8, U+958b, U+9593, U+95a2, U+9650, U+968e, U+96fb, U+97f3, U+982d, U+ff01, U+ff1a,
 		U+ff1f;
 }

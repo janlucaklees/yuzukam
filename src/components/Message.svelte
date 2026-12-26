@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	interface Props {
-		imageSource: string;
+		imageSource?: string;
 		message: string;
 		hint: string;
 		testId?: string;
@@ -17,8 +17,10 @@
 	data-testid={testId}
 	class="mx-auto flex h-svh max-w-3xl flex-col items-center justify-center px-4 py-4"
 >
-	<img src="/{imageSource}" alt="" class="max-h-56 min-h-0" />
-	<div data-testid="message-text" class="-mt-4 mb-6 text-center text-2xl">
+	{#if imageSource}
+		<img src="/{imageSource}" alt="" class="-mb-4 max-h-56 min-h-0" />
+	{/if}
+	<div data-testid="message-text" class="mb-6 text-center text-2xl">
 		{message}
 	</div>
 	{@render children?.()}
