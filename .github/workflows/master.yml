@@ -4,6 +4,12 @@ on:
   push:
     branches: [master]
 
+# One after the other, so that `stable` never has to go back. Of those
+# that wait, GitHub keeps only the newest.
+concurrency:
+  group: master
+  cancel-in-progress: false
+
 permissions:
   contents: read
 

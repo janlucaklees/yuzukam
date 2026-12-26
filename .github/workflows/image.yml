@@ -3,6 +3,12 @@ name: Image
 on:
   workflow_dispatch: # by master.yml, once `stable` has moved
 
+# One after the other, so that an older image never becomes `latest`. Of those
+# that wait, GitHub keeps only the newest.
+concurrency:
+  group: image
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
