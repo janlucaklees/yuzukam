@@ -35,6 +35,10 @@ async function access<T>(
 }
 
 export async function saveSecret(secret: Uint8Array<ArrayBuffer>): Promise<void> {
+	// Without this, a browser may delete it when it runs out of space, and the device would have to be paired
+	// anew. A browser may refuse, or ask first, so don't wait for it.
+	void navigator.storage?.persist?.().catch((error: unknown) => console.error(error));
+
 	const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
 		'encrypt',
 		'decrypt'

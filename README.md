@@ -60,8 +60,12 @@ log of who connects.
 
 - The app comes from the server, as with every web page. Whoever took over the server could deliver a changed app.
   You can read the code here, but not check that the server delivers exactly this one.
+- Only while a device is being paired, the short code is all that protects you from the server. Whoever ran it with
+  very many computers could try to guess the code within its ten minutes. Afterwards the code is worth nothing.
 - The server does see your internet address, how many of your devices are connected, and when.
 - Someone who can use one of your paired devices can watch, and can add more devices.
+- A browser that deletes the data of the page forgets the pairing. Safari may do so when you haven't opened Yuzukam
+  for a week; adding it to the home screen should prevent that. Then pair the device again.
 - Without internet your devices can't find each other. A picture that is already running goes on.
 - A device that is connected to your home by VPN counts as being at home.
 - Some networks keep devices apart from each other, mostly guest networks. No picture gets through there.
