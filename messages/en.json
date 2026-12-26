@@ -75,6 +75,7 @@
 	"own_picture": "You",
 	"watching": "{name} is watching",
 	"sound_blocked": "The sound is off! Tap to hear {name}",
+	"not_at_home": "I can’t be sure that the other device is in the same network as me, so there is no picture and no sound. Are both in the same Wi-Fi?",
 	"legal_privacy": "Privacy",
 	"legal_imprint": "Imprint"
 }

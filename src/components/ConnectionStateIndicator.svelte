@@ -1,6 +1,8 @@
 <script lang="ts">
+	import type { ConnectionState } from '$lib/PeerConnectionHandler';
+
 	interface Props {
-		state: RTCPeerConnectionState | undefined;
+		state: ConnectionState | undefined;
 	}
 
 	let { state }: Props = $props();
@@ -11,7 +13,7 @@
 		data-testid="connection-connected"
 		class="size-3 rounded-full bg-green-600"
 	></div>
-{:else if state === 'failed' || state === 'disconnected' || state === 'closed'}
+{:else if state === 'failed' || state === 'disconnected' || state === 'closed' || state === 'refused'}
 	<div
 		data-testid="connection-lost"
 		class="size-3 animate-bounce rounded-full bg-red-600"

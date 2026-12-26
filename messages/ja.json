@@ -75,6 +75,7 @@
 	"own_picture": "この端末",
 	"watching": "{name}が見守り中",
 	"sound_blocked": "音がオフだよ！タップすると{name}の音がきこえるよ",
+	"not_at_home": "もうひとつのデバイスが同じネットワークにいるか確かめられないので、映像も音も出さないよ。どちらも同じWi-Fiにつながっているかな？",
 	"legal_privacy": "プライバシー",
 	"legal_imprint": "運営者情報"
 }

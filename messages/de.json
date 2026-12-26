@@ -75,6 +75,7 @@
 	"own_picture": "Du",
 	"watching": "{name} schaut zu",
 	"sound_blocked": "Der Ton ist aus! Tipp hier, um {name} zu hören",
+	"not_at_home": "Ich kann nicht sicher sein, dass das andere Gerät im selben Netzwerk ist wie ich. Deshalb gibt es weder Bild noch Ton. Sind beide im selben WLAN?",
 	"legal_privacy": "Datenschutz",
 	"legal_imprint": "Impressum"
 }

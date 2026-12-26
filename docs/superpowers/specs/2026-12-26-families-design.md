@@ -44,7 +44,21 @@ internet.
   contain the fingerprints that a video connection is checked against, so nobody without the secret can put
   themselves in between.
 - **Only in the home network:** the app hands out and accepts only addresses of private networks and the
-  `.local` names of browsers. Without any other address, a connection to the outside can't come about.
+  `.local` names of browsers, written the one way browsers write them. A browser can still reach the other
+  device from an address nobody told it. So each side reads from the browser which route the connection has
+  taken, on connecting, on every change and every second, and lets picture, sound, name and battery level
+  through only while the other end is an address it was told. What the browser said holds for three seconds;
+  without a new answer the route counts as unknown again. After a change, only what it says a tenth of a
+  second later counts, and only when it says it twice a tenth of a second apart, because a browser may
+  repeat an older answer or answer with what it began to collect before the change. A connection that was
+  never connected before needs one answer only, because the app asks nothing before that. A connection that
+  is being checked stays alive, also without the server, and the monitor keeps its picture element, black
+  and silent. One that does not show its route within five seconds is ended. Only the time in which it is
+  connected counts: the five seconds pause while it is interrupted, so that one that comes and goes is ended
+  as well, and one that is merely interrupted is not. The answering device waits a second with the caller's
+  addresses, so that the caller reaches it first; the other way round, browsers often can't tell that the
+  route is a told one. Why:
+  `docs/research/2026-12-26-route-of-a-webrtc-connection.md`.
 - **After sleeping:** the app regularly asks the server for a sign of life. A connection that died while the
   device slept is noticed within seconds and made anew.
 
@@ -54,7 +68,11 @@ internet.
   away. No web app can prevent that.
 - The server sees the internet address of each family and when it is connected. It stores and logs neither.
 - Messages can be held back or repeated by the server. That can interrupt, but not listen in.
-- A VPN into the home network counts as the home network.
+- Every private network counts as the home network: a page sees addresses, not which network they belong to.
+- Over a routed VPN, or across a second router at home, a device that does not film is seen only as found
+  during the checks: it tells a `.local` name that can't be looked up there. That route can't be proven, so
+  there is no picture. It works where the name can be looked up or both devices tell their addresses.
+- For a moment after a connection changes its route, picture and sound can run over the new one unchecked.
 - Finding each other needs the internet. A running picture goes on without it.
 
 ## What goes away

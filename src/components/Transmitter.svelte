@@ -9,7 +9,9 @@
 	import type { Peer } from '$types/Peer';
 
 	import type SignalingSocket from '$lib/SignalingSocket';
-	import PeerConnectionHandler from '$lib/PeerConnectionHandler';
+	import PeerConnectionHandler, {
+		type ConnectionState,
+	} from '$lib/PeerConnectionHandler';
 	import type SignalingChannel from '$lib/SignalingChannel';
 
 	import ConnectionStateIndicator from '$components/ConnectionStateIndicator.svelte';
@@ -38,7 +40,9 @@
 	// Globals
 	let channel: SignalingChannel | undefined;
 	let connection: PeerConnectionHandler | undefined;
-	let connectionState: RTCPeerConnectionState | undefined = $state();
+	let connectionState: ConnectionState | undefined = $state();
+	// Stays while this camera tries again, until a connection is allowed.
+	let isRefused = $state(false);
 	let restartCount = $state(0);
 	const isReachable = $derived(peer.isReachable);
 
@@ -57,6 +61,8 @@
 
 		connection.on('connectionstatechange', (newState) => {
 			connectionState = newState;
+			isRefused =
+				newState === 'refused' || (isRefused && newState !== 'connected');
 		});
 
 		// Not in an onDestroy: that takes effect only after everything above it has run, and an effect that
@@ -77,7 +83,7 @@
 	// The camera is the one to start over, for both sides. A monitor that can't be reached either is gone;
 	// it says so itself when it is back.
 	$effect(() => {
-		if (connectionState === 'connected') {
+		if (connectionState === 'connected' || connectionState === 'checking') {
 			return;
 		}
 
@@ -93,9 +99,7 @@
 		return (): void => clearTimeout(timeout);
 	});
 
-	function toPhase(
-		state: RTCPeerConnectionState | undefined,
-	): keyof typeof PATIENCE {
+	function toPhase(state: ConnectionState | undefined): keyof typeof PATIENCE {
 		return state === 'failed' || state === 'disconnected' ? state : 'starting';
 	}
 
@@ -111,7 +115,13 @@
 >
 	<ConnectionStateIndicator state={connectionState} />
 
-	{peer.details ? m.watching({ name: peer.details.name }) : m.connecting()}
+	{#if isRefused}
+		<span data-testid="not-at-home">
+			{m.not_at_home()}
+		</span>
+	{:else}
+		{peer.details ? m.watching({ name: peer.details.name }) : m.connecting()}
+	{/if}
 </div>
 
 <style>

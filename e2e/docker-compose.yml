@@ -7,6 +7,15 @@ services:
     init: true
     command: ['sh', '-c', 'while :; do bun run server.js; sleep 5; done']
 
+  # A browser that may not use the camera hides its address behind a name, but only if it sees a way to the
+  # outside. This gives the app and the tests one that leads nowhere.
+  route:
+    build: ..
+    user: root
+    network_mode: 'service:app'
+    cap_add: ['NET_ADMIN']
+    command: ['ip', 'route', 'replace', 'default', 'dev', 'eth0']
+
   tests:
     build:
       context: .

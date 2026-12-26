@@ -36,8 +36,10 @@ the devices find each other again by themselves.
 ## How it stays private
 
 **Picture and sound stay at home.** They go straight from one device to the other over WebRTC, encrypted. Yuzukam
-hands out and accepts only addresses of the home network, so there is no way for them to the internet, and none
-over the server. This also means that you can't watch from elsewhere.
+hands out and accepts only addresses that exist within a local network, so there is no way for them to the
+internet, and none over the server. Each device then checks which way its connection really takes, again whenever
+that changes, and sends or shows picture and sound only once this is a way to one of those addresses. If it can't
+find that out, there is no picture, and it says so. This also means that you can't watch from elsewhere.
 
 **The server only introduces your devices to each other.** It delivers the web page and passes on the few messages
 with which two devices find each other. Everything else, such as the name and the battery level of a device, goes
@@ -73,8 +75,17 @@ The privacy notice is in the app, linked from the first page and from the settin
 - A browser that deletes the data of the page forgets the pairing. Safari may do so when you haven't opened Yuzukam
   for a week; adding it to the home screen should prevent that. Then pair the device again.
 - Without internet your devices can't find each other. A picture that is already running goes on.
-- A device that is connected to your home by VPN counts as being at home.
-- Some networks keep devices apart from each other, mostly guest networks. No picture gets through there.
+- Over a VPN into your home there is usually no picture. A device that does not film hides its address behind a
+  name, and most VPNs don't pass on the question who has that name. The other device then can't check the way
+  to it. The same goes for a second router in your home that makes a network of its own. Where two devices do
+  find each other that way, they count as being at home.
+- A browser says that a connection has changed its way only after it has done so. For that moment, until
+  Yuzukam has checked the new way and stopped what does not pass, picture and sound can run over it.
+- Yuzukam can tell a local network from the internet, but not your home from another local network. Two of your
+  paired devices that meet in the network of a company or a hotel connect there as well.
+- Some networks keep devices apart from each other, mostly guest networks. No picture gets through there. The
+  same goes for a network in which devices can't find each other by name: browsers hide the address of a device
+  that does not film behind such a name.
 
 ## Features
 

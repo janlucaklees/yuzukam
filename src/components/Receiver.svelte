@@ -15,7 +15,9 @@
 	import type { Peer } from '$types/Peer';
 
 	import type SignalingSocket from '$lib/SignalingSocket';
-	import PeerConnectionHandler from '$lib/PeerConnectionHandler';
+	import PeerConnectionHandler, {
+		type ConnectionState,
+	} from '$lib/PeerConnectionHandler';
 	import type SignalingChannel from '$lib/SignalingChannel';
 	import { isAudible, setAudible } from '$lib/audibleCameras';
 
@@ -41,7 +43,9 @@
 	// Globals
 	let channel: SignalingChannel | undefined;
 	let connection: PeerConnectionHandler | undefined;
-	let connectionState: RTCPeerConnectionState | undefined = $state();
+	let connectionState: ConnectionState | undefined = $state();
+	// Stays while the camera tries again, until a connection is allowed.
+	let isRefused = $state(false);
 	let remoteStream: MediaStream | undefined = $state();
 	let isSoundOn = $state(isAudible(peer.uuid));
 	let isSoundBlocked = $state(false);
@@ -71,6 +75,8 @@
 
 		connection.on('connectionstatechange', (newState) => {
 			connectionState = newState;
+			isRefused =
+				newState === 'refused' || (isRefused && newState !== 'connected');
 		});
 	});
 
@@ -84,7 +90,11 @@
 	// A running connection goes on without the server. Once it is lost too, the camera is gone; it says so
 	// itself when it is back.
 	$effect(() => {
-		if (!isReachable && connectionState !== 'connected') {
+		if (
+			!isReachable &&
+			connectionState !== 'connected' &&
+			connectionState !== 'checking'
+		) {
 			peers.delete(peer.uuid);
 		}
 	});
@@ -148,7 +158,14 @@
 		{/if}
 	{/snippet}
 	{#snippet notice()}
-		{#if isSoundBlocked}
+		{#if isRefused}
+			<p
+				data-testid="not-at-home"
+				class="rounded-xl bg-yellow-200 px-6 py-4 text-center"
+			>
+				{m.not_at_home()}
+			</p>
+		{:else if isSoundBlocked}
 			<button
 				type="button"
 				data-testid="sound-blocked"

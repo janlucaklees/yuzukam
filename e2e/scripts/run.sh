@@ -62,4 +62,5 @@ mkdir -p "$RESULTS_DIR"
 
 compose build --quiet
 compose up --detach --wait --quiet-pull app
+compose run --rm --no-deps -T route
 compose run --rm --no-deps -T tests node_modules/.bin/playwright test "${filter[@]}" "$@"

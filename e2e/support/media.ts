@@ -104,9 +104,13 @@ export async function expectSound(screen: Locator): Promise<void> {
 		.toBeGreaterThan(0.1);
 }
 
-export async function expectSilence(screen: Locator): Promise<void> {
+/** Nothing is heard for the given time, which has to be longer than the pause between two beeps. */
+export async function expectSilence(
+	screen: Locator,
+	milliseconds = 3_000,
+): Promise<void> {
 	await expect
-		.poll(() => soundLevel(screen, 3_000), { timeout: 15_000 })
+		.poll(() => soundLevel(screen, milliseconds), { timeout: 15_000 })
 		.toBeLessThan(0.001);
 }
 
