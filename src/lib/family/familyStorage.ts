@@ -1,6 +1,7 @@
 // The family's secret is kept encrypted, with a key that the browser uses for this page but never gives out.
-// So it can't be read in the storage of the browser, nor copied from there to another device. IndexedDB is
-// the only storage that can hold such a key.
+// So it can't simply be read in the storage of the browser. It does not protect from someone who copies the
+// whole profile of the browser, nor from a script inside this page. IndexedDB is the only storage that can
+// hold such a key.
 
 const DATABASE = 'yuzukam';
 const STORE = 'family';
