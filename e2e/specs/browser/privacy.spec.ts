@@ -90,9 +90,14 @@ test.describe('Legal pages', () => {
 				'email@janlucaklees.de',
 			);
 			await privacy.getByTestId('legal-imprint').click();
-			await expect(privacy.getByTestId('imprint')).toContainText(
+			for (const detail of [
 				'Jan-Luca Klees',
-			);
+				'32756 Detmold',
+				'email@janlucaklees.de',
+				'+49 176',
+			]) {
+				await expect(privacy.getByTestId('imprint')).toContainText(detail);
+			}
 			await privacy.getByTestId('legal-back').click();
 			await expect(privacy.getByTestId('privacy')).toBeVisible();
 			await privacy.reload();
