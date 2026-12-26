@@ -9,6 +9,9 @@ RUN bun install
 # Build the frontend
 COPY ./src ./src
 COPY ./static ./static
+COPY ./messages ./messages
+COPY ./project.inlang ./project.inlang
+COPY ./scripts ./scripts
 COPY ./svelte.config.js ./tsconfig.json ./vite.config.ts ./
 RUN bun run build:frontend
 

@@ -1,5 +1,7 @@
 <script lang="ts">
-	import pickOne from '$lib/pickOne';
+	import { m } from '$paraglide/messages';
+
+	import pickLine from '$lib/pickLine';
 
 	import Message from '$components/Message.svelte';
 	import MessageButton from '$components/MessageButton.svelte';
@@ -17,15 +19,11 @@
 <Message
 	testId="family-confirmation"
 	imageSource="yuzu_confused.png"
-	message={isInFamily
-		? 'Huh? Do I move to another family?'
-		: pickOne(['Ooh! Is this my new family?', 'Do I belong to you now?'])}
-	hint={isInFamily
-		? 'I would leave my family for the one of this link. Only say yes if the link is yours: they can see and hear what I film.'
-		: 'Only say yes if the link is yours: everyone in the family can see and hear what I film.'}
+	message={pickLine(isInFamily ? m.family_move() : m.family_confirm())}
+	hint={isInFamily ? m.family_move_hint() : m.family_confirm_hint()}
 >
 	<div class="mb-6 grid w-full max-w-lg shrink-0 grid-cols-2 gap-4">
-		<MessageButton testId="family-accept" label="Yes, join" onclick={onAccept} />
-		<MessageButton testId="family-decline" label="No" onclick={onDecline} />
+		<MessageButton testId="family-accept" label={m.family_accept()} onclick={onAccept} />
+		<MessageButton testId="family-decline" label={m.family_decline()} onclick={onDecline} />
 	</div>
 </Message>

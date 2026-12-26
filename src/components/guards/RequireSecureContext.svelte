@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	import pickOne from '$lib/pickOne';
+	import { m } from '$paraglide/messages';
+
+	import pickLine from '$lib/pickLine';
 
 	import Message from '$components/Message.svelte';
 
@@ -19,11 +21,7 @@
 	<Message
 		testId="message-insecure"
 		imageSource="yuzu_covering_eyes.png"
-		message={pickOne([
-			'Eek! Anyone could peek in here!',
-			'Psst... this way is not safe for me!',
-			'I only come in through the safe door!'
-		])}
-		hint="Please open Yuzukam with https:// at the beginning of the address."
+		message={pickLine(m.insecure())}
+		hint={m.insecure_hint()}
 	/>
 {/if}

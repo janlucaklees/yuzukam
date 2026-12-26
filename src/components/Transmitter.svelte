@@ -3,6 +3,8 @@
 	import type { SvelteMap } from 'svelte/reactivity';
 	import type { Readable } from 'svelte/store';
 
+	import { m } from '$paraglide/messages';
+
 	import type { DeviceDetails } from '$types/DeviceDetails';
 	import type { Peer } from '$types/Peer';
 
@@ -107,7 +109,7 @@
 >
 	<ConnectionStateIndicator state={connectionState} />
 
-	{peer.details ? `${peer.details.name} is watching` : 'Somebody is connecting'}
+	{peer.details ? m.watching({ name: peer.details.name }) : m.connecting()}
 </div>
 
 <style>

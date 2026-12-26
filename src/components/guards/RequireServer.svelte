@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 
+	import { m } from '$paraglide/messages';
+
 	import { reachServer, server } from '$stores/server';
 
-	import pickOne from '$lib/pickOne';
+	import pickLine from '$lib/pickLine';
 
 	import Message from '$components/Message.svelte';
 
@@ -36,11 +38,7 @@
 	<Message
 		testId="message-server-unreachable"
 		imageSource="yuzu_searching.png"
-		message={pickOne([
-			'Knock, knock! Is the server home?',
-			'Hellooo, server? Where are you?',
-			'Hmm... the server is hiding from me!'
-		])}
-		hint="Yuzukam’s server does not answer. Please check your internet connection. I keep trying."
+		message={pickLine(m.server_unreachable())}
+		hint={m.server_unreachable_hint()}
 	/>
 {/if}

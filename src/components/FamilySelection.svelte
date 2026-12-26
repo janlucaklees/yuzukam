@@ -1,5 +1,7 @@
 <script lang="ts">
-	import pickOne from '$lib/pickOne';
+	import { m } from '$paraglide/messages';
+
+	import pickLine from '$lib/pickLine';
 
 	import Message from '$components/Message.svelte';
 	import MessageButton from '$components/MessageButton.svelte';
@@ -15,24 +17,20 @@
 <Message
 	testId="family-selection"
 	imageSource="yuzu_confused.png"
-	message={pickOne([
-		'Hi! Am I your first Yuzukam?',
-		'Hello there! Are there others like me?',
-		'Ooh, a new home! Is somebody here already?'
-	])}
-	hint="Only devices of the same family see each other. You pair each device once."
+	message={pickLine(m.family_question())}
+	hint={m.family_hint()}
 >
 	<div class="mb-6 grid w-full max-w-lg shrink-0 grid-cols-2 gap-4">
 		<MessageButton
 			testId="family-start"
-			label="I’m the first"
-			description="I start a new family."
+			label={m.family_start()}
+			description={m.family_start_description()}
 			onclick={onStart}
 		/>
 		<MessageButton
 			testId="family-join"
-			label="There are others"
-			description="I join them with a code."
+			label={m.family_join()}
+			description={m.family_join_description()}
 			onclick={onJoin}
 		/>
 	</div>

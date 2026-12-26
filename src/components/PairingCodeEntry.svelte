@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { m } from '$paraglide/messages';
+
 	import { formatPairingCode, parsePairingCode } from '$lib/family/pairingCode';
-	import pickOne from '$lib/pickOne';
+	import pickLine from '$lib/pickLine';
 
 	import Message from '$components/Message.svelte';
 
@@ -19,16 +21,14 @@
 
 	let input = $state('');
 	// svelte-ignore state_referenced_locally
-	let problem = $state(
-		hasFailed ? 'Nobody answers to this code. Is it still open on the other device?' : ''
-	);
+	let problem: 'none' | 'no-answer' | 'no-code' = $state(hasFailed ? 'no-answer' : 'none');
 
 	function onsubmit(event: SubmitEvent): void {
 		event.preventDefault();
 
 		const code = parsePairingCode(input);
 		if (code === null) {
-			problem = 'That’s not a code. It has eight letters and digits.';
+			problem = 'no-code';
 			return;
 		}
 
@@ -43,25 +43,21 @@
 <Message
 	testId="pairing-entry"
 	imageSource="yuzu_covering_eyes.png"
-	message={pickOne([
-		'Psst... what’s the secret code?',
-		'Who’s there? Tell me the secret code!',
-		'I’m not peeking! What’s the code?'
-	])}
-	hint="On a device of the family, open the settings and press “Add a device”. Then type its code here."
+	message={pickLine(m.code_question())}
+	hint={m.code_hint({ button: m.family_add() })}
 >
 	<form {onsubmit} class="mb-6 flex w-full max-w-sm shrink-0 flex-col gap-3">
 		<div class="flex gap-3">
 			<input
 				bind:value={input}
-				oninput={() => (problem = '')}
+				oninput={() => (problem = 'none')}
 				use:focus
 				data-testid="pairing-code-input"
 				type="text"
 				autocomplete="off"
 				autocapitalize="characters"
 				spellcheck="false"
-				aria-label="Code"
+				aria-label={m.code_label()}
 				aria-describedby="pairing-code-problem"
 				placeholder={EXAMPLE}
 				maxlength={MAX_LENGTH}
@@ -73,7 +69,7 @@
 				data-testid="pairing-code-submit"
 				class="shrink-0 cursor-pointer rounded-xl bg-yellow-300 px-4 py-3 text-xl outline-offset-2 outline-gray-800 hover:bg-yellow-400 focus-visible:outline-4"
 			>
-				Let me in
+				{m.code_submit()}
 			</button>
 		</div>
 		<div
@@ -82,7 +78,11 @@
 			role="alert"
 			class="text-center text-red-800"
 		>
-			{problem}
+			{#if problem === 'no-answer'}
+				{m.code_no_answer()}
+			{:else if problem === 'no-code'}
+				{m.code_wrong()}
+			{/if}
 		</div>
 		<button
 			type="button"
@@ -90,7 +90,7 @@
 			onclick={onBack}
 			class="cursor-pointer self-center px-4 py-1 underline outline-gray-800 focus-visible:outline-4"
 		>
-			Back
+			{m.back()}
 		</button>
 	</form>
 </Message>

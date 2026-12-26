@@ -2,12 +2,14 @@
 	import { getContext, onMount } from 'svelte';
 	import type { SvelteMap } from 'svelte/reactivity';
 
+	import { m } from '$paraglide/messages';
+
 	import { selectedVideoInput } from '$stores/selectedVideoInput';
 	import { selectedAudioInput } from '$stores/selectedAudioInput';
 
 	import UserMediaService from '$lib/UserMediaService';
 	import filterPeersByType from '$lib/filterPeersByType';
-	import pickOne from '$lib/pickOne';
+	import pickLine from '$lib/pickLine';
 
 	import type { Peer } from '$types/Peer';
 
@@ -70,18 +72,14 @@
 	<Message
 		testId="message-camera-error"
 		imageSource="yuzu_confused.png"
-		message={pickOne([
-			'Huh? Something’s being silly with the camera...',
-			'Uhh... something’s being weird with the camera.',
-			'Hmm... something went wrong with the camera'
-		])}
-		hint={`An error occured. Maybe this message will help you: ${error}`}
+		message={pickLine(m.camera_error())}
+		hint={m.camera_error_hint({ error })}
 	/>
 {:else}
 	<div class="relative mx-auto flex h-svh max-w-3xl flex-col px-2 py-2">
 		<LocalScreen
 			mediaStream={stream}
-			name="You"
+			name={m.own_picture()}
 			testId="local-screen"
 			isVideoEnabled={enabledState.video}
 			isAudioEnabled={enabledState.audio}

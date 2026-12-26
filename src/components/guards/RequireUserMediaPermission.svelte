@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { m } from '$paraglide/messages';
 	import Message from '$components/Message.svelte';
 	import MissingDeviceMessage from '$components/MissingDeviceMessage.svelte';
 	import { findMissingDevice, type MissingDevice } from '$lib/findMissingDevice';
-	import pickOne from '$lib/pickOne';
+	import pickLine from '$lib/pickLine';
 	import UserMediaPermissionHelper, {
 		type UserMediaPermissionState
 	} from '$lib/UserMediaPermissionHelper';
@@ -63,23 +64,14 @@
 	<Message
 		testId="message-permission-prompt"
 		imageSource="yuzu_covering_eyes.png"
-		message={pickOne([
-			'Can you tap the button so I can look?',
-			'Umm... can you help me see?',
-			"Peekaboo! I can't see your little one yet."
-		])}
-		hint="Please click “Allow while visiting the site” to give access to your camera and microphone."
+		message={pickLine(m.permission_prompt())}
+		hint={m.permission_prompt_hint()}
 	/>
 {:else if userMediaPermissionState.state === 'denied'}
 	<Message
 		testId="message-permission-denied"
 		imageSource="yuzu_pouting.png"
-		message={pickOne([
-			'Oops! The camera is shy.',
-			'Looks like you told the camera nope!',
-			'Eep! The camera says no!',
-			'Oh no... the camera told me no.'
-		])}
-		hint="Please reset your camera and microphone permissions and reload this page."
+		message={pickLine(m.permission_denied())}
+		hint={m.permission_denied_hint()}
 	/>
 {/if}

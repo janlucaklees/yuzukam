@@ -1,8 +1,8 @@
-import type { BrowserContext, Locator } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
 import { recordCaptures } from '../../support/captures';
 import { allRemoteScreens, expect, reopenDevice, screenOf, test } from '../../support/devices';
-import { expectMovingPicture, expectSound } from '../../support/media';
+import { expectMovingPicture, expectSound, refuseSoundUntilPressed } from '../../support/media';
 import {
 	breakVideoConnections,
 	expectVideoConnections,
@@ -23,26 +23,6 @@ async function expectMuted(screen: Locator): Promise<void> {
 	await expectMovingPicture(screen);
 	await expect(screen.getByTestId('screen-video')).toHaveJSProperty('muted', true);
 	await expect(screen.getByTestId('toggle-sound')).toHaveAttribute('aria-pressed', 'false');
-}
-
-/**
- * Plays with sound only after a real press, as browsers do on a page nobody has touched yet. The
- * automated browser is not that strict: to it, every look of a test at the page counts as a touch.
- */
-async function refuseSoundUntilPressed(context: BrowserContext): Promise<void> {
-	await context.addInitScript(() => {
-		let isPressed = false;
-		addEventListener('pointerdown', () => (isPressed = true), { capture: true });
-
-		const play = HTMLMediaElement.prototype.play;
-		HTMLMediaElement.prototype.play = async function (): Promise<void> {
-			if (!this.muted && !isPressed) {
-				this.pause();
-				throw new DOMException('The user did not interact with the page.', 'NotAllowedError');
-			}
-			return play.call(this);
-		};
-	});
 }
 
 test('A-1 the sound is on again when the camera was reloaded', async ({ devices }) => {

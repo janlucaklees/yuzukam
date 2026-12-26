@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$paraglide/messages';
+
 	import encodeQR from 'qr';
 
 	import { Invitation } from '$lib/family/pairing';
@@ -48,22 +50,22 @@
 	class="flex min-h-0 w-full max-w-md flex-col items-center gap-2 rounded-xl bg-white p-3 text-center"
 >
 	{#if progress === 'open'}
-		<div>Scan this with the camera of the new device</div>
+		<div>{m.invitation_scan()}</div>
 		<svg
 			data-testid="pairing-qr-code"
 			viewBox="0 0 {rows.length} {rows.length}"
 			role="img"
-			aria-label="QR code that brings another device into the family"
+			aria-label={m.invitation_qr_code()}
 			shape-rendering="crispEdges"
 			class="aspect-square min-h-24 w-44 max-w-full shrink"
 		>
 			<path d={path} />
 		</svg>
-		<div>or open {location.host} there and enter</div>
+		<div>{m.invitation_type({ address: location.host })}</div>
 		<div data-testid="pairing-code" class="text-2xl select-all">{formatPairingCode(code)}</div>
 	{:else}
 		<div data-testid="family-invitation-{progress}" role="status" class="text-xl">
-			{progress === 'accepted' ? 'Hooray! A new device is in the family.' : 'This code is too old.'}
+			{progress === 'accepted' ? m.invitation_accepted() : m.invitation_expired()}
 		</div>
 		<button
 			type="button"
@@ -71,7 +73,7 @@
 			onclick={() => (progress = 'open')}
 			class="cursor-pointer underline outline-gray-800 focus-visible:outline-4"
 		>
-			{progress === 'accepted' ? 'Add another one' : 'Make a new one'}
+			{progress === 'accepted' ? m.invitation_another() : m.invitation_renew()}
 		</button>
 	{/if}
 </div>

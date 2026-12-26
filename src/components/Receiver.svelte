@@ -4,6 +4,8 @@
 	import type { Readable } from 'svelte/store';
 	import { ContractOutline, ExpandOutline, VolumeHigh, VolumeMute } from 'svelte-ionicons';
 
+	import { m } from '$paraglide/messages';
+
 	import type { DeviceDetails } from '$types/DeviceDetails';
 	import type { Peer } from '$types/Peer';
 
@@ -106,7 +108,7 @@
 	{#snippet info()}
 		<ConnectionStateIndicator state={connectionState} />
 
-		{peer.details?.name ?? 'Connecting'}
+		{peer.details?.name ?? m.connecting()}
 
 		{#if peer.details?.batteryStatus}
 			<BatteryIndicator
@@ -145,7 +147,7 @@
 				class="flex cursor-pointer items-center gap-3 rounded-xl bg-yellow-200 px-6 py-4 text-2xl"
 			>
 				<VolumeMute size="32" />
-				The sound is off! Tap to hear {peer.details?.name ?? 'your little one'}
+				{m.sound_blocked({ name: peer.details?.name ?? m.unknown_device() })}
 			</button>
 		{/if}
 	{/snippet}

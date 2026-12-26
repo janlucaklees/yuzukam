@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 
+	import { m } from '$paraglide/messages';
+
 	import { family, joinFamily, recallFamily, startFamily } from '$stores/family';
 
 	import { acceptInvitation } from '$lib/family/pairing';
@@ -81,8 +83,8 @@
 	<Message
 		testId="family-joining"
 		imageSource="yuzu_searching.png"
-		message="Knock, knock! I’m coming in..."
-		hint="Please leave the code open on the other device until I’m in."
+		message={m.family_joining()}
+		hint={m.family_joining_hint()}
 	/>
 {:else if step.name === 'entry'}
 	<PairingCodeEntry
@@ -96,14 +98,10 @@
 		onJoin={() => (step = { name: 'entry', hasFailed: false })}
 	/>
 {:else if step.name === 'invitation'}
-	<Message
-		testId="family-welcome"
-		message="Yay, a family! Who else is in it?"
-		hint="You can also do this later, in the settings of any device in the family."
-	>
+	<Message testId="family-welcome" message={m.family_welcome()} hint={m.family_welcome_hint()}>
 		<div class="mb-4 flex min-h-0 flex-col items-center gap-4">
 			<FamilyInvitation secret={$family.secret} />
-			<MessageButton testId="family-continue" label="Go on" onclick={leaveSteps} />
+			<MessageButton testId="family-continue" label={m.go_on()} onclick={leaveSteps} />
 		</div>
 	</Message>
 {:else}

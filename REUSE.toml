@@ -6,6 +6,8 @@ path = [
   ".husky/**",
   "docs/**/*",
   "e2e/**/*",
+  "messages/**/*",
+  "project.inlang/**/*",
   "scripts/**/*",
   "src/**/*",
   "src-server/**/*",
