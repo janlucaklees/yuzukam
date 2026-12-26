@@ -46,14 +46,16 @@ export type Devices = {
 };
 
 // The one place that knows how a device gets into its mode. It has been
-// paired before, unless told otherwise. Without a mode the device is a new one, with nothing stored.
+// paired before, unless told otherwise. Without a mode the device is a new one, with nothing stored but the id
+// under which the others will know it: the app would make one up only later, and the tests look for it.
 export async function openDevice(
 	browser: Browser,
 	mode: Mode | undefined,
 	name: string,
 	options: Options = {},
 ): Promise<Device> {
-	const stored = { ...(mode && { type: mode, name }), ...options.stored };
+	const uuid = crypto.randomUUID();
+	const stored = { uuid, ...(mode && { type: mode, name }), ...options.stored };
 	const { address = 'http://localhost:3000' } = options;
 	const context = await browser.newContext({
 		baseURL: address,
@@ -84,8 +86,10 @@ export async function openDevice(
 		await rememberFamily(page, family);
 	}
 	await page.goto('/');
+	// Until the app has started, it would miss a link that is opened in the same tab.
+	await page.getByTestId(/./).first().waitFor({ state: 'attached' });
 
-	return { name, uuid: await uuidOf(page), page, context };
+	return { name, uuid, page, context };
 }
 
 /** Closes the app and opens it again on the same device, which keeps what it has stored. */
@@ -97,12 +101,6 @@ export async function reopenDevice(
 	await whileClosed?.();
 	device.page = await device.context.newPage();
 	await device.page.goto('/');
-}
-
-/** The id under which the other devices know this one. The app gives it to itself on first start. */
-async function uuidOf(page: Page): Promise<string> {
-	const stored = await page.waitForFunction(() => localStorage.getItem('uuid'));
-	return JSON.parse((await stored.jsonValue())!);
 }
 
 /** Types a pairing code and sends it off. */

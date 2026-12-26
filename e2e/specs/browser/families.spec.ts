@@ -18,6 +18,32 @@ import { FAMILY, OTHER_FAMILY } from '../../support/family';
 import { expectMovingPicture } from '../../support/media';
 import { codeOn, inviteFromSettings, scan } from '../../support/pairing';
 
+/**
+ * The names of all that the app has stored in the browser, except for the copy of itself and the scroll
+ * position that SvelteKit notes on every reload.
+ */
+function storedBy(page: Page): Promise<string[]> {
+	return page.evaluate(async () => {
+		const database = await new Promise<IDBDatabase>((resolve) => {
+			const opening = indexedDB.open('yuzukam');
+			opening.onsuccess = () => resolve(opening.result);
+		});
+		const secrets = await new Promise<IDBValidKey[]>((resolve) => {
+			const reading = database
+				.transaction('family')
+				.objectStore('family')
+				.getAllKeys();
+			reading.onsuccess = () => resolve(reading.result);
+		});
+		database.close();
+		return [
+			...Object.keys(localStorage),
+			...Object.keys(sessionStorage),
+			...secrets.map(String),
+		].filter((name) => !name.startsWith('sveltekit:'));
+	});
+}
+
 test.describe('Family', () => {
 	test(
 		'K-1 the first device starts a family, the second joins by the QR code',
@@ -117,7 +143,9 @@ test.describe('Family', () => {
 
 		await camera.page.evaluate((link) => location.assign(link), link);
 		await camera.page.getByTestId('family-accept').click();
-		await expectMovingPicture(screenOf(stranger, camera));
+		await expectMovingPicture(allRemoteScreens(stranger));
+		// Under another id, so that nobody can tell that it was in the other family.
+		await expect(screenOf(stranger, camera)).toHaveCount(0);
 		await expect(allRemoteScreens(monitor)).toHaveCount(0);
 	});
 
@@ -155,6 +183,22 @@ test.describe('Family', () => {
 		await expect(monitor.page.getByTestId('message-no-camera')).toBeVisible();
 		await camera.page.reload();
 		await expect(camera.page.getByTestId('family-selection')).toBeVisible();
+		expect(await storedBy(camera.page)).toEqual([]);
+	});
+
+	test('K-13 a page that is only looked at stores nothing', async ({
+		browser,
+	}) => {
+		const context = await browser.newContext();
+		const page = await context.newPage();
+		await page.goto('/');
+		await expect(page.getByTestId('family-selection')).toBeVisible();
+		expect(await storedBy(page)).toEqual([]);
+
+		await page.getByTestId('family-start').click();
+		await codeOn(page);
+		expect(await storedBy(page)).toEqual(['secret']);
+		await context.close();
 	});
 
 	test(
@@ -285,9 +329,12 @@ test.describe('What the server gets to know', () => {
 				expect(seen).not.toContain(secret);
 			}
 			// Addresses end up in the logs of proxies.
-			expect(
-				traffic.filter((entry) => entry.startsWith('ws')).join(),
-			).not.toContain(FAMILY.roomId);
+			const addresses = traffic
+				.filter((entry) => /^(ws|http)/.test(entry))
+				.join();
+			for (const id of [FAMILY.roomId, camera.uuid, monitor.uuid]) {
+				expect(addresses).not.toContain(id);
+			}
 		},
 	);
 

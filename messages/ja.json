@@ -13,7 +13,7 @@
 	"microphone": "マイク：",
 	"camera": "カメラ：",
 	"family_question": "こんにちは！ゆずが、さいしょのYuzukam？\nやっほー！ゆずのなかま、もういる？\nわあ、あたらしいおうち！だれかいますかー？",
-	"family_hint": "同じ家族の端末だけが、おたがいを見られます。ペア設定は端末ごとに一度だけです。",
+	"family_hint": "同じ家族の端末だけが、おたがいを見られます。ペア設定は端末ごとに一度だけで、家族を抜けるまでおぼえています。",
 	"family_start": "さいしょだよ",
 	"family_start_description": "あたらしい家族をつくるね。",
 	"family_join": "もういるよ",
@@ -30,7 +30,7 @@
 	"family_welcome_hint": "家族のどの端末でも、あとから設定で追加できます。",
 	"family_add": "端末を追加",
 	"family_leave": "家族を抜ける",
-	"family_leave_question": "この端末からほかの端末が見えなくなります。もどるには、ほかの端末で新しいコードを出してください。",
+	"family_leave_question": "この端末は、家族と自分の名前と設定をすべて忘れます。もどるには、ほかの端末で新しいコードを出してください。",
 	"family_stay": "抜けない",
 	"invitation_scan": "新しい端末のカメラで読み取ってください",
 	"invitation_qr_code": "端末を家族に追加するQRコード",
@@ -69,10 +69,12 @@
 	"keep_with_me": "わたしのそばに置く",
 	"device_selection_title": "カメラとマイクを選ぶ",
 	"device_selection_confirm": "決定",
-	"device_selection_hint": "あとからいつでも設定で変えられます。",
+	"device_selection_hint": "あとからいつでも設定で変えられます。音が聞こえていることを、部屋にいるみんなに伝えてください。",
 	"camera_error": "あれ？カメラさんがふざけてるみたい…\nえーっと…カメラさんのようすがへんだよ。\nうーん…カメラさん、うまくいかなかったみたい。",
 	"camera_error_hint": "エラーが発生しました。このメッセージが手がかりになるかもしれません：{error}",
 	"own_picture": "この端末",
 	"watching": "{name}が見守り中",
-	"sound_blocked": "音がオフだよ！タップすると{name}の音がきこえるよ"
+	"sound_blocked": "音がオフだよ！タップすると{name}の音がきこえるよ",
+	"legal_privacy": "プライバシー",
+	"legal_imprint": "運営者情報"
 }

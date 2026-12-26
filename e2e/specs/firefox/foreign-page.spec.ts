@@ -21,8 +21,8 @@ function connectFrom(page: Page): Promise<string> {
 			new Promise<string>((resolve) => {
 				const uuid = '3f0f0f6e-7b1c-4c8e-9a51-0c6c1d1f7a10';
 				const socket = new WebSocket(
-					`ws://localhost:3000/api/connect?version=${version}&uuid=${uuid}`,
-					['yuzukam', `room.${roomId}`],
+					`ws://localhost:3000/api/connect?version=${version}`,
+					['yuzukam', `room.${roomId}`, `device.${uuid}`],
 				);
 				socket.addEventListener('message', ({ data }) =>
 					resolve(JSON.parse(data).subject),

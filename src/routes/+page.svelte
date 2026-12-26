@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { family } from '$stores/family';
 	import { type } from '$stores/type';
 
 	import RequireFamily from '$components/guards/RequireFamily.svelte';
@@ -15,6 +16,7 @@
 	import RequireUserMediaDevices from '$components/guards/RequireUserMediaDevices.svelte';
 	import RequireUserMediaPermission from '$components/guards/RequireUserMediaPermission.svelte';
 	import RequireUserMediaSelection from '$components/guards/RequireUserMediaSelection.svelte';
+	import LegalLinks from '$legal/LegalLinks.svelte';
 </script>
 
 <RequireInternetConnection>
@@ -46,3 +48,10 @@
 		</RequireSecureContext>
 	</RequireServer>
 </RequireInternetConnection>
+
+<!-- A device in a family has them in its settings. -->
+{#if !$family}
+	<div class="fixed inset-x-0 bottom-0 bg-[#fcfaf2] py-2">
+		<LegalLinks isNewTab />
+	</div>
+{/if}

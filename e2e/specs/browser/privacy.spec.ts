@@ -1,6 +1,12 @@
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
-import { expect, openSettings, screenOf, test } from '../../support/devices';
+import {
+	expect,
+	expectOwnPicture,
+	openSettings,
+	screenOf,
+	test,
+} from '../../support/devices';
 import { expectMovingPicture } from '../../support/media';
 
 test(
@@ -61,3 +67,78 @@ test(
 		expect([...socketOrigins]).toEqual(['ws://localhost:3000']);
 	},
 );
+
+test.describe('Legal pages', () => {
+	/** Opens the page behind a link, which gets a tab of its own. */
+	async function follow(page: Page, link: string): Promise<Page> {
+		const opening = page.context().waitForEvent('page');
+		await page.getByTestId(link).click();
+		return opening;
+	}
+
+	test(
+		'T-2 a device without a family gets to both legal pages',
+		{ tag: '@smoke' },
+		async ({ devices }) => {
+			const { page } = await devices.openNewDevice({ family: null });
+
+			const privacy = await follow(page, 'legal-privacy');
+			await expect(privacy.getByTestId('privacy')).toContainText(
+				'Your right to object',
+			);
+			await expect(privacy.getByTestId('privacy')).toContainText(
+				'email@janlucaklees.de',
+			);
+			await privacy.getByTestId('legal-imprint').click();
+			await expect(privacy.getByTestId('imprint')).toContainText(
+				'Jan-Luca Klees',
+			);
+			await privacy.getByTestId('legal-back').click();
+			await expect(privacy.getByTestId('privacy')).toBeVisible();
+			await privacy.reload();
+			await expect(privacy.getByTestId('privacy')).toBeVisible();
+
+			const imprint = await follow(page, 'legal-imprint');
+			await expect(imprint.getByTestId('imprint')).toBeVisible();
+			await expect(page.getByTestId('family-selection')).toBeVisible();
+		},
+	);
+
+	test('T-3 the privacy notice opens from the settings and the camera films on', async ({
+		devices,
+	}) => {
+		const camera = await devices.openCamera('Nursery');
+		const monitor = await devices.openMonitor('Kitchen');
+		await expectMovingPicture(screenOf(monitor, camera));
+
+		await openSettings(camera.page);
+		const privacy = await follow(camera.page, 'legal-privacy');
+		await expect(privacy.getByTestId('privacy')).toBeVisible();
+
+		await expectOwnPicture(camera.page);
+		await expectMovingPicture(screenOf(monitor, camera));
+	});
+
+	for (const { language, words } of [
+		{ language: 'de-DE', words: 'Dein Recht auf Widerspruch' },
+		{ language: 'ja-JP', words: '異議を申し立てる権利' },
+	]) {
+		test(`T-4 the privacy notice speaks ${language}`, async ({ devices }) => {
+			const { page } = await devices.openNewDevice({ family: null, language });
+
+			const privacy = await follow(page, 'legal-privacy');
+
+			await expect(privacy.getByTestId('privacy')).toContainText(words);
+		});
+	}
+
+	test('T-5 a camera asks to tell everyone in the room', async ({
+		devices,
+	}) => {
+		const { page } = await devices.openUnpreparedCamera('Nursery');
+
+		await expect(page.getByTestId('device-selection')).toContainText(
+			'tell everyone in the room',
+		);
+	});
+});

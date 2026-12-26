@@ -13,7 +13,7 @@
 	"microphone": "Microphone:",
 	"camera": "Camera:",
 	"family_question": "Hi! Am I your first Yuzukam?\nHello there! Are there others like me?\nOoh, a new home! Is somebody here already?",
-	"family_hint": "Only devices of the same family see each other. You pair each device once.",
+	"family_hint": "Only devices of the same family see each other. You pair each device once, and it remembers that until it leaves.",
 	"family_start": "I’m the first",
 	"family_start_description": "I start a new family.",
 	"family_join": "There are others",
@@ -30,7 +30,7 @@
 	"family_welcome_hint": "You can also do this later, in the settings of any device in the family.",
 	"family_add": "Add a device",
 	"family_leave": "Leave the family",
-	"family_leave_question": "This device then no longer sees the others, and needs a new code from them to come back.",
+	"family_leave_question": "This device then forgets the family, its name and all settings. To come back, it needs a new code from the others.",
 	"family_stay": "Stay",
 	"invitation_scan": "Scan this with the camera of the new device",
 	"invitation_qr_code": "QR code that brings another device into the family",
@@ -69,10 +69,12 @@
 	"keep_with_me": "Keep it with me",
 	"device_selection_title": "Select input devices",
 	"device_selection_confirm": "Confirm",
-	"device_selection_hint": "You can always change them in the settings.",
+	"device_selection_hint": "You can always change them in the settings. Please tell everyone in the room that I can hear them.",
 	"camera_error": "Huh? Something’s being silly with the camera...\nUhh... something’s being weird with the camera.\nHmm... something went wrong with the camera",
 	"camera_error_hint": "An error occurred. Maybe this message will help you: {error}",
 	"own_picture": "You",
 	"watching": "{name} is watching",
-	"sound_blocked": "The sound is off! Tap to hear {name}"
+	"sound_blocked": "The sound is off! Tap to hear {name}",
+	"legal_privacy": "Privacy",
+	"legal_imprint": "Imprint"
 }
