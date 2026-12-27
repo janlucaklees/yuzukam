@@ -4,8 +4,8 @@
 	import createPersistentRune from '$stores/persistentStore';
 	import { family } from '$stores/family';
 	import { reachServer } from '$stores/server';
-	import { uuid } from '$stores/uuid';
 
+	import { getDeviceId } from '$lib/family/deviceId';
 	import SignalingSocket from '$lib/SignalingSocket';
 	import CloseCodes from '$types/CloseCodes';
 
@@ -21,7 +21,7 @@
 
 	// Establish connection to the signaling server and expose it to all children.
 	// This is only rendered for a family, and rendered anew for another one, see RequireFamily.
-	const socket = new SignalingSocket($uuid, $family!.room);
+	const socket = new SignalingSocket(getDeviceId(), $family!.room);
 	setContext('socket', socket);
 	onDestroy(() => socket.close());
 

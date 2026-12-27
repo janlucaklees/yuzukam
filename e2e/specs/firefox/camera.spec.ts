@@ -46,6 +46,8 @@ test('U-17 what is switched off in Firefox stays off after a reload', async ({
 	devices,
 }) => {
 	const camera = await devices.openUnpreparedCamera('Nursery');
+	// Firefox opens a camera only for the window in front, and the monitor's comes in front of this one.
+	await expectOwnPicture(camera.page);
 	const monitor = await devices.openMonitor('Kitchen');
 	const screen = screenOf(monitor, camera);
 	await expectMovingPicture(screen);

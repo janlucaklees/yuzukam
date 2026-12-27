@@ -53,14 +53,22 @@ far too many possibilities to try them all, even for the server. With it the new
 the server. The secret itself is random, is never shown, and is stored encrypted, with a key that the browser does
 not give out.
 
-**Nothing is kept.** No recordings, no accounts, no analytics, no tracking. The server stores nothing and writes no
-log of who connects.
+**Nothing is kept on the server.** No recordings, no accounts, no analytics, no tracking. The server stores nothing
+and writes no log of who connects. Only an error message can contain an internet address.
+
+**Your device remembers only what it needs.** That is its family, a random id, and what you set, such as its name, the
+camera and the language, and whether camera, microphone and sound are switched on. It makes up the id when it first connects in a family. "Leave the family" deletes all of
+that. A copy of the app stays, so that it starts without internet; it contains nothing about you.
+
+The privacy notice is in the app, linked from the first page and from the settings.
 
 ### What this can't do
 
 - The app comes from the server, as with every web page. Whoever took over the server could deliver a changed app.
   You can read the code here, but not check that the server delivers exactly this one.
-- The server does see your internet address, how many of your devices are connected, and when.
+- The server does see your internet address, how many of your devices are connected, and when. Each device and each
+  family has a random id that stays the same, by which the server can recognise them. It also sees which device sends
+  a message to which, of what kind and how large, and can tell from that which device films. It can't read the content.
 - Someone who can use one of your paired devices can watch, and can add more devices.
 - A browser that deletes the data of the page forgets the pairing. Safari may do so when you haven't opened Yuzukam
   for a week; adding it to the home screen should prevent that. Then pair the device again.

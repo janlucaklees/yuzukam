@@ -57,23 +57,26 @@ test.describe('Pages and files', () => {
 });
 
 test.describe('Connecting', () => {
-	for (const { id, missing, query, answer } of [
+	for (const { id, missing, query, protocols, answer } of [
 		{
 			id: 'I-5',
 			missing: 'no version',
-			query: `uuid=${UUID}`,
+			query: '',
+			protocols: `yuzukam, device.${UUID}`,
 			answer: 'No version given.',
 		},
 		{
 			id: 'I-6',
 			missing: 'no uuid',
 			query: `version=${APP_VERSION}`,
+			protocols: 'yuzukam',
 			answer: 'No uuid given.',
 		},
 		{
 			id: 'I-7',
 			missing: 'an invalid uuid',
-			query: `version=${APP_VERSION}&uuid=nursery`,
+			query: `version=${APP_VERSION}`,
+			protocols: 'yuzukam, device.nursery',
 			answer: 'Invalid uuid.',
 		},
 	]) {
@@ -81,7 +84,9 @@ test.describe('Connecting', () => {
 			`${id} connecting with ${missing} is refused`,
 			{ tag: '@smoke' },
 			async ({ request }) => {
-				const response = await request.get(`/api/connect?${query}`);
+				const response = await request.get(`/api/connect?${query}`, {
+					headers: { 'Sec-WebSocket-Protocol': protocols },
+				});
 
 				expect(response.status()).toBe(400);
 				expect(await response.text()).toBe(answer);
@@ -92,12 +97,11 @@ test.describe('Connecting', () => {
 	test('I-8 a plain request instead of a WebSocket is refused', async ({
 		request,
 	}) => {
-		const response = await request.get(
-			`/api/connect?version=${APP_VERSION}&uuid=${UUID}`,
-			{
-				headers: { 'Sec-WebSocket-Protocol': `yuzukam, room.${FAMILY.roomId}` },
+		const response = await request.get(`/api/connect?version=${APP_VERSION}`, {
+			headers: {
+				'Sec-WebSocket-Protocol': `yuzukam, room.${FAMILY.roomId}, device.${UUID}`,
 			},
-		);
+		});
 
 		expect(response.status()).toBe(426);
 		expect(response.headers()['upgrade']).toBe('websocket');
@@ -321,8 +325,11 @@ test.describe('Rooms', () => {
 	});
 
 	for (const { title, protocols } of [
-		{ title: 'no room', protocols: 'yuzukam' },
-		{ title: 'a room with an improper id', protocols: 'yuzukam, room.nursery' },
+		{ title: 'no room', protocols: `yuzukam, device.${UUID}` },
+		{
+			title: 'a room with an improper id',
+			protocols: `yuzukam, room.nursery, device.${UUID}`,
+		},
 	]) {
 		test(`I-30 connecting with ${title} is refused`, async () => {
 			expect(
@@ -338,11 +345,12 @@ test.describe('Rooms', () => {
 			Array.from({ length: 20 }, () => connect({ family: OTHER_FAMILY })),
 		);
 
-		const room = {
-			'Sec-WebSocket-Protocol': `yuzukam, room.${OTHER_FAMILY.roomId}`,
-		};
-		expect(await requestConnection(room)).toBe(429);
-		expect(await requestConnection(room, clients[0].uuid)).toBe(101);
+		const connectAs = (uuid: string): Promise<number> =>
+			requestConnection({
+				'Sec-WebSocket-Protocol': `yuzukam, room.${OTHER_FAMILY.roomId}, device.${uuid}`,
+			});
+		expect(await connectAs(UUID)).toBe(429);
+		expect(await connectAs(clients[0].uuid)).toBe(101);
 	});
 });
 

@@ -5,7 +5,11 @@ import { validate as isValidUuid } from 'uuid';
 
 import CloseCodes from '../src/types/CloseCodes';
 import { PING, PONG } from '../src/types/signsOfLife';
-import { parseRoomId, PROTOCOL } from '../src/types/roomProtocol';
+import {
+	parseDeviceId,
+	parseRoomId,
+	PROTOCOL,
+} from '../src/types/roomProtocol';
 
 import MessageLimiter from './MessageLimiter';
 import Rooms from './Rooms';
@@ -15,6 +19,8 @@ import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
 
 const PORT = 3000;
 const PUBLIC_DIRECTORY = './public';
+/** Pages besides the app itself, which have an address without the ending of their file. */
+const PAGES = ['/privacy', '/imprint'];
 const SECURITY_HEADERS = createSecurityHeaders(PUBLIC_DIRECTORY);
 
 // In bytes. Nothing the app requests has a body.
@@ -79,18 +85,9 @@ Bun.serve<ClientData>({
 
 		if (url.pathname === '/api/connect') {
 			const version = url.searchParams.get('version');
-			const uuid = url.searchParams.get('uuid');
 
 			if (version === null) {
 				return respond('No version given.', 400);
-			}
-
-			if (uuid === null) {
-				return respond('No uuid given.', 400);
-			}
-
-			if (!isValidUuid(uuid)) {
-				return respond('Invalid uuid.', 400);
 			}
 
 			if (!isOwnPage(req)) {
@@ -98,11 +95,20 @@ Bun.serve<ClientData>({
 			}
 
 			const protocols = req.headers.get('sec-websocket-protocol');
+			const uuid = parseDeviceId(protocols);
 			const roomId = parseRoomId(protocols);
 
-			// An outdated app may not know about rooms. It is let through as far as being told to renew
-			// itself, see below, and learns nothing else.
+			// An outdated app may not name room and device this way. It is let through as far as being told
+			// to renew itself, see below, and learns nothing else.
 			if (version === pkg.version) {
+				if (uuid === null) {
+					return respond('No uuid given.', 400);
+				}
+
+				if (!isValidUuid(uuid)) {
+					return respond('Invalid uuid.', 400);
+				}
+
 				if (roomId === null) {
 					return respond('No room given.', 400);
 				}
@@ -119,7 +125,7 @@ Bun.serve<ClientData>({
 						? undefined
 						: { 'Sec-WebSocket-Protocol': PROTOCOL },
 				data: {
-					uuid,
+					uuid: uuid ?? '',
 					version,
 					roomId: roomId ?? '',
 					limiter: new MessageLimiter(),
@@ -138,6 +144,10 @@ Bun.serve<ClientData>({
 
 		if (url.pathname === '/' || url.pathname === '') {
 			return respond(Bun.file(`${PUBLIC_DIRECTORY}/index.html`));
+		}
+
+		if (PAGES.includes(url.pathname)) {
+			return respond(Bun.file(`${PUBLIC_DIRECTORY}${url.pathname}.html`));
 		}
 
 		return respond(Bun.file(`${PUBLIC_DIRECTORY}/${url.pathname}`));

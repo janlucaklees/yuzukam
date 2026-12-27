@@ -1,5 +1,6 @@
 import { get, writable } from 'svelte/store';
 
+import { forgetDeviceId } from '$lib/family/deviceId';
 import {
 	forgetSecret,
 	loadSecret,
@@ -44,6 +45,10 @@ export async function recallFamily(): Promise<void> {
 export async function joinFamily(
 	secret: Uint8Array<ArrayBuffer>,
 ): Promise<void> {
+	if (get(family)) {
+		forgetDeviceId();
+	}
+
 	await saveSecret(secret).catch((error: unknown) => console.error(error));
 	await enter(secret);
 }
@@ -52,7 +57,12 @@ export async function startFamily(): Promise<void> {
 	await joinFamily(crypto.getRandomValues(new Uint8Array(SECRET_LENGTH)));
 }
 
+/** Leaves nothing of the family, the device or its settings behind, and starts the app anew. */
 export async function leaveFamily(): Promise<void> {
-	await forgetSecret();
-	family.set(null);
+	// A browser that stores nothing has nothing to forget.
+	await forgetSecret().catch((error: unknown) => console.error(error));
+	localStorage.clear();
+	sessionStorage.clear();
+
+	location.reload();
 }

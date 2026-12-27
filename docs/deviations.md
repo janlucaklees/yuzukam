@@ -6,12 +6,12 @@ checkout. Everything else is reached through Traefik.
 Reason: it is for phones and tablets in the home network. They can't reach an
 address under `.localhost`, and browsers give out the camera only over HTTPS.
 Ends: permanent
-Approved: open
+Approved: JLK, 2026-12-26
 
 **R13 Release Please makes the releases.**
-Instead: 0.6.0 is set by hand in `package.json`, once.
+Instead: 1.0.0 is set by hand in `package.json`, once.
 Reason: pages that are still open learn from the version that they have to
 renew themselves. The change to families has to carry a new one as soon as it
-ships, and Release Please runs only after that. It arrives at 0.6.0 as well.
-Ends: with the release 0.6.0
-Approved: open
+ships, and Release Please runs only after that. It arrives at 1.0.0 as well.
+Ends: with the release 1.0.0
+Approved: JLK, 2026-12-26

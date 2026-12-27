@@ -17,6 +17,7 @@
 	import FamilySettings from './FamilySettings.svelte';
 	import LabeledTextInput from './LabeledTextInput.svelte';
 	import LabeledSelectInput from './LabeledSelectInput.svelte';
+	import LegalLinks from '$legal/LegalLinks.svelte';
 
 	// Each in its own language, so that everyone finds theirs.
 	const LANGUAGES: { value: Locale; label: string }[] = [
@@ -140,6 +141,8 @@
 					{/if}
 
 					<FamilySettings />
+
+					<LegalLinks isNewTab />
 				</div>
 			</div>
 		</div>

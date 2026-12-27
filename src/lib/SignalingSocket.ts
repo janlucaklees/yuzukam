@@ -66,7 +66,7 @@ export default class SignalingSocket {
 		private readonly clientUuid: string,
 		private readonly secrets: RoomSecrets,
 	) {
-		this.endpoint = `ws${location.protocol.replace('http', '')}//${location.host}/api/connect?version=${__APP_VERSION__}&uuid=${clientUuid}`;
+		this.endpoint = `ws${location.protocol.replace('http', '')}//${location.host}/api/connect?version=${__APP_VERSION__}`;
 		this.socket = this.createSocket();
 		this.signOfLifeTimer = setInterval(
 			() => this.checkSignOfLife(),
@@ -77,7 +77,7 @@ export default class SignalingSocket {
 	private createSocket(): WebSocket {
 		const socket = new WebSocket(
 			this.endpoint,
-			toProtocols(this.secrets.roomId),
+			toProtocols(this.secrets.roomId, this.clientUuid),
 		);
 		this.isWaitingForSignOfLife = false;
 
