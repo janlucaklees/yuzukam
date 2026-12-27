@@ -57,7 +57,7 @@
 		$effect(() => {
 			void userMediaService.updateConstraints({
 				audio: { deviceId: exactly($selectedAudioInput) },
-				video: { deviceId: exactly($selectedVideoInput) }
+				video: { deviceId: exactly($selectedVideoInput) },
 			});
 		});
 
@@ -83,8 +83,10 @@
 			testId="local-screen"
 			isVideoEnabled={enabledState.video}
 			isAudioEnabled={enabledState.audio}
-			onToggleVideo={(isEnabled) => userMediaService.setEnabledState({ video: isEnabled })}
-			onToggleAudio={(isEnabled) => userMediaService.setEnabledState({ audio: isEnabled })}
+			onToggleVideo={(isEnabled) =>
+				userMediaService.setEnabledState({ video: isEnabled })}
+			onToggleAudio={(isEnabled) =>
+				userMediaService.setEnabledState({ audio: isEnabled })}
 		/>
 
 		{#if stream}

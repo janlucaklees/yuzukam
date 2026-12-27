@@ -2,7 +2,11 @@ import type { BatteryManager } from '$types/BatteryManager';
 import type { Callback } from '$types/Callback';
 
 import AbstractAsyncLifecycledClass from './AbstractAsyncLifecycledClass';
-import { EventSystem, InertEventSystem, type EventSystemInterface } from '$lib/event-system';
+import {
+	EventSystem,
+	InertEventSystem,
+	type EventSystemInterface,
+} from '$lib/event-system';
 
 type BatteryMonitorState =
 	| {
@@ -29,7 +33,7 @@ export default class BatteryMonitor extends AbstractAsyncLifecycledClass {
 	private state: BatteryMonitorState = {
 		isSupported: undefined,
 		isCharging: undefined,
-		level: undefined
+		level: undefined,
 	};
 
 	private updateListeners(): void {
@@ -58,7 +62,10 @@ export default class BatteryMonitor extends AbstractAsyncLifecycledClass {
 	}
 
 	protected async handleInitialization(): Promise<void> {
-		if (!('getBattery' in navigator) || typeof navigator.getBattery !== 'function') {
+		if (
+			!('getBattery' in navigator) ||
+			typeof navigator.getBattery !== 'function'
+		) {
 			this.markAsUnsupported();
 			return;
 		}
@@ -75,7 +82,10 @@ export default class BatteryMonitor extends AbstractAsyncLifecycledClass {
 		this.state.level = this.batteryManager.level;
 
 		// Add listeners to stay up-to-date
-		this.batteryManager.addEventListener('chargingchange', this.handleChargingChange);
+		this.batteryManager.addEventListener(
+			'chargingchange',
+			this.handleChargingChange,
+		);
 		this.batteryManager.addEventListener('levelchange', this.handleLevelChange);
 
 		// Send current battery state to listeners.
@@ -83,8 +93,14 @@ export default class BatteryMonitor extends AbstractAsyncLifecycledClass {
 	}
 
 	protected handleDestruction(): void {
-		this.batteryManager?.removeEventListener('chargingchange', this.handleChargingChange);
-		this.batteryManager?.removeEventListener('levelchange', this.handleLevelChange);
+		this.batteryManager?.removeEventListener(
+			'chargingchange',
+			this.handleChargingChange,
+		);
+		this.batteryManager?.removeEventListener(
+			'levelchange',
+			this.handleLevelChange,
+		);
 		this.batteryManager = undefined;
 
 		this.state.isSupported = undefined;
@@ -97,7 +113,7 @@ export default class BatteryMonitor extends AbstractAsyncLifecycledClass {
 
 	public on<K extends keyof BatteryMonitorEventMap>(
 		type: K,
-		callback: Callback<BatteryMonitorEventMap[K]>
+		callback: Callback<BatteryMonitorEventMap[K]>,
 	): void {
 		this.eventSystem!.on(type, callback);
 	}

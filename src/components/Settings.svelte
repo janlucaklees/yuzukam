@@ -12,22 +12,28 @@
 	import { selectedAudioInput } from '$stores/selectedAudioInput';
 	import { mediaDevices } from '$stores/mediaDevices';
 
-	import { MAX_NAME_LENGTH } from '$types/ClientMetadata';
+	import { MAX_NAME_LENGTH } from '$types/DeviceDetails';
 
+	import FamilySettings from './FamilySettings.svelte';
 	import LabeledTextInput from './LabeledTextInput.svelte';
 	import LabeledSelectInput from './LabeledSelectInput.svelte';
+	import LegalLinks from '$legal/LegalLinks.svelte';
 
 	// Each in its own language, so that everyone finds theirs.
 	const LANGUAGES: { value: Locale; label: string }[] = [
 		{ value: 'en', label: 'English' },
 		{ value: 'de', label: 'Deutsch' },
-		{ value: 'ja', label: '日本語' }
+		{ value: 'ja', label: '日本語' },
 	];
 
 	let isMenuOpen = $state(false);
 
-	const availableAudioDevices = $derived($mediaDevices.filter(({ kind }) => kind === 'audioinput'));
-	const availableVideoDevices = $derived($mediaDevices.filter(({ kind }) => kind === 'videoinput'));
+	const availableAudioDevices = $derived(
+		$mediaDevices.filter(({ kind }) => kind === 'audioinput'),
+	);
+	const availableVideoDevices = $derived(
+		$mediaDevices.filter(({ kind }) => kind === 'videoinput'),
+	);
 </script>
 
 {#if isMenuOpen}
@@ -38,7 +44,9 @@
 {/if}
 
 <div class="fixed top-0 right-0">
-	<div class="absolute -left-14 z-40 h-14 w-14 rounded-bl-full shadow-2xl shadow-gray-900"></div>
+	<div
+		class="absolute -left-14 z-40 h-14 w-14 rounded-bl-full shadow-2xl shadow-gray-900"
+	></div>
 
 	<button
 		type="button"
@@ -46,10 +54,14 @@
 		onclick={() => (isMenuOpen = !isMenuOpen)}
 		class="absolute -left-14 z-50 flex h-14 w-28 cursor-pointer items-center justify-center rounded-b-full bg-yellow-200 pb-3"
 	>
-		<div class="absolute left-0 flex h-14 w-14 items-center justify-center pl-3">
+		<div
+			class="absolute left-0 flex h-14 w-14 items-center justify-center pl-3"
+		>
 			<SettingsOutline />
 		</div>
-		<div class="absolute right-0 flex h-14 w-14 items-center justify-center pr-3">
+		<div
+			class="absolute right-0 flex h-14 w-14 items-center justify-center pr-3"
+		>
 			<CloseOutline />
 		</div>
 	</button>
@@ -79,12 +91,12 @@
 						options={[
 							{
 								value: 'camera',
-								label: m.mode_camera()
+								label: m.mode_camera(),
 							},
 							{
 								value: 'monitor',
-								label: m.mode_monitor()
-							}
+								label: m.mode_monitor(),
+							},
 						]}
 					/>
 
@@ -112,7 +124,7 @@
 							bind:value={$selectedAudioInput}
 							options={availableAudioDevices.map((device) => ({
 								value: device.deviceId,
-								label: device.label
+								label: device.label,
 							}))}
 						/>
 
@@ -123,10 +135,14 @@
 							bind:value={$selectedVideoInput}
 							options={availableVideoDevices.map((device) => ({
 								value: device.deviceId,
-								label: device.label
+								label: device.label,
 							}))}
 						/>
 					{/if}
+
+					<FamilySettings />
+
+					<LegalLinks isNewTab />
 				</div>
 			</div>
 		</div>

@@ -1,14 +1,19 @@
 import SignalingSocket from '$lib/SignalingSocket';
 import AbstractSyncLifecycledClass from '$lib/AbstractSyncLifecycledClass';
-import { EventSystem, InertEventSystem, type EventSystemInterface } from '$lib/event-system';
+import {
+	EventSystem,
+	InertEventSystem,
+	type EventSystemInterface,
+} from '$lib/event-system';
 
-import type { ClientMetadata } from '$types/ClientMetadata';
+import type { ClientType } from '$types/ClientType';
 import type { Callback } from '$types/Callback';
 
 interface PeerManagerEventMap {
 	/** A device has opened the app anew. */
 	'peer-started': [peerUuid: string];
-	'peer-metadata': [peerUuid: string, metadata: ClientMetadata];
+	/** A device is there, and stays with the baby or with the parents. */
+	'peer-present': [peerUuid: string, type: ClientType];
 	/** Messages do not get through to a device any more. It may have left, or be back in a moment. */
 	'peer-unreachable': [peerUuid: string];
 }
@@ -21,7 +26,7 @@ export default class PeerManager extends AbstractSyncLifecycledClass {
 
 	constructor(
 		private readonly socket: SignalingSocket,
-		private metadata: ClientMetadata
+		private type: ClientType,
 	) {
 		super();
 	}
@@ -31,28 +36,28 @@ export default class PeerManager extends AbstractSyncLifecycledClass {
 		this.socket.onMessage('introduction', (message) => {
 			// Reply to any broadcasted introduction with a directed one.
 			if (message.recipient === 'all') {
-				this.sendMetadata(message.sender, 'introduction');
+				this.sendPresence(message.sender, 'introduction');
 
 				this.eventSystem.dispatch('peer-started', [message.sender]);
 			}
 
-			this.handleMetadata(message.sender, message.payload);
+			this.handlePresence(message.sender, message.payload.type);
 		});
 
-		this.socket.onMessage('metadata', (message) => {
-			this.handleMetadata(message.sender, message.payload);
+		this.socket.onMessage('presence', (message) => {
+			this.handlePresence(message.sender, message.payload.type);
 		});
 
 		// The server only knows who is connected. So whoever connects, for the first time or again, hears
 		// from everyone who is there already...
 		this.socket.onMessage('client-connected', (message) => {
-			this.sendMetadata(message.payload.uuid, 'metadata');
+			this.sendPresence(message.payload.uuid, 'presence');
 		});
 
 		// ...and says that it is back. This is no introduction: that stands for a freshly opened page and
 		// would end the video connections that are still running. The first confirmation is over by now.
 		this.socket.onMessage('connection-confirmed', () => {
-			this.sendMetadata('all', 'metadata');
+			this.sendPresence('all', 'presence');
 		});
 
 		this.socket.onMessage('client-disconnected', (message) => {
@@ -61,23 +66,28 @@ export default class PeerManager extends AbstractSyncLifecycledClass {
 
 		// Without the server nobody can be reached.
 		this.socket.on('close', () => {
-			this.reachablePeers.forEach((peerUuid) => this.markAsUnreachable(peerUuid));
+			this.reachablePeers.forEach((peerUuid) =>
+				this.markAsUnreachable(peerUuid),
+			);
 		});
 	}
 
 	// The listeners above can't be taken off the socket, which may outlive this object.
-	private sendMetadata(recipient: string, subject: 'introduction' | 'metadata'): void {
+	private sendPresence(
+		recipient: string,
+		subject: 'introduction' | 'presence',
+	): void {
 		if (this.isDestroyed()) {
 			return;
 		}
 
-		this.socket.sendMessage(recipient, subject, this.metadata);
+		void this.socket.sendMessage(recipient, subject, { type: this.type });
 	}
 
-	private handleMetadata(peerUuid: string, metadata: ClientMetadata): void {
+	private handlePresence(peerUuid: string, type: ClientType): void {
 		this.reachablePeers.add(peerUuid);
 
-		this.eventSystem.dispatch('peer-metadata', [peerUuid, metadata]);
+		this.eventSystem.dispatch('peer-present', [peerUuid, type]);
 	}
 
 	private markAsUnreachable(peerUuid: string): void {
@@ -86,20 +96,20 @@ export default class PeerManager extends AbstractSyncLifecycledClass {
 		this.eventSystem.dispatch('peer-unreachable', [peerUuid]);
 	}
 
-	public setMetadata(metadata: Partial<ClientMetadata>): void {
-		this.metadata = Object.assign({}, this.metadata, metadata);
+	public setType(type: ClientType): void {
+		this.type = type;
 
-		this.socket.sendMessage('all', 'metadata', this.metadata);
+		this.sendPresence('all', 'presence');
 	}
 
 	public sendIntroduction(): void {
 		// Broadcast introduction to all peers.
-		this.socket.sendMessage('all', 'introduction', this.metadata);
+		this.sendPresence('all', 'introduction');
 	}
 
 	public on<K extends keyof PeerManagerEventMap>(
 		type: K,
-		callback: Callback<PeerManagerEventMap[K]>
+		callback: Callback<PeerManagerEventMap[K]>,
 	): void {
 		this.eventSystem.on(type, callback);
 	}

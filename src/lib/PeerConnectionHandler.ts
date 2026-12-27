@@ -1,10 +1,15 @@
+import { isHomeCandidate, keepHomeCandidates } from '$lib/homeNetwork';
 import SignalingChannel from '$lib/SignalingChannel';
 import { EventSystem } from '$lib/event-system';
+import parseDeviceDetails from '$lib/parseDeviceDetails';
 import type { Callback } from '$types/Callback';
+import type { DeviceDetails } from '$types/DeviceDetails';
 
 interface PeerConnectionHandlerEventMap extends Record<string, unknown[]> {
 	connectionstatechange: [state: RTCPeerConnectionState];
 	stream: [stream: MediaStream];
+	/** What the other device tells about itself, now and whenever it changes. */
+	details: [details: DeviceDetails];
 }
 
 // Asked again after every step, because the connection may be replaced or closed in the meantime.
@@ -17,10 +22,14 @@ export default class PeerConnectionHandler {
 
 	private channel: SignalingChannel;
 	private connection: RTCPeerConnection;
+	private detailsChannel?: RTCDataChannel;
 	private bufferedIceCandidates: RTCIceCandidateInit[] = [];
 	private hasOffer = false;
 
-	constructor(channel: SignalingChannel) {
+	constructor(
+		channel: SignalingChannel,
+		private details: DeviceDetails,
+	) {
 		this.channel = channel;
 		this.connection = this.createConnection();
 
@@ -61,10 +70,12 @@ export default class PeerConnectionHandler {
 		const connection = new RTCPeerConnection();
 
 		connection.addEventListener('icecandidate', (event) => {
-			if (event.candidate) {
+			if (event.candidate && isHomeCandidate(event.candidate.candidate)) {
 				this.channel.sendMessage('icecandidate', event.candidate);
 			}
 		});
+
+		this.detailsChannel = this.createDetailsChannel(connection);
 
 		// Listen for incoming streams
 		connection.addEventListener('track', ({ track, streams }) => {
@@ -75,10 +86,43 @@ export default class PeerConnectionHandler {
 
 		// Connection state change listener
 		connection.addEventListener('connectionstatechange', () => {
-			this.eventSystem.dispatch('connectionstatechange', [connection.connectionState]);
+			this.eventSystem.dispatch('connectionstatechange', [
+				connection.connectionState,
+			]);
 		});
 
 		return connection;
+	}
+
+	/** For what the devices tell each other about themselves. It takes the same way as the video. */
+	private createDetailsChannel(connection: RTCPeerConnection): RTCDataChannel {
+		// Both sides open it with the same id, so that neither has to wait for the other to announce it.
+		const channel = connection.createDataChannel('details', {
+			negotiated: true,
+			id: 0,
+		});
+
+		channel.addEventListener('open', () =>
+			channel.send(JSON.stringify(this.details)),
+		);
+
+		channel.addEventListener('message', ({ data }) => {
+			const details = parseDeviceDetails(data);
+			if (details !== null) {
+				this.eventSystem.dispatch('details', [details]);
+			}
+		});
+
+		return channel;
+	}
+
+	/** Tells the other device, at once or as soon as there is a connection. */
+	public setDetails(details: DeviceDetails): void {
+		this.details = details;
+
+		if (this.detailsChannel?.readyState === 'open') {
+			this.detailsChannel.send(JSON.stringify(details));
+		}
 	}
 
 	private replaceConnection(): void {
@@ -86,34 +130,50 @@ export default class PeerConnectionHandler {
 		this.connection = this.createConnection();
 		this.bufferedIceCandidates = [];
 
-		this.eventSystem.dispatch('connectionstatechange', [this.connection.connectionState]);
+		this.eventSystem.dispatch('connectionstatechange', [
+			this.connection.connectionState,
+		]);
 	}
 
 	public on<K extends keyof PeerConnectionHandlerEventMap>(
 		type: K,
-		callback: Callback<PeerConnectionHandlerEventMap[K]>
+		callback: Callback<PeerConnectionHandlerEventMap[K]>,
 	): void {
 		this.eventSystem.on(type, callback);
 	}
 
-	private async setRemoteDescription(description: RTCSessionDescriptionInit): Promise<void> {
+	private async setRemoteDescription(
+		description: RTCSessionDescriptionInit,
+	): Promise<void> {
 		const { connection } = this;
 
-		await connection.setRemoteDescription(description);
+		await connection.setRemoteDescription({
+			type: description.type,
+			sdp: keepHomeCandidates(description.sdp ?? ''),
+		});
 		// The candidates are for the connection that has taken its place.
 		if (isClosed(connection)) {
 			return;
 		}
 
-		this.bufferedIceCandidates.forEach((candidate) => this.addIceCandidate(candidate));
+		this.bufferedIceCandidates.forEach((candidate) =>
+			this.addIceCandidate(candidate),
+		);
 		this.bufferedIceCandidates = [];
 	}
 
 	private addIceCandidate(candidate: RTCIceCandidateInit): void {
+		if (!isHomeCandidate(candidate.candidate ?? '')) {
+			return;
+		}
+
 		// One that was still on its way when the connection was replaced does not fit the new one.
 		const { usernameFragment } = candidate;
 		const { sdp } = this.connection.remoteDescription!;
-		if (usernameFragment && !sdp.includes(`a=ice-ufrag:${usernameFragment}\r\n`)) {
+		if (
+			usernameFragment &&
+			!sdp.includes(`a=ice-ufrag:${usernameFragment}\r\n`)
+		) {
 			return;
 		}
 
@@ -128,15 +188,23 @@ export default class PeerConnectionHandler {
 	public setToTransmit(stream: MediaStream): void {
 		// Always both kinds, even if the stream has no tracks at the moment because its devices are just
 		// being changed. The tracks of the next stream then still find their place.
-		this.connection.addTransceiver('video', { direction: 'sendonly', streams: [stream] });
-		this.connection.addTransceiver('audio', { direction: 'sendonly', streams: [stream] });
+		this.connection.addTransceiver('video', {
+			direction: 'sendonly',
+			streams: [stream],
+		});
+		this.connection.addTransceiver('audio', {
+			direction: 'sendonly',
+			streams: [stream],
+		});
 
 		this.replaceStream(stream);
 	}
 
 	public replaceStream(stream: MediaStream): void {
 		for (const { sender, receiver } of this.connection.getTransceivers()) {
-			const track = stream.getTracks().find(({ kind }) => kind === receiver.track.kind);
+			const track = stream
+				.getTracks()
+				.find(({ kind }) => kind === receiver.track.kind);
 			void sender.replaceTrack(track ?? null);
 		}
 	}

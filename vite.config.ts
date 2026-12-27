@@ -12,12 +12,12 @@ export default defineConfig({
 			outdir: './src/paraglide',
 			emitTsDeclarations: true,
 			// src/stores/locale.ts decides on the language.
-			strategy: ['baseLocale']
+			strategy: ['baseLocale'],
 		}),
 		tailwindcss(),
-		sveltekit()
+		sveltekit(),
 	],
 	define: {
-		__APP_VERSION__: JSON.stringify(pkg.version)
-	}
+		__APP_VERSION__: JSON.stringify(pkg.version),
+	},
 });

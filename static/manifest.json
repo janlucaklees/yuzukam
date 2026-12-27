@@ -1,7 +1,7 @@
 {
 	"name": "Yuzukam",
 	"short_name": "Yuzukam",
-	"description": "Privacy focused, self-hosted baby monitoring.",
+	"description": "A baby monitor for the devices you already have. What it sees stays at home.",
 
 	"display": "standalone",
 	"start_url": ".",

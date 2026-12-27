@@ -20,6 +20,6 @@
 		testId="message-no-camera"
 		imageSource="yuzu_searching.png"
 		message={pickLine(m.no_camera())}
-		hint={m.no_camera_hint()}
+		hint={m.no_camera_hint({ button: m.family_add() })}
 	/>
 {/if}

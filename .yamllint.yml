@@ -1,0 +1,5 @@
+# Only rules that find defects; the layout is Prettier's job.
+rules:
+  anchors: enable
+  key-duplicates: enable
+  octal-values: enable

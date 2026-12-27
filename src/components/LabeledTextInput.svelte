@@ -8,7 +8,13 @@
 		maxLength?: number;
 	}
 
-	let { value = $bindable(), label, labelClass, testId, maxLength }: Props = $props();
+	let {
+		value = $bindable(),
+		label,
+		labelClass,
+		testId,
+		maxLength,
+	}: Props = $props();
 </script>
 
 <label

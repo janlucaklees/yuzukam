@@ -1,10 +1,17 @@
 <script lang="ts">
 	import { onMount, onDestroy, getContext } from 'svelte';
 	import type { SvelteMap } from 'svelte/reactivity';
-	import { ContractOutline, ExpandOutline, VolumeHigh, VolumeMute } from 'svelte-ionicons';
+	import type { Readable } from 'svelte/store';
+	import {
+		ContractOutline,
+		ExpandOutline,
+		VolumeHigh,
+		VolumeMute,
+	} from 'svelte-ionicons';
 
 	import { m } from '$paraglide/messages';
 
+	import type { DeviceDetails } from '$types/DeviceDetails';
 	import type { Peer } from '$types/Peer';
 
 	import type SignalingSocket from '$lib/SignalingSocket';
@@ -28,6 +35,7 @@
 	// Context
 	const socket: SignalingSocket = getContext('socket');
 	const peers: SvelteMap<string, Peer> = getContext('peers');
+	const ownDetails: Readable<DeviceDetails> = getContext('details');
 
 	//
 	// Globals
@@ -40,16 +48,25 @@
 	const isMuted = $derived(!isSoundOn || isSoundBlocked);
 	let screen: HTMLElement | undefined = $state();
 	let fullscreenElement: Element | null | undefined = $state();
-	const isFullscreen = $derived(screen !== undefined && fullscreenElement === screen);
+	const isFullscreen = $derived(
+		screen !== undefined && fullscreenElement === screen,
+	);
 	const isReachable = $derived(peer.isReachable);
 
 	onMount(() => {
 		channel = socket.createChannel(peer.uuid);
-		connection = new PeerConnectionHandler(channel);
+		connection = new PeerConnectionHandler(channel, $ownDetails);
 		connection.setToReceive();
 
 		connection.on('stream', (stream) => {
 			remoteStream = stream;
+		});
+
+		connection.on('details', (details) => {
+			const known = peers.get(peer.uuid);
+			if (known) {
+				peers.set(peer.uuid, { ...known, details });
+			}
 		});
 
 		connection.on('connectionstatechange', (newState) => {
@@ -61,6 +78,8 @@
 		connection?.close();
 		channel?.close();
 	});
+
+	$effect(() => connection?.setDetails($ownDetails));
 
 	// A running connection goes on without the server. Once it is lost too, the camera is gone; it says so
 	// itself when it is back.
@@ -78,7 +97,9 @@
 	}
 
 	function toggleFullscreen(isEnabled: boolean): void {
-		const change = isEnabled ? screen?.requestFullscreen() : document.exitFullscreen();
+		const change = isEnabled
+			? screen?.requestFullscreen()
+			: document.exitFullscreen();
 
 		change?.catch((error: unknown) => console.error(error));
 	}
@@ -96,12 +117,12 @@
 	{#snippet info()}
 		<ConnectionStateIndicator state={connectionState} />
 
-		{peer.name}
+		{peer.details?.name ?? m.connecting()}
 
-		{#if peer.batteryStatus}
+		{#if peer.details?.batteryStatus}
 			<BatteryIndicator
-				level={peer.batteryStatus.level}
-				isCharging={peer.batteryStatus.isCharging}
+				level={peer.details.batteryStatus.level}
+				isCharging={peer.details.batteryStatus.isCharging}
 			/>
 		{/if}
 	{/snippet}
@@ -135,7 +156,7 @@
 				class="flex cursor-pointer items-center gap-3 rounded-xl bg-yellow-200 px-6 py-4 text-2xl"
 			>
 				<VolumeMute size="32" />
-				{m.sound_blocked({ name: peer.name })}
+				{m.sound_blocked({ name: peer.details?.name ?? m.unknown_device() })}
 			</button>
 		{/if}
 	{/snippet}

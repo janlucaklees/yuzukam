@@ -1,0 +1,16 @@
+// Only rules that find defects; the layout is Prettier's job.
+{
+	"noBanner": true,
+	"noProgress": true,
+	"config": {
+		"default": false,
+		"MD001": true, // a heading level is skipped
+		"MD011": true, // (text)[link] the wrong way round
+		"MD018": true, // no space after the # of a heading
+		"MD042": true, // a link without a target
+		"MD051": true, // a link to a heading that does not exist
+		"MD052": true, // a reference that is not defined
+		"MD053": true, // a definition nothing refers to
+		"MD056": true, // a table row with too many or too few cells
+	},
+}

@@ -1,22 +1,37 @@
 <script lang="ts">
 	import { onMount, getContext, setContext } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { derived, writable, type Readable } from 'svelte/store';
 
-	import { uuid } from '$stores/uuid';
 	import { type } from '$stores/type';
 	import { name } from '$stores/name';
 
-	import { MAX_NAME_LENGTH, type ClientMetadata } from '$types/ClientMetadata';
+	import { MAX_NAME_LENGTH, type DeviceDetails } from '$types/DeviceDetails';
 	import type { Peer } from '$types/Peer';
 
 	import SignalingSocket from '$lib/SignalingSocket';
 	import PeerManager from '$lib/PeerManager';
-	import BatteryMonitor, { type BatteryMonitorState } from '$lib/BatteryMonitor';
+	import BatteryMonitor, {
+		type BatteryMonitorState,
+	} from '$lib/BatteryMonitor';
 
 	const { children } = $props();
 
 	const peers = new SvelteMap<string, Peer>();
 	setContext('peers', peers);
+
+	const batteryStatus = writable<DeviceDetails['batteryStatus']>();
+
+	// What this device tells the others about itself, once it is connected to them.
+	const details: Readable<DeviceDetails> = derived(
+		[name, batteryStatus],
+		([$name, $batteryStatus]) => ({
+			// A name stored before there was a limit can be longer than the others accept.
+			name: $name.slice(0, MAX_NAME_LENGTH),
+			batteryStatus: $batteryStatus,
+		}),
+	);
+	setContext('details', details);
 
 	const socket: SignalingSocket = getContext('socket');
 
@@ -28,20 +43,15 @@
 	onMount(() => {
 		batteryMonitor = new BatteryMonitor();
 
-		peerManager = new PeerManager(socket, {
-			uuid: $uuid,
-			// This is only rendered once a mode is chosen, see RequireModeSelection.
-			type: $type!,
-			name: announcedName($name),
-			batteryStatus: mapBatteryStatus(batteryMonitor.getState())
-		});
+		// This is only rendered once a mode is chosen, see RequireModeSelection.
+		peerManager = new PeerManager(socket, $type!);
 
 		//
 		// Update peer list
 		peerManager.on('peer-started', (peerUuid) => peers.delete(peerUuid));
-		peerManager.on('peer-metadata', (peerUuid, metadata) => {
-			const session = peers.get(peerUuid)?.session ?? ++sessionCount;
-			peers.set(peerUuid, { ...metadata, session, isReachable: true });
+		peerManager.on('peer-present', (uuid, type) => {
+			const { session = ++sessionCount, details } = peers.get(uuid) ?? {};
+			peers.set(uuid, { uuid, type, details, session, isReachable: true });
 		});
 		// Whether it is really gone shows the video connection, see Transmitter and Receiver.
 		peerManager.on('peer-unreachable', (peerUuid) => {
@@ -54,21 +64,16 @@
 		peerManager.initialize();
 
 		//
-		// Connect to other peers. This comes before any metadata: the others would start a connection on
+		// Connect to other peers. This comes before anything else: the others would start a connection on
 		// that already, and start over right after.
 		peerManager.sendIntroduction();
 
-		//
-		// Send metadata updates to all clients
 		let unsubscribeType = type.subscribe(() => {
-			peerManager!.setMetadata({ type: $type! });
-		});
-		let unsubscribeName = name.subscribe(() => {
-			peerManager!.setMetadata({ name: announcedName($name) });
+			peerManager!.setType($type!);
 		});
 
 		batteryMonitor.on('change', () => {
-			peerManager!.setMetadata({ batteryStatus: mapBatteryStatus(batteryMonitor!.getState()) });
+			batteryStatus.set(mapBatteryStatus(batteryMonitor!.getState()));
 		});
 
 		//
@@ -80,8 +85,6 @@
 		return (): void => {
 			unsubscribeType();
 
-			unsubscribeName();
-
 			void batteryMonitor!.destroy();
 			batteryMonitor = undefined;
 
@@ -90,21 +93,16 @@
 		};
 	});
 
-	// A name stored before there was a limit can be longer than the server accepts.
-	function announcedName(name: string): string {
-		return name.slice(0, MAX_NAME_LENGTH);
-	}
-
 	function mapBatteryStatus(
-		batteryMonitorState: BatteryMonitorState
-	): ClientMetadata['batteryStatus'] {
+		batteryMonitorState: BatteryMonitorState,
+	): DeviceDetails['batteryStatus'] {
 		if (!batteryMonitorState.isSupported) {
 			return undefined;
 		}
 
 		return {
 			isCharging: batteryMonitorState.isCharging,
-			level: batteryMonitorState.level
+			level: batteryMonitorState.level,
 		};
 	}
 </script>

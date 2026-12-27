@@ -1,7 +1,11 @@
 import type { Callback } from '$types/Callback';
 
 import AbstractAsyncLifecycledClass from '$lib/AbstractAsyncLifecycledClass';
-import { EventSystem, InertEventSystem, type EventSystemInterface } from '$lib/event-system';
+import {
+	EventSystem,
+	InertEventSystem,
+	type EventSystemInterface,
+} from '$lib/event-system';
 
 type UserMediaPermissionState =
 	| {
@@ -26,7 +30,7 @@ export default class UserMediaPermissionHelper extends AbstractAsyncLifecycledCl
 
 	private state: UserMediaPermissionState = {
 		isSupported: undefined,
-		state: undefined
+		state: undefined,
 	};
 
 	public getState(): UserMediaPermissionState {
@@ -67,14 +71,21 @@ export default class UserMediaPermissionHelper extends AbstractAsyncLifecycledCl
 	}
 
 	protected async handleInitialization(): Promise<void> {
-		if (!('permissions' in navigator) || typeof navigator.permissions?.query !== 'function') {
+		if (
+			!('permissions' in navigator) ||
+			typeof navigator.permissions?.query !== 'function'
+		) {
 			this.markAsUnsupported();
 			return;
 		}
 
 		try {
-			this.cameraPermissionStatus = await navigator.permissions.query({ name: 'camera' });
-			this.microphonePermissionStatus = await navigator.permissions.query({ name: 'microphone' });
+			this.cameraPermissionStatus = await navigator.permissions.query({
+				name: 'camera',
+			});
+			this.microphonePermissionStatus = await navigator.permissions.query({
+				name: 'microphone',
+			});
 		} catch {
 			this.markAsUnsupported();
 			return;
@@ -83,15 +94,27 @@ export default class UserMediaPermissionHelper extends AbstractAsyncLifecycledCl
 		this.state.isSupported = true;
 		this.state.state = this.deriveState();
 
-		this.cameraPermissionStatus.addEventListener('change', this.handlePermissionChange);
-		this.microphonePermissionStatus.addEventListener('change', this.handlePermissionChange);
+		this.cameraPermissionStatus.addEventListener(
+			'change',
+			this.handlePermissionChange,
+		);
+		this.microphonePermissionStatus.addEventListener(
+			'change',
+			this.handlePermissionChange,
+		);
 
 		this.updateListeners();
 	}
 
 	protected handleDestruction(): void {
-		this.cameraPermissionStatus?.removeEventListener('change', this.handlePermissionChange);
-		this.microphonePermissionStatus?.removeEventListener('change', this.handlePermissionChange);
+		this.cameraPermissionStatus?.removeEventListener(
+			'change',
+			this.handlePermissionChange,
+		);
+		this.microphonePermissionStatus?.removeEventListener(
+			'change',
+			this.handlePermissionChange,
+		);
 		this.cameraPermissionStatus = undefined;
 		this.microphonePermissionStatus = undefined;
 
@@ -99,12 +122,13 @@ export default class UserMediaPermissionHelper extends AbstractAsyncLifecycledCl
 		this.state.state = undefined;
 
 		this.eventSystem.destroy();
-		this.eventSystem = new InertEventSystem<UserMediaPermissionHelperEventMap>();
+		this.eventSystem =
+			new InertEventSystem<UserMediaPermissionHelperEventMap>();
 	}
 
 	public on<K extends keyof UserMediaPermissionHelperEventMap>(
 		type: K,
-		callback: Callback<UserMediaPermissionHelperEventMap[K]>
+		callback: Callback<UserMediaPermissionHelperEventMap[K]>,
 	): void {
 		this.eventSystem.on(type, callback);
 	}
