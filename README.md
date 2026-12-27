@@ -53,14 +53,22 @@ far too many possibilities to try them all, even for the server. With it the new
 the server. The secret itself is random, is never shown, and is stored encrypted, with a key that the browser does
 not give out.
 
-**Nothing is kept.** No recordings, no accounts, no analytics, no tracking. The server stores nothing and writes no
-log of who connects.
+**Nothing is kept on the server.** No recordings, no accounts, no analytics, no tracking. The server stores nothing
+and writes no log of who connects. Only an error message can contain an internet address.
+
+**Your device remembers only what it needs.** That is its family, a random id, and what you set, such as its name, the
+camera and the language, and whether camera, microphone and sound are switched on. It makes up the id when it first connects in a family. "Leave the family" deletes all of
+that. A copy of the app stays, so that it starts without internet; it contains nothing about you.
+
+The privacy notice is in the app, linked from the first page and from the settings.
 
 ### What this can't do
 
 - The app comes from the server, as with every web page. Whoever took over the server could deliver a changed app.
   You can read the code here, but not check that the server delivers exactly this one.
-- The server does see your internet address, how many of your devices are connected, and when.
+- The server does see your internet address, how many of your devices are connected, and when. Each device and each
+  family has a random id that stays the same, by which the server can recognise them. It also sees which device sends
+  a message to which, of what kind and how large, and can tell from that which device films. It can't read the content.
 - Someone who can use one of your paired devices can watch, and can add more devices.
 - A browser that deletes the data of the page forgets the pairing. Safari may do so when you haven't opened Yuzukam
   for a week; adding it to the home screen should prevent that. Then pair the device again.
@@ -80,7 +88,15 @@ log of who connects.
 
 ## Development
 
-`make start` runs Yuzukam on <http://localhost:5173>. You need Docker.
+You need [mise](https://mise.jdx.dev), Docker, [Nix](https://nixos.org), lefthook, reuse, and
+[Traefik](https://traefik.io) on port 80 with the Docker network `traefik_network`.
+
+```bash
+mise trust && mise run init && mise run start
+```
+
+It prints the address, which has the name of the branch in it, so several checkouts can run at the same time.
+`mise tasks` lists everything else.
 
 Browsers give out camera and microphone only on `localhost` or over HTTPS. To try your checkout on other devices
 in your network, such as your phone, start it with a certificate of its own:
@@ -100,15 +116,14 @@ unchanged; otherwise the server refuses its own page as a foreign one.
 The texts are in `messages/`, one file per language, and
 [Paraglide](https://paraglidejs.com) turns them into typed functions with each start and build. Where a
 text has several lines, the app shows one of them at random. A build fails when a language lacks a text,
-or when the Japanese font lacks a character. For the latter, run `scripts/build-japanese-font.sh`.
+or when the Japanese font lacks a character. For the latter, run `mise run font:japanese`.
 
 To add a language, add its file, name it in `project.inlang/settings.json`, and add it to the choice in
 `src/components/Settings.svelte`.
 
 ## Tests
 
-The end-to-end tests run in Chromium, a few in Firefox, against the production image built from your checkout. You need
-[mise](https://mise.jdx.dev) and Docker; everything else is in containers.
+The end-to-end tests run in Chromium, a few in Firefox, against the production image built from your checkout.
 
 ```bash
 mise run test:smoke       # the most important cases; also on every commit

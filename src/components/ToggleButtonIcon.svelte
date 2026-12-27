@@ -18,7 +18,7 @@
 		isEnabled,
 		onToggle,
 		size = 24,
-		testId
+		testId,
 	}: Props = $props();
 
 	const SvelteComponent = $derived(isEnabled ? iconEnabled : iconDisabled);

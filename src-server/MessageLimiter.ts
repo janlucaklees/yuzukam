@@ -10,7 +10,10 @@ export default class MessageLimiter {
 	/** Counts a message. Returns whether it is still within the limit. */
 	public isWithinLimit(): boolean {
 		const now = performance.now();
-		this.left = Math.min(BURST, this.left + ((now - this.updatedAt) / 1000) * PER_SECOND);
+		this.left = Math.min(
+			BURST,
+			this.left + ((now - this.updatedAt) / 1000) * PER_SECOND,
+		);
 		this.updatedAt = now;
 		this.left -= 1;
 

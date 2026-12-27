@@ -15,7 +15,7 @@
 
 <div
 	data-testid={testId}
-	class="mx-auto flex h-svh max-w-3xl flex-col items-center justify-center px-4 py-4"
+	class="mx-auto flex h-svh max-w-3xl flex-col items-center justify-center px-4 pt-4 pb-10"
 >
 	{#if imageSource}
 		<img src="/{imageSource}" alt="" class="-mb-4 max-h-56 min-h-0" />
@@ -24,7 +24,10 @@
 		{message}
 	</div>
 	{@render children?.()}
-	<div data-testid="message-hint" class="rounded-xl bg-yellow-200 px-4 py-3 text-center">
+	<div
+		data-testid="message-hint"
+		class="rounded-xl bg-yellow-200 px-4 py-3 text-center"
+	>
 		{hint}
 	</div>
 </div>

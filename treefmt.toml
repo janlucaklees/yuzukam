@@ -1,0 +1,20 @@
+# One formatter per language. `mise run format` runs them.
+excludes = ["LICENSES/*", "CHANGELOG.md", "bun.lock", "flake.lock", ".release-please-manifest.json"]
+
+[formatter.prettier]
+# The one from package.json, as its plugin for Svelte is a package.
+command = "bun"
+options = ["--bun", "node_modules/.bin/prettier", "--write", "--log-level", "warn"]
+includes = [
+	"*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,svelte,vue}",
+	"*.{json,jsonc,css,scss,html,md,yml,yaml}",
+]
+
+[formatter.shfmt]
+command = "shfmt"
+options = ["-w"]
+includes = ["*.sh"]
+
+[formatter.nixfmt]
+command = "nixfmt"
+includes = ["*.nix"]

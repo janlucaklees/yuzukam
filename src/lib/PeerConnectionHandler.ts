@@ -28,7 +28,7 @@ export default class PeerConnectionHandler {
 
 	constructor(
 		channel: SignalingChannel,
-		private details: DeviceDetails
+		private details: DeviceDetails,
 	) {
 		this.channel = channel;
 		this.connection = this.createConnection();
@@ -86,7 +86,9 @@ export default class PeerConnectionHandler {
 
 		// Connection state change listener
 		connection.addEventListener('connectionstatechange', () => {
-			this.eventSystem.dispatch('connectionstatechange', [connection.connectionState]);
+			this.eventSystem.dispatch('connectionstatechange', [
+				connection.connectionState,
+			]);
 		});
 
 		return connection;
@@ -95,9 +97,14 @@ export default class PeerConnectionHandler {
 	/** For what the devices tell each other about themselves. It takes the same way as the video. */
 	private createDetailsChannel(connection: RTCPeerConnection): RTCDataChannel {
 		// Both sides open it with the same id, so that neither has to wait for the other to announce it.
-		const channel = connection.createDataChannel('details', { negotiated: true, id: 0 });
+		const channel = connection.createDataChannel('details', {
+			negotiated: true,
+			id: 0,
+		});
 
-		channel.addEventListener('open', () => channel.send(JSON.stringify(this.details)));
+		channel.addEventListener('open', () =>
+			channel.send(JSON.stringify(this.details)),
+		);
 
 		channel.addEventListener('message', ({ data }) => {
 			const details = parseDeviceDetails(data);
@@ -123,29 +130,35 @@ export default class PeerConnectionHandler {
 		this.connection = this.createConnection();
 		this.bufferedIceCandidates = [];
 
-		this.eventSystem.dispatch('connectionstatechange', [this.connection.connectionState]);
+		this.eventSystem.dispatch('connectionstatechange', [
+			this.connection.connectionState,
+		]);
 	}
 
 	public on<K extends keyof PeerConnectionHandlerEventMap>(
 		type: K,
-		callback: Callback<PeerConnectionHandlerEventMap[K]>
+		callback: Callback<PeerConnectionHandlerEventMap[K]>,
 	): void {
 		this.eventSystem.on(type, callback);
 	}
 
-	private async setRemoteDescription(description: RTCSessionDescriptionInit): Promise<void> {
+	private async setRemoteDescription(
+		description: RTCSessionDescriptionInit,
+	): Promise<void> {
 		const { connection } = this;
 
 		await connection.setRemoteDescription({
 			type: description.type,
-			sdp: keepHomeCandidates(description.sdp ?? '')
+			sdp: keepHomeCandidates(description.sdp ?? ''),
 		});
 		// The candidates are for the connection that has taken its place.
 		if (isClosed(connection)) {
 			return;
 		}
 
-		this.bufferedIceCandidates.forEach((candidate) => this.addIceCandidate(candidate));
+		this.bufferedIceCandidates.forEach((candidate) =>
+			this.addIceCandidate(candidate),
+		);
 		this.bufferedIceCandidates = [];
 	}
 
@@ -157,7 +170,10 @@ export default class PeerConnectionHandler {
 		// One that was still on its way when the connection was replaced does not fit the new one.
 		const { usernameFragment } = candidate;
 		const { sdp } = this.connection.remoteDescription!;
-		if (usernameFragment && !sdp.includes(`a=ice-ufrag:${usernameFragment}\r\n`)) {
+		if (
+			usernameFragment &&
+			!sdp.includes(`a=ice-ufrag:${usernameFragment}\r\n`)
+		) {
 			return;
 		}
 
@@ -172,15 +188,23 @@ export default class PeerConnectionHandler {
 	public setToTransmit(stream: MediaStream): void {
 		// Always both kinds, even if the stream has no tracks at the moment because its devices are just
 		// being changed. The tracks of the next stream then still find their place.
-		this.connection.addTransceiver('video', { direction: 'sendonly', streams: [stream] });
-		this.connection.addTransceiver('audio', { direction: 'sendonly', streams: [stream] });
+		this.connection.addTransceiver('video', {
+			direction: 'sendonly',
+			streams: [stream],
+		});
+		this.connection.addTransceiver('audio', {
+			direction: 'sendonly',
+			streams: [stream],
+		});
 
 		this.replaceStream(stream);
 	}
 
 	public replaceStream(stream: MediaStream): void {
 		for (const { sender, receiver } of this.connection.getTransceivers()) {
-			const track = stream.getTracks().find(({ kind }) => kind === receiver.track.kind);
+			const track = stream
+				.getTracks()
+				.find(({ kind }) => kind === receiver.track.kind);
 			void sender.replaceTrack(track ?? null);
 		}
 	}

@@ -23,7 +23,15 @@
 	hint={isInFamily ? m.family_move_hint() : m.family_confirm_hint()}
 >
 	<div class="mb-6 grid w-full max-w-lg shrink-0 grid-cols-2 gap-4">
-		<MessageButton testId="family-accept" label={m.family_accept()} onclick={onAccept} />
-		<MessageButton testId="family-decline" label={m.family_decline()} onclick={onDecline} />
+		<MessageButton
+			testId="family-accept"
+			label={m.family_accept()}
+			onclick={onAccept}
+		/>
+		<MessageButton
+			testId="family-decline"
+			label={m.family_decline()}
+			onclick={onDecline}
+		/>
 	</div>
 </Message>

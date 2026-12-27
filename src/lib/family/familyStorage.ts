@@ -22,43 +22,61 @@ function toPromise<T>(request: IDBRequest<T>): Promise<T> {
 
 async function access<T>(
 	mode: IDBTransactionMode,
-	action: (store: IDBObjectStore) => IDBRequest<T>
+	action: (store: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T> {
 	const opening = indexedDB.open(DATABASE);
-	opening.onupgradeneeded = (): void => void opening.result.createObjectStore(STORE);
+	opening.onupgradeneeded = (): void =>
+		void opening.result.createObjectStore(STORE);
 	const database = await toPromise(opening);
 
 	try {
-		return await toPromise(action(database.transaction(STORE, mode).objectStore(STORE)));
+		return await toPromise(
+			action(database.transaction(STORE, mode).objectStore(STORE)),
+		);
 	} finally {
 		database.close();
 	}
 }
 
-export async function saveSecret(secret: Uint8Array<ArrayBuffer>): Promise<void> {
+export async function saveSecret(
+	secret: Uint8Array<ArrayBuffer>,
+): Promise<void> {
 	// Without this, a browser may delete it when it runs out of space, and the device would have to be paired
 	// anew. A browser may refuse, or ask first, so don't wait for it.
-	void navigator.storage?.persist?.().catch((error: unknown) => console.error(error));
+	void navigator.storage
+		?.persist?.()
+		.catch((error: unknown) => console.error(error));
 
-	const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
-		'encrypt',
-		'decrypt'
-	]);
+	const key = await crypto.subtle.generateKey(
+		{ name: 'AES-GCM', length: 256 },
+		false,
+		['encrypt', 'decrypt'],
+	);
 	const iv = crypto.getRandomValues(new Uint8Array(12));
-	const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, secret);
+	const data = await crypto.subtle.encrypt(
+		{ name: 'AES-GCM', iv },
+		key,
+		secret,
+	);
 
-	await access('readwrite', (store) => store.put({ key, iv, data } satisfies StoredSecret, ENTRY));
+	await access('readwrite', (store) =>
+		store.put({ key, iv, data } satisfies StoredSecret, ENTRY),
+	);
 }
 
 /** Returns null when this device belongs to no family. */
 export async function loadSecret(): Promise<Uint8Array<ArrayBuffer> | null> {
-	const stored = await access<StoredSecret | undefined>('readonly', (store) => store.get(ENTRY));
+	const stored = await access<StoredSecret | undefined>('readonly', (store) =>
+		store.get(ENTRY),
+	);
 	if (stored === undefined) {
 		return null;
 	}
 
 	const { key, iv, data } = stored;
-	return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data));
+	return new Uint8Array(
+		await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data),
+	);
 }
 
 export async function forgetSecret(): Promise<void> {

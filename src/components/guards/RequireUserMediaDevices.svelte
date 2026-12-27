@@ -4,7 +4,7 @@
 	import {
 		findMissingDevice,
 		findUnlistedDevice,
-		type MissingDevice
+		type MissingDevice,
 	} from '$lib/findMissingDevice';
 
 	import MissingDeviceMessage from '$components/MissingDeviceMessage.svelte';
@@ -25,7 +25,8 @@
 
 		navigator.mediaDevices.addEventListener('devicechange', check);
 
-		return (): void => navigator.mediaDevices.removeEventListener('devicechange', check);
+		return (): void =>
+			navigator.mediaDevices.removeEventListener('devicechange', check);
 	});
 
 	async function check(): Promise<void> {

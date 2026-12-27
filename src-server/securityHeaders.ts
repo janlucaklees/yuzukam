@@ -14,15 +14,20 @@ function hashInlineScripts(directory: string): string[] {
 	return readdirSync(directory)
 		.filter((file) => file.endsWith('.html'))
 		.flatMap((file) => [
-			...readFileSync(join(directory, file), 'utf8').matchAll(/<script>(.*?)<\/script>/gs)
+			...readFileSync(join(directory, file), 'utf8').matchAll(
+				/<script>(.*?)<\/script>/gs,
+			),
 		])
 		.map(
-			([, script]) => `'sha256-${new Bun.CryptoHasher('sha256').update(script).digest('base64')}'`
+			([, script]) =>
+				`'sha256-${new Bun.CryptoHasher('sha256').update(script).digest('base64')}'`,
 		);
 }
 
 /** The rules a browser has to follow with everything this server sends. */
-export default function createSecurityHeaders(publicDirectory: string): Record<string, string> {
+export default function createSecurityHeaders(
+	publicDirectory: string,
+): Record<string, string> {
 	const policy = [
 		"default-src 'self'",
 		["script-src 'self'", ...hashInlineScripts(publicDirectory)].join(' '),
@@ -31,13 +36,13 @@ export default function createSecurityHeaders(publicDirectory: string): Record<s
 		"object-src 'none'",
 		"base-uri 'none'",
 		"form-action 'none'",
-		"frame-ancestors 'none'"
+		"frame-ancestors 'none'",
 	];
 
 	return {
 		'Content-Security-Policy': policy.join('; '),
 		'Permissions-Policy': 'camera=(self), microphone=(self)',
 		'X-Content-Type-Options': 'nosniff',
-		'Referrer-Policy': 'no-referrer'
+		'Referrer-Policy': 'no-referrer',
 	};
 }

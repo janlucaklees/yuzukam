@@ -2,13 +2,15 @@ import type { Callback } from '$types/Callback';
 import type EventSystemInterface from './EventSystemInterface';
 
 export default class EventSystem<
-	EventMap extends Record<keyof EventMap, unknown[]>
+	EventMap extends Record<keyof EventMap, unknown[]>,
 > implements EventSystemInterface<EventMap> {
 	private listeners: {
 		[K in keyof EventMap]?: Callback<EventMap[K]>[];
 	} = {};
 
-	private getListeners<K extends keyof EventMap>(type: K): Callback<EventMap[K]>[] {
+	private getListeners<K extends keyof EventMap>(
+		type: K,
+	): Callback<EventMap[K]>[] {
 		if (!this.listeners[type]) {
 			this.listeners[type] = [];
 		}

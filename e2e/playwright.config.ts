@@ -15,7 +15,7 @@ export default defineConfig({
 	use: {
 		baseURL: 'http://localhost:3000',
 		trace: 'retain-on-failure',
-		screenshot: 'only-on-failure'
+		screenshot: 'only-on-failure',
 	},
 	projects: [
 		{ name: 'api', testDir: './specs/api' },
@@ -30,9 +30,9 @@ export default defineConfig({
 				launchOptions: {
 					// Three cameras with a moving picture and three beeping microphones. Chromium makes the
 					// second one a depth camera, whose picture it does not send over a video connection.
-					args: ['--use-fake-device-for-media-stream=device-count=3']
-				}
-			}
+					args: ['--use-fake-device-for-media-stream=device-count=3'],
+				},
+			},
 		},
 		{
 			name: 'no-camera',
@@ -40,8 +40,10 @@ export default defineConfig({
 			use: {
 				...devices['Desktop Chrome'],
 				channel: 'chromium',
-				launchOptions: { args: ['--use-fake-device-for-media-stream=device-count=0'] }
-			}
+				launchOptions: {
+					args: ['--use-fake-device-for-media-stream=device-count=0'],
+				},
+			},
 		},
 		{
 			// Chromium itself keeps foreign pages away from a server in the local network, so only here
@@ -55,10 +57,10 @@ export default defineConfig({
 						// One camera and one microphone, and the permission to use them is remembered.
 						'media.navigator.streams.fake': true,
 						'permissions.default.camera': 1,
-						'permissions.default.microphone': 1
-					}
-				}
-			}
-		}
-	]
+						'permissions.default.microphone': 1,
+					},
+				},
+			},
+		},
+	],
 });

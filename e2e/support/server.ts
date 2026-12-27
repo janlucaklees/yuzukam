@@ -36,12 +36,16 @@ export class Client {
 	constructor({
 		version = APP_VERSION,
 		uuid = crypto.randomUUID(),
-		family = FAMILY
+		family = FAMILY,
 	}: Identity = {}) {
 		this.uuid = uuid;
 		this.family = family;
-		const url = `ws://${HOST}/api/connect?version=${version}&uuid=${this.uuid}`;
-		this.socket = new WebSocket(url, ['yuzukam', `room.${family.roomId}`]);
+		const url = `ws://${HOST}/api/connect?version=${version}`;
+		this.socket = new WebSocket(url, [
+			'yuzukam',
+			`room.${family.roomId}`,
+			`device.${uuid}`,
+		]);
 		this.socket.addEventListener('message', (event) => {
 			this.work = this.work.then(async () => {
 				this.received.push(await this.unseal(JSON.parse(event.data)));
@@ -58,14 +62,24 @@ export class Client {
 			return message;
 		}
 		const envelope = { sender, recipient, subject };
-		return { ...message, payload: await this.family.open(envelope, payload as Sealed) };
+		return {
+			...message,
+			payload: await this.family.open(envelope, payload as Sealed),
+		};
 	}
 
-	send(recipient: string, subject: string, payload: Record<string, unknown>): void {
+	send(
+		recipient: string,
+		subject: string,
+		payload: Record<string, unknown>,
+	): void {
 		const envelope = { sender: this.uuid, recipient, subject };
 		this.work = this.work.then(async () => {
 			this.sendRaw(
-				JSON.stringify({ ...envelope, payload: await this.family.seal(envelope, payload) })
+				JSON.stringify({
+					...envelope,
+					payload: await this.family.seal(envelope, payload),
+				}),
 			);
 		});
 	}
@@ -87,7 +101,9 @@ export class Client {
 	}
 }
 
-export const test = base.extend<{ connect: (identity?: Identity) => Promise<Client> }>({
+export const test = base.extend<{
+	connect: (identity?: Identity) => Promise<Client>;
+}>({
 	// eslint-disable-next-line no-empty-pattern
 	connect: async ({}, use) => {
 		const clients: Client[] = [];
@@ -102,13 +118,15 @@ export const test = base.extend<{ connect: (identity?: Identity) => Promise<Clie
 		});
 
 		await Promise.all(clients.map((client) => client.close()));
-	}
+	},
 });
 
 export { expect };
 
 /** A plain request that leaves the path exactly as written, `..` included. */
-export function requestRaw(path: string): Promise<{ status: number; body: string }> {
+export function requestRaw(
+	path: string,
+): Promise<{ status: number; body: string }> {
 	return new Promise((resolve, reject) => {
 		get(`http://${HOST}`, { path }, (response) => {
 			let body = '';
@@ -125,22 +143,26 @@ export function requestRaw(path: string): Promise<{ status: number; body: string
  */
 export function requestConnection(
 	headers: OutgoingHttpHeaders,
-	uuid: string = crypto.randomUUID()
+	uuid: string = crypto.randomUUID(),
 ): Promise<number> {
-	const path = `/api/connect?version=${APP_VERSION}&uuid=${uuid}`;
+	const path = `/api/connect?version=${APP_VERSION}`;
 	const handshake = {
 		Connection: 'Upgrade',
 		Upgrade: 'websocket',
 		'Sec-WebSocket-Version': '13',
-		'Sec-WebSocket-Protocol': `yuzukam, room.${FAMILY.roomId}`,
-		'Sec-WebSocket-Key': btoa('sixteen bytes ..')
+		'Sec-WebSocket-Protocol': `yuzukam, room.${FAMILY.roomId}, device.${uuid}`,
+		'Sec-WebSocket-Key': btoa('sixteen bytes ..'),
 	};
 
 	return new Promise((resolve, reject) => {
-		get(`http://${HOST}`, { path, headers: { ...handshake, ...headers } }, (response) => {
-			response.resume();
-			resolve(response.statusCode!);
-		})
+		get(
+			`http://${HOST}`,
+			{ path, headers: { ...handshake, ...headers } },
+			(response) => {
+				response.resume();
+				resolve(response.statusCode!);
+			},
+		)
 			.on('upgrade', (response, socket) => {
 				socket.destroy();
 				resolve(response.statusCode!);

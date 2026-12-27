@@ -1,6 +1,10 @@
 import { isObject, isText } from '$lib/checks';
 
-import type { JoinAnswer, JoinRequest, Presence } from '$types/SignalingEventMap';
+import type {
+	JoinAnswer,
+	JoinRequest,
+	Presence,
+} from '$types/SignalingEventMap';
 
 type Fields = Record<string, unknown>;
 
@@ -18,8 +22,14 @@ function parsePresence({ type }: Fields): Presence | null {
 	return type === 'camera' || type === 'monitor' ? { type } : null;
 }
 
-function parseDescription({ type, sdp }: Fields): RTCSessionDescriptionInit | null {
-	if ((type !== 'offer' && type !== 'answer') || !isText(sdp, MAX_DESCRIPTION_LENGTH)) {
+function parseDescription({
+	type,
+	sdp,
+}: Fields): RTCSessionDescriptionInit | null {
+	if (
+		(type !== 'offer' && type !== 'answer') ||
+		!isText(sdp, MAX_DESCRIPTION_LENGTH)
+	) {
 		return null;
 	}
 
@@ -42,7 +52,11 @@ function parseIceCandidate(payload: Fields): RTCIceCandidateInit | null {
 }
 
 function isLineIndex(value: unknown): value is number {
-	return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 0xffff;
+	return (
+		Number.isInteger(value) &&
+		(value as number) >= 0 &&
+		(value as number) <= 0xffff
+	);
 }
 
 function parseJoinRequest({ publicKey }: Fields): JoinRequest | null {
@@ -66,7 +80,10 @@ function parseJoinAnswer({ publicKey, secret }: Fields): JoinAnswer | null {
  * Checks the content of a message from another device. The server can't do that, as it can't read it.
  * Only the known fields are kept. Returns null when the content does not fit.
  */
-export default function parsePayload(subject: string, payload: unknown): object | null {
+export default function parsePayload(
+	subject: string,
+	payload: unknown,
+): object | null {
 	if (!isObject(payload)) {
 		return null;
 	}

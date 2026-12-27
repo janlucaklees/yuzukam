@@ -1,6 +1,11 @@
 import { expect, type BrowserContext, type Locator } from '@playwright/test';
 
-type Picture = { width: number; time: number; brightest: number; pixels: string };
+type Picture = {
+	width: number;
+	time: number;
+	brightest: number;
+	pixels: string;
+};
 
 /** What a screen shows right now, scaled down. */
 function currentPicture(screen: Locator): Promise<Picture> {
@@ -18,37 +23,44 @@ function currentPicture(screen: Locator): Promise<Picture> {
 			width: video.videoWidth,
 			time: video.currentTime,
 			brightest: Math.max(...colours),
-			pixels: colours.join()
+			pixels: colours.join(),
 		};
 	});
 }
 
 /** The highest sound level (0 to 1) that arrives at a screen within the given time. */
 function soundLevel(screen: Locator, milliseconds: number): Promise<number> {
-	return screen.getByTestId('screen-video').evaluate(async (node, milliseconds) => {
-		const audio = new AudioContext();
-		await audio.resume();
-		if (audio.state !== 'running') {
-			throw new Error('The sound cannot be measured: the audio context does not run.');
-		}
+	return screen
+		.getByTestId('screen-video')
+		.evaluate(async (node, milliseconds) => {
+			const audio = new AudioContext();
+			await audio.resume();
+			if (audio.state !== 'running') {
+				throw new Error(
+					'The sound cannot be measured: the audio context does not run.',
+				);
+			}
 
-		const analyser = audio.createAnalyser();
-		analyser.fftSize = 8192;
-		const stream = (node as HTMLVideoElement).srcObject as MediaStream;
-		audio.createMediaStreamSource(stream).connect(analyser);
+			const analyser = audio.createAnalyser();
+			analyser.fftSize = 8192;
+			const stream = (node as HTMLVideoElement).srcObject as MediaStream;
+			audio.createMediaStreamSource(stream).connect(analyser);
 
-		const samples = new Float32Array(analyser.fftSize);
-		const end = performance.now() + milliseconds;
-		let highest = 0;
-		while (performance.now() < end) {
-			await new Promise((resolve) => setTimeout(resolve, 50));
-			analyser.getFloatTimeDomainData(samples);
-			highest = samples.reduce((max, sample) => Math.max(max, Math.abs(sample)), highest);
-		}
-		await audio.close();
+			const samples = new Float32Array(analyser.fftSize);
+			const end = performance.now() + milliseconds;
+			let highest = 0;
+			while (performance.now() < end) {
+				await new Promise((resolve) => setTimeout(resolve, 50));
+				analyser.getFloatTimeDomainData(samples);
+				highest = samples.reduce(
+					(max, sample) => Math.max(max, Math.abs(sample)),
+					highest,
+				);
+			}
+			await audio.close();
 
-		return highest;
-	}, milliseconds);
+			return highest;
+		}, milliseconds);
 }
 
 /**
@@ -87,27 +99,38 @@ export async function expectBlackPicture(screen: Locator): Promise<void> {
 
 /** The fake microphone beeps about once a second. */
 export async function expectSound(screen: Locator): Promise<void> {
-	await expect.poll(() => soundLevel(screen, 1_500), { timeout: 15_000 }).toBeGreaterThan(0.1);
+	await expect
+		.poll(() => soundLevel(screen, 1_500), { timeout: 15_000 })
+		.toBeGreaterThan(0.1);
 }
 
 export async function expectSilence(screen: Locator): Promise<void> {
-	await expect.poll(() => soundLevel(screen, 3_000), { timeout: 15_000 }).toBeLessThan(0.001);
+	await expect
+		.poll(() => soundLevel(screen, 3_000), { timeout: 15_000 })
+		.toBeLessThan(0.001);
 }
 
 /**
  * Pass as `prepare`: plays with sound only after a real press, as browsers do on a page nobody has touched yet. The
  * automated browser is not that strict: to it, every look of a test at the page counts as a touch.
  */
-export async function refuseSoundUntilPressed(context: BrowserContext): Promise<void> {
+export async function refuseSoundUntilPressed(
+	context: BrowserContext,
+): Promise<void> {
 	await context.addInitScript(() => {
 		let isPressed = false;
-		addEventListener('pointerdown', () => (isPressed = true), { capture: true });
+		addEventListener('pointerdown', () => (isPressed = true), {
+			capture: true,
+		});
 
 		const play = HTMLMediaElement.prototype.play;
 		HTMLMediaElement.prototype.play = async function (): Promise<void> {
 			if (!this.muted && !isPressed) {
 				this.pause();
-				throw new DOMException('The user did not interact with the page.', 'NotAllowedError');
+				throw new DOMException(
+					'The user did not interact with the page.',
+					'NotAllowedError',
+				);
 			}
 			return play.call(this);
 		};

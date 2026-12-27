@@ -22,7 +22,7 @@
 		onToggleVideo,
 		onToggleAudio,
 		class: clazz = '',
-		testId
+		testId,
 	}: Props = $props();
 </script>
 

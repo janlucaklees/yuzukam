@@ -12,7 +12,10 @@ export async function findMissingDevice(): Promise<MissingDevice | undefined> {
 	let stream: MediaStream | undefined;
 
 	try {
-		stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+		stream = await navigator.mediaDevices.getUserMedia({
+			audio: true,
+			video: true,
+		});
 
 		return await findUnlistedDevice();
 	} catch (error: unknown) {

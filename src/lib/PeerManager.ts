@@ -1,6 +1,10 @@
 import SignalingSocket from '$lib/SignalingSocket';
 import AbstractSyncLifecycledClass from '$lib/AbstractSyncLifecycledClass';
-import { EventSystem, InertEventSystem, type EventSystemInterface } from '$lib/event-system';
+import {
+	EventSystem,
+	InertEventSystem,
+	type EventSystemInterface,
+} from '$lib/event-system';
 
 import type { ClientType } from '$types/ClientType';
 import type { Callback } from '$types/Callback';
@@ -22,7 +26,7 @@ export default class PeerManager extends AbstractSyncLifecycledClass {
 
 	constructor(
 		private readonly socket: SignalingSocket,
-		private type: ClientType
+		private type: ClientType,
 	) {
 		super();
 	}
@@ -62,12 +66,17 @@ export default class PeerManager extends AbstractSyncLifecycledClass {
 
 		// Without the server nobody can be reached.
 		this.socket.on('close', () => {
-			this.reachablePeers.forEach((peerUuid) => this.markAsUnreachable(peerUuid));
+			this.reachablePeers.forEach((peerUuid) =>
+				this.markAsUnreachable(peerUuid),
+			);
 		});
 	}
 
 	// The listeners above can't be taken off the socket, which may outlive this object.
-	private sendPresence(recipient: string, subject: 'introduction' | 'presence'): void {
+	private sendPresence(
+		recipient: string,
+		subject: 'introduction' | 'presence',
+	): void {
 		if (this.isDestroyed()) {
 			return;
 		}
@@ -100,7 +109,7 @@ export default class PeerManager extends AbstractSyncLifecycledClass {
 
 	public on<K extends keyof PeerManagerEventMap>(
 		type: K,
-		callback: Callback<PeerManagerEventMap[K]>
+		callback: Callback<PeerManagerEventMap[K]>,
 	): void {
 		this.eventSystem.on(type, callback);
 	}

@@ -3,7 +3,12 @@
 
 	import { m } from '$paraglide/messages';
 
-	import { family, joinFamily, recallFamily, startFamily } from '$stores/family';
+	import {
+		family,
+		joinFamily,
+		recallFamily,
+		startFamily,
+	} from '$stores/family';
 
 	import { acceptInvitation } from '$lib/family/pairing';
 	import { takeCodeFromAddress } from '$lib/family/pairingLink';
@@ -98,10 +103,18 @@
 		onJoin={() => (step = { name: 'entry', hasFailed: false })}
 	/>
 {:else if step.name === 'invitation'}
-	<Message testId="family-welcome" message={m.family_welcome()} hint={m.family_welcome_hint()}>
+	<Message
+		testId="family-welcome"
+		message={m.family_welcome()}
+		hint={m.family_welcome_hint()}
+	>
 		<div class="mb-4 flex min-h-0 flex-col items-center gap-4">
 			<FamilyInvitation secret={$family.secret} />
-			<MessageButton testId="family-continue" label={m.go_on()} onclick={leaveSteps} />
+			<MessageButton
+				testId="family-continue"
+				label={m.go_on()}
+				onclick={leaveSteps}
+			/>
 		</div>
 	</Message>
 {:else}

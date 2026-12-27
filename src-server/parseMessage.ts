@@ -25,7 +25,7 @@ const SUBJECTS = [
 	'description',
 	'icecandidate',
 	'join-request',
-	'join-answer'
+	'join-answer',
 ];
 
 function isObject(value: unknown): value is Fields {

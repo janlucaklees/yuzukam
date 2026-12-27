@@ -22,9 +22,15 @@
 	let progress: 'open' | 'accepted' | 'expired' = $state('open');
 	let code = $state('');
 
-	const rows = $derived(encodeQR(createPairingLink(code), 'raw', { border: BORDER }));
+	const rows = $derived(
+		encodeQR(createPairingLink(code), 'raw', { border: BORDER }),
+	);
 	const path = $derived(
-		rows.flatMap((row, y) => row.map((isDark, x) => (isDark ? `M${x} ${y}h1v1h-1z` : ''))).join('')
+		rows
+			.flatMap((row, y) =>
+				row.map((isDark, x) => (isDark ? `M${x} ${y}h1v1h-1z` : '')),
+			)
+			.join(''),
 	);
 
 	// A code is good for one device, so every invitation has its own.
@@ -62,10 +68,18 @@
 			<path d={path} />
 		</svg>
 		<div>{m.invitation_type({ address: location.host })}</div>
-		<div data-testid="pairing-code" class="text-2xl select-all">{formatPairingCode(code)}</div>
+		<div data-testid="pairing-code" class="text-2xl select-all">
+			{formatPairingCode(code)}
+		</div>
 	{:else}
-		<div data-testid="family-invitation-{progress}" role="status" class="text-xl">
-			{progress === 'accepted' ? m.invitation_accepted() : m.invitation_expired()}
+		<div
+			data-testid="family-invitation-{progress}"
+			role="status"
+			class="text-xl"
+		>
+			{progress === 'accepted'
+				? m.invitation_accepted()
+				: m.invitation_expired()}
 		</div>
 		<button
 			type="button"

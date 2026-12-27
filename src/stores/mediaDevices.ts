@@ -15,12 +15,19 @@ export async function loadMediaDevices(): Promise<void> {
 // Until a page has used camera and microphone once, some browsers (Firefox) only tell that there are
 // any, without an id to choose or recognise them by.
 function areHidden(devices: MediaDeviceInfo[]): boolean {
-	return devices.some(({ kind, deviceId }) => kind !== 'audiooutput' && deviceId === '');
+	return devices.some(
+		({ kind, deviceId }) => kind !== 'audiooutput' && deviceId === '',
+	);
 }
 
-async function revealDevices(hiddenDevices: MediaDeviceInfo[]): Promise<MediaDeviceInfo[]> {
+async function revealDevices(
+	hiddenDevices: MediaDeviceInfo[],
+): Promise<MediaDeviceInfo[]> {
 	try {
-		const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+		const stream = await navigator.mediaDevices.getUserMedia({
+			audio: true,
+			video: true,
+		});
 
 		try {
 			return await navigator.mediaDevices.enumerateDevices();

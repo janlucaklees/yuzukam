@@ -13,29 +13,28 @@
 		availableVideoDevices: MediaDeviceInfo[];
 		onConfirm: ({
 			selectedAudioInputId,
-			selectedVideoInputId
+			selectedVideoInputId,
 		}: {
 			selectedAudioInputId: string;
 			selectedVideoInputId: string;
 		}) => void;
 	}
 
-	let { availableAudioDevices, availableVideoDevices, onConfirm }: Props = $props();
+	let { availableAudioDevices, availableVideoDevices, onConfirm }: Props =
+		$props();
 
 	let currentVideoInputId = $derived(availableVideoDevices[0].deviceId);
 	let currentAudioInputId = $derived(availableAudioDevices[0].deviceId);
 
-	const availableVideoDeviceStreams: SvelteMap<string, MediaStream> = new SvelteMap<
-		string,
-		MediaStream
-	>();
+	const availableVideoDeviceStreams: SvelteMap<string, MediaStream> =
+		new SvelteMap<string, MediaStream>();
 
 	let isDestroyed = false;
 
 	onMount(async () => {
 		availableVideoDevices.forEach(async (device) => {
 			const stream = await navigator.mediaDevices.getUserMedia({
-				video: { deviceId: { exact: device.deviceId } }
+				video: { deviceId: { exact: device.deviceId } },
 			});
 
 			// The selection can be over before the camera has opened.
@@ -56,7 +55,7 @@
 	function confirmSelection(): void {
 		onConfirm({
 			selectedAudioInputId: currentAudioInputId,
-			selectedVideoInputId: currentVideoInputId
+			selectedVideoInputId: currentVideoInputId,
 		});
 	}
 </script>

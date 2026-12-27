@@ -1,36 +1,8 @@
 version = 1
 
+# Pictures and fonts have licences of their own, in a file next to each.
 [[annotations]]
-path = [
-  ".github/**/*",
-  ".husky/**",
-  "docs/**/*",
-  "e2e/**/*",
-  "messages/**/*",
-  "project.inlang/**/*",
-  "scripts/**/*",
-  "src/**/*",
-  "src-server/**/*",
-  "static/manifest.json",
-  ".dockerignore",
-  ".gitignore",
-  ".lintstagedrc.json",
-  ".prettierignore",
-  ".prettierrc",
-  "bun.lock",
-  "docker-compose.yml",
-  "Dockerfile",
-  "eslint.config.js",
-  "Makefile",
-  "mise.toml",
-  "nginx.conf",
-  "NOTICE.md",
-  "package.json",
-  "README.md",
-  "REUSE.toml",
-  "svelte.config.js",
-  "tsconfig.json",
-  "vite.config.ts",
-]
+path = "**"
+precedence = "closest"
 SPDX-FileCopyrightText = "2025 Jan-Luca Klees <email@janlucaklees.de>"
 SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
