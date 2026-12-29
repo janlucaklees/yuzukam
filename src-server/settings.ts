@@ -8,11 +8,6 @@ type Settings = {
 	maxConnections: number;
 };
 
-function toClientAddresses(value: string): ClientAddresses {
-	// Said in words, as an empty value can also be a forgotten one.
-	return new ClientAddresses(value === 'none' ? '' : value);
-}
-
 function toMaxConnections(value: string): number {
 	const count = Number(value);
 	if (!Number.isInteger(count) || count < 1) {
@@ -36,7 +31,7 @@ export default function readSettings(
 	}
 
 	return {
-		clientAddresses: toClientAddresses(values.TRUSTED_PROXIES),
+		clientAddresses: new ClientAddresses(values.TRUSTED_PROXIES),
 		maxConnections: toMaxConnections(values.MAX_CONNECTIONS),
 	};
 }
