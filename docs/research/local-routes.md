@@ -49,11 +49,17 @@ tell.
   address, or with none given out.
 - The proof of one device is enough. It is about the same route, and it reaches the other device over the encrypted
   connection to a member of the family.
+- It does not count for a device whose own report speaks against it: without a proof of its own, it sees a public
+  address at one end, or a candidate of the type `srflx` or `relay`. `prflx` or a withheld address is no such sign.
+- A public address of its own is no such sign either when the device has the proof itself. Measured with IPv6: a
+  camera in Chromium reaches the `.local` name of a monitor without permission from its public address, at home.
 - Until then neither side sends picture, sound or names. Without a proof within five seconds the connection ends.
 - The app asks again every second, because a route can change while it is in use.
 
 ## What this can't tell
 
+- A device that can't tell by itself believes the other one. A changed app on a device of the family could confirm
+  falsely.
 - A private address says "not over the open internet", not "at home". The network of a hotel, and the one some
   providers put many customers in, look the same.
 - A VPN looks like a local network.

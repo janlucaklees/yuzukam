@@ -56,6 +56,7 @@ internet.
   `.local` names of browsers. Descriptions carry no addresses at all; they are sent one by one, where each can be
   checked as a whole. Browsers also use addresses nobody has named, so the app then reads from the browser which way
   the connection takes, once a second. Until one of the two devices has proven that it is local, nothing is sent.
+  A device whose own report speaks against that does not go by the word of the other.
   Why this way: `docs/research/local-routes.md`.
 - **Limits of the server:** all are counted for each internet address and outlast a connection. In a flood that is
   what keeps the others connected. What the system holds for ended connections is not counted; the memory limit of
@@ -74,7 +75,8 @@ internet.
 - Someone who has the pairing code can answer a new device before the real one does, and take it into another
   family. The numbers show it, but nothing forces a look.
 - "Local" is not always "home": hotels and some providers have networks like that as well. The proof of one device is
-  enough for both, as they trust each other anyway.
+  enough for both, unless the other one sees a public address itself. A device that can't tell believes the other, so
+  a changed app on a device of the family could confirm falsely.
 - A VPN into the home network counts as the home network.
 - Finding each other needs the internet. A running picture goes on without it.
 

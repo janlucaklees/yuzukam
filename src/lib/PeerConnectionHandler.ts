@@ -1,4 +1,5 @@
 import {
+	isForeignRoute,
 	isHomeCandidate,
 	isHomeRoute,
 	removeAddresses,
@@ -49,6 +50,8 @@ export default class PeerConnectionHandler {
 	 */
 	private hasOwnProof = false;
 	private hasOtherProof = false;
+	/** Only once this device has looked itself, and has seen nothing that speaks against it. */
+	private canTrustOtherProof = false;
 	private unprovenSince?: number;
 	private isRouteProven = false;
 	private readonly routeTimer: ReturnType<typeof setInterval>;
@@ -152,11 +155,13 @@ export default class PeerConnectionHandler {
 			return;
 		}
 
-		const hasProof = await connection.getStats().then(isHomeRoute, () => false);
+		const report = await connection.getStats().catch(() => undefined);
 		if (connection !== this.connection || isClosed(connection)) {
 			return;
 		}
 
+		this.canTrustOtherProof = report !== undefined && !isForeignRoute(report);
+		const hasProof = report !== undefined && isHomeRoute(report);
 		if (hasProof !== this.hasOwnProof) {
 			this.hasOwnProof = hasProof;
 			this.sendRouteProof();
@@ -174,7 +179,8 @@ export default class PeerConnectionHandler {
 
 	/** Lets picture, sound and details through while there is a proof, and ends the connection without one. */
 	private judgeRoute(): void {
-		const isProven = this.hasOwnProof || this.hasOtherProof;
+		const isProven =
+			this.hasOwnProof || (this.hasOtherProof && this.canTrustOtherProof);
 		if (isProven !== this.isRouteProven) {
 			this.isRouteProven = isProven;
 			this.attachTracks();
@@ -207,6 +213,7 @@ export default class PeerConnectionHandler {
 	private forgetRoute(): void {
 		this.hasOwnProof = false;
 		this.hasOtherProof = false;
+		this.canTrustOtherProof = false;
 		this.isRouteProven = false;
 		this.unprovenSince = undefined;
 		this.incomingStream = undefined;

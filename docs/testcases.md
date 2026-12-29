@@ -99,6 +99,7 @@ name of a host.
 | H-4 | both browsers say that something in between translates the connection | open camera and monitor                                                                                                                                                             | both say that the connection is not in the home network; no picture was sent, and neither shows the name of the other |
 | H-5 | camera and monitor open                                               | both browsers say the same as in H-4 of the running connection; then no longer                                                                                                      | the picture ends and both say why; within 45 seconds it is back                                                       |
 | H-6 | the camera's browser names no address                                 | open camera and monitor                                                                                                                                                             | the monitor shows the picture, although only one of the two can prove where the connection runs                       |
+| H-7 | the camera's browser says that it sends from a public address         | open camera and monitor; the monitor confirms that the connection is in the home network                                                                                            | both say that the connection is not in the home network; no picture was sent                                          |
 
 ## Server gone
 
@@ -392,6 +393,6 @@ These the test environment cannot show, or their behaviour is about to change:
   cameras do not fail.
 - Real cameras, microphones and phones, other browsers than Chromium, and devices on different
   networks.
-- Whether a browser's own report about a connection is right. H-4 and H-5 change that report, because the test
+- Whether a browser's own report about a connection is right. H-4, H-5 and H-7 change that report, because the test
   network has nothing in between that translates addresses.
 - Someone who knows the pairing code and answers the new device before the real one does.

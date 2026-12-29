@@ -82,6 +82,8 @@ The privacy notice is in the app, linked from the first page and from the settin
 - Without internet your devices can't find each other. A picture that is already running goes on.
 - Yuzukam can tell that a connection stays in a local network, but not that this network is your home. In a hotel, or
   where a provider puts several customers into one network, the picture can travel through that network, encrypted.
+- Sometimes a device can't tell by itself whether a connection stays in the local network. It then believes the other
+  device, so a changed app on one of your paired devices could confirm it falsely.
 - A device that is connected to your home by VPN counts as being at home.
 - Some networks keep devices apart from each other, mostly guest networks. No picture gets through there. The same is
   true where devices can't look each other up by name (mDNS), and where something between them translates

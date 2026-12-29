@@ -244,6 +244,25 @@ test.describe('Home network', () => {
 
 		expect(await remoteTypeOf(monitor.page)).toBe('prflx');
 	});
+
+	test('H-7 the proof of the other device does not count against what a device sees itself', async ({
+		devices,
+	}) => {
+		const camera = await devices.openCamera('Nursery', {
+			prepare: pretendRoutes({ isForeign: true, ownAddress: '203.0.113.7' }),
+		});
+		// It says that the connection is in the home network.
+		const monitor = await devices.openMonitor('Kitchen');
+		const screen = screenOf(monitor, camera);
+
+		await expect(screen.getByTestId('route-refused')).toBeVisible();
+		await expect(
+			watcherOf(camera, monitor).getByTestId('route-refused'),
+		).toBeVisible();
+
+		await expect(screen.getByTestId('screen-video')).toHaveCount(0);
+		expect(await sentBy(camera.page)).toBe(0);
+	});
 });
 
 type RouteWindow = Window & {
@@ -251,40 +270,50 @@ type RouteWindow = Window & {
 	connections: RTCPeerConnection[];
 };
 
-/** While `isForeign`, the browser says of each connection what it says of one that something in between translates. */
+/**
+ * While `isForeign`, the browser says of each connection what it says of one that something in between translates,
+ * or, with an `ownAddress`, of one that leaves directly from that address.
+ */
 function pretendRoutes({
 	isForeign,
+	ownAddress,
 }: {
 	isForeign: boolean;
+	ownAddress?: string;
 }): (context: BrowserContext) => Promise<void> {
 	return async (context) => {
-		await context.addInitScript((isForeign) => {
-			const connections: RTCPeerConnection[] = [];
-			Object.assign(window, { isForeign, connections });
-			window.RTCPeerConnection = class extends RTCPeerConnection {
-				constructor(configuration?: RTCConfiguration) {
-					super(configuration);
-					connections.push(this);
-				}
-
-				async getStats(): Promise<RTCStatsReport> {
-					const report = await super.getStats();
-					if (!(window as unknown as RouteWindow).isForeign) {
-						return report;
+		await context.addInitScript(
+			({ isForeign, ownAddress }) => {
+				const connections: RTCPeerConnection[] = [];
+				Object.assign(window, { isForeign, connections });
+				const hidden = { candidateType: 'prflx', address: undefined };
+				const candidates: Record<string, object> = {
+					'local-candidate': ownAddress
+						? { candidateType: 'host', address: ownAddress }
+						: hidden,
+					'remote-candidate': hidden,
+				};
+				window.RTCPeerConnection = class extends RTCPeerConnection {
+					constructor(configuration?: RTCConfiguration) {
+						super(configuration);
+						connections.push(this);
 					}
-					const changed = new Map<string, unknown>();
-					report.forEach((entry: { id: string; type: string }) =>
-						changed.set(
-							entry.id,
-							/^(local|remote)-candidate$/.test(entry.type)
-								? { ...entry, candidateType: 'prflx', address: undefined }
-								: entry,
-						),
-					);
-					return changed as unknown as RTCStatsReport;
-				}
-			};
-		}, isForeign);
+
+					async getStats(): Promise<RTCStatsReport> {
+						const report = await super.getStats();
+						if (!(window as unknown as RouteWindow).isForeign) {
+							return report;
+						}
+						const changed = new Map<string, unknown>();
+						report.forEach((entry: { id: string; type: string }) =>
+							changed.set(entry.id, { ...entry, ...candidates[entry.type] }),
+						);
+						return changed as unknown as RTCStatsReport;
+					}
+				};
+			},
+			{ isForeign, ownAddress },
+		);
 	};
 }
 
