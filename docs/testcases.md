@@ -100,6 +100,7 @@ name of a host.
 | H-5 | camera and monitor open                                               | both browsers say the same as in H-4 of the running connection; then no longer                                                                                                      | the picture ends and both say why; within 45 seconds it is back                                                       |
 | H-6 | the camera's browser names no address                                 | open camera and monitor                                                                                                                                                             | the monitor shows the picture, although only one of the two can prove where the connection runs                       |
 | H-7 | the camera's browser says that it sends from a public address         | open camera and monitor; the monitor confirms that the connection is in the home network                                                                                            | both say that the connection is not in the home network; no picture was sent                                          |
+| H-8 | the monitor's browser is slow to tell about the connection            | open camera and monitor                                                                                                                                                             | the monitor shows the name of the camera and the picture                                                              |
 
 ## Server gone
 

@@ -43,6 +43,8 @@ export default class PeerConnectionHandler {
 	/** What to send, as soon as that is allowed. */
 	private outgoingStream?: MediaStream;
 	private incomingStream?: MediaStream;
+	/** May arrive before this device knows that the connection stays in the home network. */
+	private otherDetails?: DeviceDetails;
 
 	/**
 	 * Whether this device, and the other one, can prove that the connection stays in the home network. One is
@@ -188,6 +190,7 @@ export default class PeerConnectionHandler {
 			this.eventSystem.dispatch('stream', [
 				isProven ? this.incomingStream : undefined,
 			]);
+			this.announceOtherDetails();
 			this.announceState();
 		}
 
@@ -217,6 +220,7 @@ export default class PeerConnectionHandler {
 		this.isRouteProven = false;
 		this.unprovenSince = undefined;
 		this.incomingStream = undefined;
+		this.otherDetails = undefined;
 	}
 
 	/** For what the devices tell each other about themselves. It takes the same way as the video. */
@@ -245,8 +249,9 @@ export default class PeerConnectionHandler {
 			}
 
 			const details = parseDeviceDetails(data);
-			if (details !== null && this.isRouteProven) {
-				this.eventSystem.dispatch('details', [details]);
+			if (details !== null) {
+				this.otherDetails = details;
+				this.announceOtherDetails();
 			}
 		});
 
@@ -262,6 +267,12 @@ export default class PeerConnectionHandler {
 	private sendDetails(): void {
 		if (this.isRouteProven && this.detailsChannel?.readyState === 'open') {
 			this.detailsChannel.send(JSON.stringify(this.details));
+		}
+	}
+
+	private announceOtherDetails(): void {
+		if (this.isRouteProven && this.otherDetails) {
+			this.eventSystem.dispatch('details', [this.otherDetails]);
 		}
 	}
 

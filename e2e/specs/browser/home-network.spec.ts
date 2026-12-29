@@ -263,6 +263,30 @@ test.describe('Home network', () => {
 		await expect(screen.getByTestId('screen-video')).toHaveCount(0);
 		expect(await sentBy(camera.page)).toBe(0);
 	});
+
+	test('H-8 a name that arrives before a device has looked at the connection is not lost', async ({
+		devices,
+	}) => {
+		const camera = await devices.openCamera('Nursery');
+		const monitor = await devices.openMonitor('Kitchen', {
+			prepare: async (context) => {
+				await context.addInitScript(() => {
+					const { getStats } = RTCPeerConnection.prototype;
+					RTCPeerConnection.prototype.getStats = async function (
+						this: RTCPeerConnection,
+					): Promise<RTCStatsReport> {
+						await new Promise((resolve) => setTimeout(resolve, 1500));
+						return getStats.call(this);
+					} as typeof getStats;
+				});
+			},
+		});
+
+		await expect(
+			screenOf(monitor, camera).getByTestId('screen-info'),
+		).toHaveText('Nursery');
+		await expectMovingPicture(screenOf(monitor, camera));
+	});
 });
 
 type RouteWindow = Window & {
