@@ -19,6 +19,11 @@ services:
   server:
     <<: *service
     command: bun run dev:server
+    environment:
+      HOME: /tmp
+      # The machine's Traefik, over a network of Docker.
+      TRUSTED_PROXIES: '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'
+      MAX_CONNECTIONS: '1000'
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik_network

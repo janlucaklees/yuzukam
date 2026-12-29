@@ -14,11 +14,11 @@ import {
 
 import AddressLimits from './AddressLimits';
 import Allowance from './Allowance';
-import ClientAddresses from './ClientAddresses';
 import Rooms from './Rooms';
 import createSecurityHeaders from './securityHeaders';
 import isOwnPage from './isOwnPage';
 import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
+import readSettings from './settings';
 
 const PORT = 3000;
 const PUBLIC_DIRECTORY = './public';
@@ -39,11 +39,8 @@ const MAX_WAITING = 256 * 1024;
 const MESSAGES_BURST = 500;
 const MESSAGES_PER_SECOND = 20;
 
-/** Of all clients together. Each can take up MAX_WAITING of the memory. */
-const MAX_CONNECTIONS = Number(process.env.MAX_CONNECTIONS || 1000);
-if (!Number.isInteger(MAX_CONNECTIONS) || MAX_CONNECTIONS < 1) {
-	throw new Error('MAX_CONNECTIONS: this is no number of connections.');
-}
+// Each connection can take up MAX_WAITING of the memory.
+const { clientAddresses, maxConnections } = readSettings(process.env);
 
 type ClientData = {
 	version: string;
@@ -57,7 +54,6 @@ type ClientData = {
 };
 
 const rooms = new Rooms<ServerWebSocket<ClientData>>();
-const clientAddresses = new ClientAddresses(process.env.TRUSTED_PROXIES ?? '');
 const addressLimits = new AddressLimits();
 let connectionCount = 0;
 
@@ -123,7 +119,7 @@ Bun.serve<ClientData>({
 				return respond('Too many connections.', 429);
 			}
 
-			if (connectionCount >= MAX_CONNECTIONS) {
+			if (connectionCount >= maxConnections) {
 				return respond('The server is full.', 503);
 			}
 

@@ -127,21 +127,22 @@ vouches for it; continue anyway. Only the copy for offline use is missing this w
 
 ### Running the server
 
-It needs no settings to start and keeps no data. On the internet, it needs these:
+It keeps no data. Without `TRUSTED_PROXIES` and `MAX_CONNECTIONS` it does not start, and says which one is missing.
+On the internet, it needs all of these:
 
 - **`Host` passed on:** a reverse proxy has to leave the `Host` header unchanged. Otherwise the server refuses its own
   page as a foreign one.
 - **`TRUSTED_PROXIES`:** the addresses or networks the reverse proxy connects from, separated by commas
   (`10.89.0.0/24,fd00::/64`). Only from these is the header `X-Forwarded-For` believed. The proxy has to add the
-  address of the client to it. Without this setting all users behind the proxy count as one address, and together
-  reach its limits; the server then writes one line about it into its log. Name nothing else here: whoever connects
-  from such an address can pretend to be anybody.
+  address of the client to it. When the proxy is not among them, all its users count as one address and together reach
+  its limits; the server then writes one line about it into its log. Name nothing else here: whoever connects from
+  such an address can pretend to be anybody. Without a proxy, set it to `none`.
 - **A memory limit** for the container, such as 512 MB, and **a restart** when it ends. The server ends connections that
   don't read what they get, but what the system itself holds for them is not counted. This limit is what stops that.
 - **A health check** that restarts it: `wget -q -T 2 -O /dev/null http://127.0.0.1:3000/api/status` inside the container.
   The image brings it along, but Podman ignores that for images in the OCI format, so it has to be set there again.
-- **`MAX_CONNECTIONS`**, optional: how many devices can be connected at once, 1000 if not set. Up to 256 kB can wait in
-  memory for each.
+- **`MAX_CONNECTIONS`:** how many devices can be connected at once, such as 1000. Up to 256 kB can wait in memory for
+  each.
 
 Limits for each internet address, where IPv6 addresses count together by their first 64 bits: 40 devices at once; 60
 new connections, then one per second; 4 MB passed on, then 64 kB per second. The app waits longer after each failed
