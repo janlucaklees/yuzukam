@@ -11,9 +11,9 @@ type ClientMessage = {
 
 /**
  * The largest message accepted, in bytes. The largest one the app sends is a description: about 8 kB
- * from Chromium, once it is encrypted.
+ * from Chromium, once it is encrypted. Browsers with more ways to encode a video need some more.
  */
-const MAX_MESSAGE_SIZE = 64 * 1024;
+const MAX_MESSAGE_SIZE = 24 * 1024;
 
 const MAX_ID_LENGTH = 64;
 const MAX_IV_LENGTH = 32;
@@ -24,7 +24,11 @@ const SUBJECTS = [
 	'presence',
 	'description',
 	'icecandidate',
+	'route-refused',
 	'join-request',
+	'join-offer',
+	'join-reveal',
+	'join-refusal',
 	'join-answer',
 ];
 

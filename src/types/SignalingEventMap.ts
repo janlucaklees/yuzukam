@@ -5,11 +5,14 @@ import type { SealedPayload } from './SealedPayload';
 /** A device is there. The others need to know its type, as a camera connects to monitors only. */
 type Presence = { type: ClientType };
 
-/** A new device asks to be let into the family. */
-type JoinRequest = { publicKey: string };
+/** A new device asks to be let into the family, and commits to its key without showing it. */
+type JoinRequest = { commitment: string };
+
+/** The key of one side, see Handover: first the one of the family, then the one of the new device. */
+type JoinKey = { publicKey: string };
 
 /** The secret of the family, readable only for the device that asked. */
-type JoinAnswer = { publicKey: string; secret: SealedPayload };
+type JoinAnswer = { secret: SealedPayload };
 
 /**
  * Everything that goes over the server: only what it takes to find and connect to each other. Whatever else
@@ -17,6 +20,10 @@ type JoinAnswer = { publicKey: string; secret: SealedPayload };
  */
 interface SignalingEventMap {
 	'join-request': Message<'join-request', JoinRequest>;
+	'join-offer': Message<'join-offer', JoinKey>;
+	'join-reveal': Message<'join-reveal', JoinKey>;
+	/** Someone has said no to the new device. */
+	'join-refusal': Message<'join-refusal', object>;
 	'join-answer': Message<'join-answer', JoinAnswer>;
 	'connection-confirmed': Message<'connection-confirmed', object>;
 	'client-connected': Message<'client-connected', { uuid: string }>;
@@ -24,11 +31,14 @@ interface SignalingEventMap {
 	introduction: Message<'introduction', Presence>;
 	description: Message<'description', RTCSessionDescriptionInit>;
 	icecandidate: Message<'icecandidate', RTCIceCandidateInit>;
+	/** The device could not make sure that the connection stays in the home network, and has ended it. */
+	'route-refused': Message<'route-refused', object>;
 	presence: Message<'presence', Presence>;
 }
 
 export {
 	type JoinAnswer,
+	type JoinKey,
 	type JoinRequest,
 	type Presence,
 	type SignalingEventMap,

@@ -29,6 +29,11 @@ internet.
 - **The handover:** both devices make a key pair for this one time (ECDH, P-256). The family's secret is encrypted with
   what results from them, inside messages that are already protected by the code. Someone who records all of it and
   finds the code later still can't read the secret.
+- **Someone has to agree:** the new device first sends only the hash of its public key, then gets the key of the other
+  one, then shows its own. From the result both show a number of six digits. Because the new device is bound to its
+  key before it sees the other one, someone in between has one guess in a million, and can't try out keys until the
+  numbers match. The secret is sent only after somebody has compared them on the device that shows the code. A code
+  is good for one attempt.
 - **The link in the QR code** carries the code behind the `#`, which browsers don't send to the server. The app
   always asks before it joins: otherwise a link from a stranger could make a camera theirs.
 - **Two uses of the secret** (HKDF): the id of the family's room on the server, and the key for the messages.
@@ -42,9 +47,20 @@ internet.
   not what is in it.
 - **Messages** are encrypted and authenticated (AES-256-GCM), together with their sender, recipient and kind. They
   contain the fingerprints that a video connection is checked against, so nobody without the secret can put
-  themselves in between.
+  themselves in between. Each also contains the time it was sent. A device ignores what is more than five minutes
+  off, and what it has opened before.
+- **Whose device it is:** each device has a random key that only it and the server know, and its id is a hash of it. So no
+  other device, not even of the family, can take its place on the server. When the app is open twice on a device, the
+  newer page is connected; the older one asks now and then, and is let in only once the newer one is gone.
 - **Only in the home network:** the app hands out and accepts only addresses of private networks and the
-  `.local` names of browsers. Without any other address, a connection to the outside can't come about.
+  `.local` names of browsers. Descriptions carry no addresses at all; they are sent one by one, where each can be
+  checked as a whole. Browsers also use addresses nobody has named, so the app then reads from the browser which way
+  the connection takes, once a second. Until one of the two devices has proven that it is local, nothing is sent.
+  A device whose own report speaks against that does not go by the word of the other.
+  Why this way: `docs/research/local-routes.md`.
+- **Limits of the server:** all are counted for each internet address and outlast a connection. In a flood that is
+  what keeps the others connected. What the system holds for ended connections is not counted; the memory limit of
+  the container and its restart are the backstop.
 - **After sleeping:** the app regularly asks the server for a sign of life. A connection that died while the
   device slept is noticed within seconds and made anew.
 
@@ -52,8 +68,15 @@ internet.
 
 - The app comes from the server. Whoever takes over the server could deliver a changed app that gives the secret
   away. No web app can prevent that.
-- The server sees the internet address of each family and when it is connected. It stores and logs neither.
-- Messages can be held back or repeated by the server. That can interrupt, but not listen in.
+- The server sees the internet address of each family and when it is connected. It stores and logs neither;
+  for its limits it keeps the address in memory up to two minutes longer.
+- Messages can be held back by the server, and repeated within five minutes to a page that was just reloaded. That can
+  interrupt, but not listen in.
+- Someone who has the pairing code can answer a new device before the real one does, and take it into another
+  family. The numbers show it, but nothing forces a look.
+- "Local" is not always "home": hotels and some providers have networks like that as well. The proof of one device is
+  enough for both, unless the other one sees a public address itself. A device that can't tell believes the other, so
+  a changed app on a device of the family could confirm falsely.
 - A VPN into the home network counts as the home network.
 - Finding each other needs the internet. A running picture goes on without it.
 

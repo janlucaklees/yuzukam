@@ -3,9 +3,12 @@
 
 	import encodeQR from 'qr';
 
-	import { Invitation } from '$lib/family/pairing';
+	import { CODE_LIFETIME, Invitation } from '$lib/family/pairing';
 	import { formatPairingCode } from '$lib/family/pairingCode';
 	import { createPairingLink } from '$lib/family/pairingLink';
+
+	import MessageButton from '$components/MessageButton.svelte';
+	import PairingSign from '$components/PairingSign.svelte';
 
 	interface Props {
 		/** What the new device gets. */
@@ -14,12 +17,15 @@
 
 	let { secret }: Props = $props();
 
-	/** How long a code can be used, in milliseconds. */
-	const LIFETIME = 10 * 60 * 1000;
 	// Scanners need some empty space around the pattern. In dots.
 	const BORDER = 3;
 
-	let progress: 'open' | 'accepted' | 'expired' = $state('open');
+	/** `asking`: a device has used the code, and someone has to decide about it. */
+	let progress: 'open' | 'asking' | 'accepted' | 'declined' | 'expired' =
+		$state('open');
+	let sign = $state('');
+	let invitationCount = $state(0);
+	let invitation: Invitation | undefined;
 	let code = $state('');
 
 	const rows = $derived(
@@ -35,23 +41,60 @@
 
 	// A code is good for one device, so every invitation has its own.
 	$effect(() => {
-		if (progress !== 'open') {
-			return;
-		}
+		void invitationCount;
 
-		const invitation = new Invitation(secret, () => (progress = 'accepted'));
-		({ code } = invitation);
-		void invitation.open();
-		const timeout = setTimeout(() => (progress = 'expired'), LIFETIME);
+		const current = new Invitation(
+			secret,
+			(newSign) => {
+				sign = newSign;
+				progress = 'asking';
+			},
+			() => (progress = 'declined'),
+		);
+		invitation = current;
+		({ code } = current);
+		progress = 'open';
+		void current.open();
+		const timeout = setTimeout(() => {
+			if (progress === 'open' || progress === 'asking') {
+				current.close();
+				progress = 'expired';
+			}
+		}, CODE_LIFETIME);
 
 		return (): void => {
 			clearTimeout(timeout);
-			invitation.close();
+			current.close();
 		};
 	});
+
+	async function accept(): Promise<void> {
+		progress = (await invitation?.accept()) ? 'accepted' : 'declined';
+	}
+
+	function decline(): void {
+		invitation?.close();
+		progress = 'declined';
+	}
+
+	let container: HTMLElement;
+
+	// The question may be further down than the screen reaches, and someone has to answer it.
+	$effect(() => {
+		if (progress === 'asking') {
+			container.scrollIntoView({ block: 'nearest' });
+		}
+	});
+
+	const RESULTS = {
+		accepted: m.invitation_accepted,
+		declined: m.invitation_declined,
+		expired: m.invitation_expired,
+	};
 </script>
 
 <div
+	bind:this={container}
 	data-testid="family-invitation"
 	class="flex min-h-0 w-full max-w-md flex-col items-center gap-2 rounded-xl bg-white p-3 text-center"
 >
@@ -71,20 +114,33 @@
 		<div data-testid="pairing-code" class="text-2xl select-all">
 			{formatPairingCode(code)}
 		</div>
+	{:else if progress === 'asking'}
+		<div role="alert" class="text-xl">{m.invitation_compare()}</div>
+		<PairingSign {sign} />
+		<div class="grid w-full grid-cols-2 gap-4">
+			<MessageButton
+				testId="family-let-in"
+				label={m.invitation_let_in()}
+				onclick={() => void accept()}
+			/>
+			<MessageButton
+				testId="family-keep-out"
+				label={m.family_decline()}
+				onclick={decline}
+			/>
+		</div>
 	{:else}
 		<div
 			data-testid="family-invitation-{progress}"
 			role="status"
 			class="text-xl"
 		>
-			{progress === 'accepted'
-				? m.invitation_accepted()
-				: m.invitation_expired()}
+			{RESULTS[progress]()}
 		</div>
 		<button
 			type="button"
 			data-testid="family-invite-again"
-			onclick={() => (progress = 'open')}
+			onclick={() => (invitationCount += 1)}
 			class="cursor-pointer underline outline-gray-800 focus-visible:outline-4"
 		>
 			{progress === 'accepted' ? m.invitation_another() : m.invitation_renew()}

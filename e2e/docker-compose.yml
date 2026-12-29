@@ -5,6 +5,10 @@ services:
     user: '${HOST_UID:?start this through mise}:${HOST_GID:?start this through mise}'
     # Starts the server again five seconds after a test has ended it.
     init: true
+    environment:
+      # The tests seem to come from many addresses.
+      TRUSTED_PROXIES: '127.0.0.1'
+      MAX_CONNECTIONS: '100'
     command: ['sh', '-c', 'while :; do bun run server.js; sleep 5; done']
 
   tests:
@@ -29,5 +33,8 @@ services:
 
 networks:
   default:
-    # No way out: a run neither depends on the internet nor reaches it.
-    internal: true
+    # No way out: a run neither depends on the internet nor reaches it. Packets would leave with an address
+    # nobody can answer to. Not `internal`, which takes away the default route: without one, Chromium
+    # does not know its own address until the page may use the camera.
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: 'false'

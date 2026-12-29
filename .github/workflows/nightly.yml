@@ -17,7 +17,9 @@ jobs:
     env:
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # Compared with the last finished run, not with a time: GitHub starts
       # scheduled runs hours late, and a commit could fall between two of them.
       - name: Has master changed since the last run?
@@ -31,7 +33,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$last" != "$GITHUB_SHA" ]; then
             echo 'run=true' >>"$GITHUB_OUTPUT"
           fi
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         if: steps.changed.outputs.run
       - run: mise run test:regression
         if: steps.changed.outputs.run

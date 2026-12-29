@@ -11,6 +11,7 @@
 
 	import { m } from '$paraglide/messages';
 
+	import type { ConnectionState } from '$types/ConnectionState';
 	import type { DeviceDetails } from '$types/DeviceDetails';
 	import type { Peer } from '$types/Peer';
 
@@ -41,7 +42,9 @@
 	// Globals
 	let channel: SignalingChannel | undefined;
 	let connection: PeerConnectionHandler | undefined;
-	let connectionState: RTCPeerConnectionState | undefined = $state();
+	let connectionState: ConnectionState | undefined = $state();
+	/** Stays until there is a connection that is not refused. */
+	let isRefused = $state(false);
 	let remoteStream: MediaStream | undefined = $state();
 	let isSoundOn = $state(isAudible(peer.uuid));
 	let isSoundBlocked = $state(false);
@@ -71,6 +74,8 @@
 
 		connection.on('connectionstatechange', (newState) => {
 			connectionState = newState;
+			isRefused =
+				newState === 'refused' || (isRefused && newState !== 'connected');
 		});
 	});
 
@@ -148,7 +153,15 @@
 		{/if}
 	{/snippet}
 	{#snippet notice()}
-		{#if isSoundBlocked}
+		{#if isRefused}
+			<div
+				data-testid="route-refused"
+				role="alert"
+				class="rounded-xl bg-yellow-200 px-4 py-3 text-center"
+			>
+				{m.route_refused()}
+			</div>
+		{:else if isSoundBlocked}
 			<button
 				type="button"
 				data-testid="sound-blocked"

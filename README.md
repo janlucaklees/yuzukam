@@ -20,7 +20,7 @@ You need two devices in the same network, each with a current browser, and an in
 
 1. **Open Yuzukam on the first device** and choose “I’m the first”. It shows a QR code and a pairing code.
 2. **Scan the QR code with the second device**, or open Yuzukam there, choose “There are others” and type the
-   code. Then confirm.
+   code. Both devices then show the same number: compare it, and let the new device in on the first one.
 3. **Choose where each device stays:** “With the baby” films, “With me” shows the picture.
 
 > ⚙️ Click the gear icon in the top right to give the device a name (e.g. “nursery” or your baby's name) or to
@@ -35,9 +35,12 @@ the devices find each other again by themselves.
 
 ## How it stays private
 
-**Picture and sound stay at home.** They go straight from one device to the other over WebRTC, encrypted. Yuzukam
-hands out and accepts only addresses of the home network, so there is no way for them to the internet, and none
-over the server. This also means that you can't watch from elsewhere.
+**Picture and sound stay at home.** They go straight from one device to the other over WebRTC, encrypted, and never
+over the server. Yuzukam hands out and accepts only addresses of local networks. Once two devices are connected, it
+also looks at the way the connection really takes. Before one of the two has confirmed that it stays in the local
+network, no picture, no sound and no name is sent, and if that changes later, the connection ends within about a
+second. Both devices then say why. This also means that you can't watch from elsewhere.
+([How a page can tell](docs/research/local-routes.md))
 
 **The server only introduces your devices to each other.** It delivers the web page and passes on the few messages
 with which two devices find each other. Everything else, such as the name and the battery level of a device, goes
@@ -45,19 +48,23 @@ directly between the devices.
 
 **Not even the server can listen in or put itself in between.** Your devices share a secret that the server never
 gets. With it they encrypt every message they send over the server, and recognise whether a message really comes
-from the family. The keys that protect picture and sound are checked that way too. So nobody without the secret can
-pass themselves off as one of your devices.
+from the family, and whether it is new. The keys that protect picture and sound are checked that way too. So nobody
+without the secret can pass themselves off as one of your devices.
 
-**The pairing code is only for pairing.** It works for one device and for ten minutes at most. It has
+**The pairing code is only for pairing.** It works for one device and for ten minutes at most, and the secret is handed
+over only after you have let the new device in. Both devices show a number that follows from the keys they have just
+exchanged. If it is the same, nobody is in between. The code has
 far too many possibilities to try them all, even for the server. With it the new device receives the secret, encrypted. In the QR code it is in the part of the address that browsers don't send to
 the server. The secret itself is random, is never shown, and is stored encrypted, with a key that the browser does
 not give out.
 
 **Nothing is kept on the server.** No recordings, no accounts, no analytics, no tracking. The server stores nothing
-and writes no log of who connects. Only an error message can contain an internet address.
+and writes no log of who connects. So that nobody can overload it, it counts in memory how much each internet address
+uses it, and forgets the address at most two minutes after the last device there has disconnected. Only an
+error message can contain an internet address.
 
-**Your device remembers only what it needs.** That is its family, a random id, and what you set, such as its name, the
-camera and the language, and whether camera, microphone and sound are switched on. It makes up the id when it first connects in a family. "Leave the family" deletes all of
+**Your device remembers only what it needs.** That is its family, a random key from which its id follows, and what you set, such as its name, the
+camera and the language, and whether camera, microphone and sound are switched on. It makes up the key when it first connects in a family. "Leave the family" deletes all of
 that. A copy of the app stays, so that it starts without internet; it contains nothing about you.
 
 The privacy notice is in the app, linked from the first page and from the settings.
@@ -73,8 +80,18 @@ The privacy notice is in the app, linked from the first page and from the settin
 - A browser that deletes the data of the page forgets the pairing. Safari may do so when you haven't opened Yuzukam
   for a week; adding it to the home screen should prevent that. Then pair the device again.
 - Without internet your devices can't find each other. A picture that is already running goes on.
+- Yuzukam can tell that a connection stays in a local network, but not that this network is your home. In a hotel, or
+  where a provider puts several customers into one network, the picture can travel through that network, encrypted.
 - A device that is connected to your home by VPN counts as being at home.
-- Some networks keep devices apart from each other, mostly guest networks. No picture gets through there.
+- Some networks keep devices apart from each other, mostly guest networks. No picture gets through there. The same is
+  true where devices can't look each other up by name (mDNS), and where something between them translates
+  addresses, such as a second router. Yuzukam used to work in some of these networks.
+- When you pair a device, someone who has seen the code can answer it first and take it into a family of their own,
+  and then watch through it. The devices you already have stay safe. So compare the numbers: if the first device
+  shows none, or another one, leave the family on the new device and start over.
+- The clocks of your devices may differ by five minutes at most. Otherwise they ignore each other.
+- The server could deliver a message again within these five minutes to a page that was just reloaded. That can disturb a
+  connection, but not listen in.
 
 ## Features
 
@@ -108,8 +125,27 @@ mise run try
 It prints the address to open. Each browser warns about the certificate once, because nobody but your computer
 vouches for it; continue anyway. Only the copy for offline use is missing this way. `mise run try:stop` ends it.
 
-The server needs no settings and keeps no data. Behind a reverse proxy, the `Host` header has to be passed on
-unchanged; otherwise the server refuses its own page as a foreign one.
+### Running the server
+
+It needs no settings to start and keeps no data. On the internet, it needs these:
+
+- **`Host` passed on:** a reverse proxy has to leave the `Host` header unchanged. Otherwise the server refuses its own
+  page as a foreign one.
+- **`TRUSTED_PROXIES`:** the addresses or networks the reverse proxy connects from, separated by commas
+  (`10.89.0.0/24,fd00::/64`). Only from these is the header `X-Forwarded-For` believed. The proxy has to add the
+  address of the client to it. Without this setting all users behind the proxy count as one address, and together
+  reach its limits; the server then writes one line about it into its log. Name nothing else here: whoever connects
+  from such an address can pretend to be anybody.
+- **A memory limit** for the container, such as 512 MB, and **a restart** when it ends. The server ends connections that
+  don't read what they get, but what the system itself holds for them is not counted. This limit is what stops that.
+- **A health check** that restarts it: `wget -q -T 2 -O /dev/null http://127.0.0.1:3000/api/status` inside the container.
+  The image brings it along, but Podman ignores that for images in the OCI format, so it has to be set there again.
+- **`MAX_CONNECTIONS`**, optional: how many devices can be connected at once, 1000 if not set. Up to 256 kB can wait in
+  memory for each.
+
+Limits for each internet address, where IPv6 addresses count together by their first 64 bits: 40 devices at once; 60
+new connections, then one per second; 4 MB passed on, then 64 kB per second. The app waits longer after each failed
+attempt, up to a minute. Somebody with very many addresses can still use up all connections.
 
 ### Texts and languages
 

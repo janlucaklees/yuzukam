@@ -1,17 +1,20 @@
 import pkg from '../package.json';
 
 import { type ServerWebSocket } from 'bun';
-import { validate as isValidUuid } from 'uuid';
 
 import CloseCodes from '../src/types/CloseCodes';
 import { PING, PONG } from '../src/types/signsOfLife';
 import {
-	parseDeviceId,
+	parseDeviceKey,
+	parseIsOnlyIfFree,
 	parseRoomId,
 	PROTOCOL,
+	toDeviceId,
 } from '../src/types/roomProtocol';
 
-import MessageLimiter from './MessageLimiter';
+import AddressLimits from './AddressLimits';
+import Allowance from './Allowance';
+import ClientAddresses from './ClientAddresses';
 import Rooms from './Rooms';
 import createSecurityHeaders from './securityHeaders';
 import isOwnPage from './isOwnPage';
@@ -26,16 +29,37 @@ const SECURITY_HEADERS = createSecurityHeaders(PUBLIC_DIRECTORY);
 // In bytes. Nothing the app requests has a body.
 const MAX_REQUEST_SIZE = 1024;
 
+/**
+ * In bytes. What waits for a client that does not read is kept in memory. Far more than one gets while all
+ * devices of a family connect; above it, the connection is ended.
+ */
+const MAX_WAITING = 256 * 1024;
+
+// Messages of a single connection. A device that connects to many others at once sends a few hundred.
+const MESSAGES_BURST = 500;
+const MESSAGES_PER_SECOND = 20;
+
+/** Of all clients together. Each can take up MAX_WAITING of the memory. */
+const MAX_CONNECTIONS = Number(process.env.MAX_CONNECTIONS || 1000);
+if (!Number.isInteger(MAX_CONNECTIONS) || MAX_CONNECTIONS < 1) {
+	throw new Error('MAX_CONNECTIONS: this is no number of connections.');
+}
+
 type ClientData = {
 	version: string;
 	uuid: string;
 	roomId: string;
-	limiter: MessageLimiter;
+	/** What the limits for each internet address count by. */
+	address: string;
+	messages: Allowance;
 	/** Whether the others may still know this client from a connection that this one replaced. */
 	isReplacement: boolean;
 };
 
 const rooms = new Rooms<ServerWebSocket<ClientData>>();
+const clientAddresses = new ClientAddresses(process.env.TRUSTED_PROXIES ?? '');
+const addressLimits = new AddressLimits();
+let connectionCount = 0;
 
 /** The channel for messages to everybody in a room. */
 function toTopic({ roomId }: ClientData): string {
@@ -56,6 +80,13 @@ function respond(
 // The last line of defence: an error while handling a message would otherwise end the whole server, and
 // with it the connection of every device.
 process.on('uncaughtException', (error) => console.error(error));
+
+function refuseMessages(ws: ServerWebSocket<ClientData>): void {
+	ws.close(
+		CloseCodes.TOO_MANY_MESSAGES,
+		'Connection closed: Too many messages.',
+	);
+}
 
 function announceDisconnect(ws: ServerWebSocket<ClientData>): void {
 	ws.publish(
@@ -84,6 +115,18 @@ Bun.serve<ClientData>({
 		}
 
 		if (url.pathname === '/api/connect') {
+			const address = clientAddresses.find(
+				req,
+				server.requestIP(req)?.address ?? '',
+			);
+			if (!addressLimits.allowsConnection(address)) {
+				return respond('Too many connections.', 429);
+			}
+
+			if (connectionCount >= MAX_CONNECTIONS) {
+				return respond('The server is full.', 503);
+			}
+
 			const version = url.searchParams.get('version');
 
 			if (version === null) {
@@ -95,18 +138,20 @@ Bun.serve<ClientData>({
 			}
 
 			const protocols = req.headers.get('sec-websocket-protocol');
-			const uuid = parseDeviceId(protocols);
+			const deviceKey = parseDeviceKey(protocols);
+			const uuid =
+				deviceKey === null
+					? null
+					: toDeviceId(
+							new Bun.CryptoHasher('sha256').update(deviceKey).digest(),
+						);
 			const roomId = parseRoomId(protocols);
 
 			// An outdated app may not name room and device this way. It is let through as far as being told
 			// to renew itself, see below, and learns nothing else.
 			if (version === pkg.version) {
 				if (uuid === null) {
-					return respond('No uuid given.', 400);
-				}
-
-				if (!isValidUuid(uuid)) {
-					return respond('Invalid uuid.', 400);
+					return respond('No device given.', 400);
 				}
 
 				if (roomId === null) {
@@ -115,6 +160,13 @@ Bun.serve<ClientData>({
 
 				if (!rooms.hasSpaceFor(roomId, uuid)) {
 					return respond('Too many devices.', 429);
+				}
+
+				if (
+					parseIsOnlyIfFree(protocols) &&
+					rooms.find(roomId, uuid) !== undefined
+				) {
+					return respond('Already connected.', 409);
 				}
 			}
 
@@ -128,7 +180,8 @@ Bun.serve<ClientData>({
 					uuid: uuid ?? '',
 					version,
 					roomId: roomId ?? '',
-					limiter: new MessageLimiter(),
+					address,
+					messages: new Allowance(MESSAGES_BURST, MESSAGES_PER_SECOND),
 					isReplacement: false,
 				},
 			});
@@ -158,8 +211,14 @@ Bun.serve<ClientData>({
 	websocket: {
 		// The connection of a client that sends more is closed.
 		maxPayloadLength: MAX_MESSAGE_SIZE,
+		backpressureLimit: MAX_WAITING,
+		closeOnBackpressureLimit: true,
 		open(ws) {
-			const { uuid, roomId } = ws.data;
+			const { uuid, roomId, address } = ws.data;
+
+			// Comes first: closing the connection below already counts it out again.
+			connectionCount += 1;
+			addressLimits.enter(address);
 
 			// Exclude the client, in case of a version mismatch.
 			if (ws.data.version !== pkg.version) {
@@ -212,11 +271,8 @@ Bun.serve<ClientData>({
 				return;
 			}
 
-			if (!ws.data.limiter.isWithinLimit()) {
-				ws.close(
-					CloseCodes.TOO_MANY_MESSAGES,
-					'Connection closed: Too many messages.',
-				);
+			if (!ws.data.messages.take()) {
+				refuseMessages(ws);
 				return;
 			}
 
@@ -246,6 +302,15 @@ Bun.serve<ClientData>({
 				...message,
 			});
 
+			// A message to all is passed on once for each of them.
+			const copies =
+				message.recipient === 'all' ? rooms.countOthers(ws.data.roomId) : 1;
+			const bytes = Buffer.byteLength(checkedMessage) * copies;
+			if (!addressLimits.allowsTraffic(ws.data.address, bytes)) {
+				refuseMessages(ws);
+				return;
+			}
+
 			// Broadcast, if special 'all' recipient was used.
 			if (message.recipient === 'all') {
 				// Only a freshly opened page introduces itself to all. If it replaced another one, the video
@@ -274,6 +339,9 @@ Bun.serve<ClientData>({
 			recipient.send(checkedMessage);
 		},
 		close(ws) {
+			connectionCount -= 1;
+			addressLimits.leave(ws.data.address);
+
 			// Only the registered connection stands for the client. One that was replaced by a newer
 			// connection or refused because of its version leaves without a word.
 			if (rooms.find(ws.data.roomId, ws.data.uuid) !== ws) {

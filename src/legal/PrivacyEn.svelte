@@ -37,9 +37,11 @@
 </p>
 <p>
 	The server keeps these details in memory only, and only while your device is
-	connected. It writes no log of who connects. When something goes wrong, an
-	error message can contain your internet address. It only serves to find the
-	error, and is deleted once the error log reaches its fixed size.
+	connected. Your internet address stays there up to two minutes longer, with
+	how much it has used the server, so that nobody can overload it. It writes no
+	log of who connects. When something goes wrong, an error message can contain
+	your internet address. It only serves to find the error, and is deleted once
+	the error log reaches its fixed size.
 </p>
 
 <h2>What only your devices see</h2>
@@ -57,8 +59,8 @@
 <h2>What is stored on your device</h2>
 <ul>
 	<li>
-		the secret of your family, encrypted, and the id of your device, so that you
-		have to pair it only once
+		the secret of your family, encrypted, and a random key of your device, from
+		which its id follows, so that you have to pair it only once
 	</li>
 	<li>
 		what you set: name, place of the device, camera, microphone and language

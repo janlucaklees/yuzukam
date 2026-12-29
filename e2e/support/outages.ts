@@ -47,11 +47,14 @@ export class Line {
 	private readonly ends: { page: WebSocketRoute; server: WebSocketRoute }[] =
 		[];
 	private isDown = false;
+	/** How often the device has tried in vain. */
+	refusals = 0;
 
 	/** Pass as `prepare`. */
 	readonly lay = async (context: BrowserContext): Promise<void> => {
 		await context.routeWebSocket(/\/api\/connect/, async (page) => {
 			if (this.isDown) {
+				this.refusals++;
 				await page.close({ code: 3000 });
 				return;
 			}

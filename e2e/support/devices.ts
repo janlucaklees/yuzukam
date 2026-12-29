@@ -7,7 +7,13 @@ import {
 	type Page,
 } from '@playwright/test';
 
-import { FAMILY, rememberFamily, type Family } from './family';
+import {
+	createDeviceKey,
+	FAMILY,
+	rememberFamily,
+	toDeviceId,
+	type Family,
+} from './family';
 
 type Mode = 'camera' | 'monitor';
 
@@ -46,16 +52,21 @@ export type Devices = {
 };
 
 // The one place that knows how a device gets into its mode. It has been
-// paired before, unless told otherwise. Without a mode the device is a new one, with nothing stored but the id
-// under which the others will know it: the app would make one up only later, and the tests look for it.
+// paired before, unless told otherwise. Without a mode the device is a new one, with nothing stored but the key
+// its id follows from: the app would make one up only later, and the tests look for the id.
 export async function openDevice(
 	browser: Browser,
 	mode: Mode | undefined,
 	name: string,
 	options: Options = {},
 ): Promise<Device> {
-	const uuid = crypto.randomUUID();
-	const stored = { uuid, ...(mode && { type: mode, name }), ...options.stored };
+	const deviceKey = createDeviceKey();
+	const uuid = toDeviceId(deviceKey);
+	const stored = {
+		deviceKey,
+		...(mode && { type: mode, name }),
+		...options.stored,
+	};
 	const { address = 'http://localhost:3000' } = options;
 	const context = await browser.newContext({
 		baseURL: address,

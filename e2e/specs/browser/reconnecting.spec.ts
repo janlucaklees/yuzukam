@@ -303,3 +303,46 @@ test('R-13 a camera that was asleep is back without anybody touching it', async 
 	await expectSound(screenOf(monitor, camera));
 	await laptop.close();
 });
+
+test('R-14 a page that another one of the same device has replaced comes back after it', async ({
+	devices,
+}) => {
+	test.setTimeout(120_000);
+	const camera = await devices.openCamera('Nursery');
+	const first = await devices.openMonitor('Kitchen');
+	await expectMovingPicture(screenOf(first, camera));
+
+	const page = await first.context.newPage();
+	await page.goto('/');
+	const second = { ...first, page };
+	await expectMovingPicture(screenOf(second, camera));
+	await screenOf(second, camera).evaluate((node) =>
+		node.setAttribute('data-marked', ''),
+	);
+	// Long enough for the first to try again, several times.
+	await page.waitForTimeout(12_000);
+	await expect(screenOf(second, camera)).toHaveAttribute('data-marked', '');
+	await expectMovingPicture(screenOf(second, camera));
+
+	await page.close();
+
+	await expect(async () => {
+		await expectMovingPicture(screenOf(first, camera));
+	}).toPass({ timeout: 60_000 });
+	await expect(allWatchers(camera)).toHaveCount(1);
+});
+
+test('R-15 a device that is refused again and again asks less and less', async ({
+	devices,
+}) => {
+	const line = new Line();
+	const { page } = await devices.openMonitor('Kitchen', { prepare: line.lay });
+	await expect(page.getByTestId('message-no-camera')).toBeVisible();
+
+	await line.takeDown();
+	await page.waitForTimeout(24_000);
+
+	// After 3, 6 and 12 seconds.
+	expect(line.refusals).toBe(3);
+	line.repair();
+});

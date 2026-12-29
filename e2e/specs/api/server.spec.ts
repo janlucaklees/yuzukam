@@ -1,12 +1,24 @@
-import { FAMILY, OTHER_FAMILY } from '../../support/family';
+import { networkInterfaces } from 'node:os';
+
+import {
+	createDeviceKey,
+	FAMILY,
+	Family,
+	OTHER_FAMILY,
+	toDeviceId,
+} from '../../support/family';
 import {
 	APP_VERSION,
+	connectWithoutReading,
+	createAddress,
 	expect,
 	requestConnection,
 	requestRaw,
 	test,
+	toProtocols,
 } from '../../support/server';
 
+const KEY = '3f0f0f6e7b1c4c8e9a510c6c1d1f7a10';
 const UUID = '3f0f0f6e-7b1c-4c8e-9a51-0c6c1d1f7a10';
 
 test.describe('Pages and files', () => {
@@ -62,22 +74,22 @@ test.describe('Connecting', () => {
 			id: 'I-5',
 			missing: 'no version',
 			query: '',
-			protocols: `yuzukam, device.${UUID}`,
+			protocols: `yuzukam, device.${KEY}`,
 			answer: 'No version given.',
 		},
 		{
 			id: 'I-6',
-			missing: 'no uuid',
+			missing: 'no device',
 			query: `version=${APP_VERSION}`,
 			protocols: 'yuzukam',
-			answer: 'No uuid given.',
+			answer: 'No device given.',
 		},
 		{
 			id: 'I-7',
-			missing: 'an invalid uuid',
+			missing: 'an improper device',
 			query: `version=${APP_VERSION}`,
 			protocols: 'yuzukam, device.nursery',
-			answer: 'Invalid uuid.',
+			answer: 'No device given.',
 		},
 	]) {
 		test(
@@ -99,7 +111,7 @@ test.describe('Connecting', () => {
 	}) => {
 		const response = await request.get(`/api/connect?version=${APP_VERSION}`, {
 			headers: {
-				'Sec-WebSocket-Protocol': `yuzukam, room.${FAMILY.roomId}, device.${UUID}`,
+				'Sec-WebSocket-Protocol': toProtocols(KEY).join(', '),
 			},
 		});
 
@@ -210,7 +222,7 @@ test.describe('Connecting', () => {
 		const observer = await connect();
 		const old = await connect();
 
-		const renewed = await connect({ uuid: old.uuid });
+		const renewed = await connect({ key: old.key });
 		expect(await old.closed).toBe(4499);
 
 		// Whatever the server had to say about the old connection came before this.
@@ -245,7 +257,7 @@ test.describe('Connecting', () => {
 		const old = await connect();
 		const { uuid } = old;
 
-		const renewed = await connect({ uuid });
+		const renewed = await connect({ key: old.key });
 		const payload = { type: 'camera' };
 		renewed.send('all', 'introduction', payload);
 
@@ -266,7 +278,7 @@ test.describe('Connecting', () => {
 		const observer = await connect();
 		const current = await connect();
 
-		const stale = await connect({ version: '0.0.1', uuid: current.uuid });
+		const stale = await connect({ version: '0.0.1', key: current.key });
 		expect(await stale.closed).toBe(4464);
 
 		const offer = { type: 'offer', sdp: 'v=0\r\n' };
@@ -313,7 +325,7 @@ test.describe('Rooms', () => {
 		connect,
 	}) => {
 		const first = await connect();
-		const second = await connect({ family: OTHER_FAMILY, uuid: first.uuid });
+		const second = await connect({ family: OTHER_FAMILY, key: first.key });
 		const other = await connect();
 
 		other.send(first.uuid, 'description', { type: 'offer', sdp: 'v=0\r\n' });
@@ -325,10 +337,10 @@ test.describe('Rooms', () => {
 	});
 
 	for (const { title, protocols } of [
-		{ title: 'no room', protocols: `yuzukam, device.${UUID}` },
+		{ title: 'no room', protocols: `yuzukam, device.${KEY}` },
 		{
 			title: 'a room with an improper id',
-			protocols: `yuzukam, room.nursery, device.${UUID}`,
+			protocols: `yuzukam, room.nursery, device.${KEY}`,
 		},
 	]) {
 		test(`I-30 connecting with ${title} is refused`, async () => {
@@ -345,12 +357,201 @@ test.describe('Rooms', () => {
 			Array.from({ length: 20 }, () => connect({ family: OTHER_FAMILY })),
 		);
 
-		const connectAs = (uuid: string): Promise<number> =>
+		const connectAs = (key: string): Promise<number> =>
 			requestConnection({
-				'Sec-WebSocket-Protocol': `yuzukam, room.${OTHER_FAMILY.roomId}, device.${uuid}`,
+				'Sec-WebSocket-Protocol': toProtocols(key, OTHER_FAMILY).join(', '),
 			});
-		expect(await connectAs(UUID)).toBe(429);
-		expect(await connectAs(clients[0].uuid)).toBe(101);
+		expect(await connectAs(KEY)).toBe(429);
+		expect(await connectAs(clients[0].key)).toBe(101);
+	});
+});
+
+test.describe('Limits', () => {
+	const connectFrom = (address: string): Promise<number> =>
+		requestConnection({ 'X-Forwarded-For': address });
+
+	for (const { title, addresses, other } of [
+		{
+			title: 'an address',
+			addresses: ['198.51.100.7'],
+			other: '198.51.100.8',
+		},
+		{
+			title: 'the IPv6 addresses of a household',
+			addresses: ['2001:db8:1:2::1', '2001:db8:1:2:a:b:c:d'],
+			other: '2001:db8:1:3::1',
+		},
+	]) {
+		test(`I-33 ${title} can hold 40 connections`, async ({ connect }) => {
+			for (let count = 0; count < 40; count++) {
+				await connect({
+					family: count < 20 ? FAMILY : OTHER_FAMILY,
+					address: addresses[count % addresses.length],
+				});
+			}
+
+			// A room of its own, as the others are full.
+			const protocols = toProtocols(undefined, await Family.create([1]));
+			const connectToEmptyRoom = (address: string): Promise<number> =>
+				requestConnection({
+					'X-Forwarded-For': address,
+					'Sec-WebSocket-Protocol': protocols.join(', '),
+				});
+			for (const address of addresses) {
+				expect(await connectToEmptyRoom(address)).toBe(429);
+			}
+			expect(await connectToEmptyRoom(other)).toBe(101);
+		});
+	}
+
+	test('I-34 connecting again and again is refused after a while', async () => {
+		const address = '198.51.100.20';
+		const answers: number[] = [];
+		for (let count = 0; count < 70; count++) {
+			answers.push(await connectFrom(address));
+		}
+
+		expect(answers.slice(0, 60)).toEqual(Array(60).fill(101));
+		expect(answers.slice(60)).toContain(429);
+		expect(await connectFrom('198.51.100.21')).toBe(101);
+	});
+
+	test('I-35 connecting again does not renew what can be passed on', async ({
+		connect,
+	}) => {
+		const address = '198.51.100.30';
+		const key = createDeviceKey();
+		const reader = await connectWithoutReading(key);
+		reader.resume();
+		const message = JSON.stringify({
+			recipient: toDeviceId(key),
+			subject: 'description',
+			payload: { iv: 'AAAA', data: 'A'.repeat(20_000) },
+		});
+		// Together a little less than the 4 MB, each time with a connection of its own.
+		for (let round = 0; round < 2; round++) {
+			const sender = await connect({ address });
+			for (let count = 0; count < 95; count++) {
+				sender.sendRaw(message);
+			}
+			sender.sendRaw('{');
+			await sender.expectMessage({ error: 'Invalid JSON.' });
+			await sender.close();
+		}
+
+		const last = await connect({ address });
+		for (let count = 0; count < 95; count++) {
+			last.sendRaw(message);
+		}
+		expect(await last.closed).toBe(4429);
+		reader.destroy();
+	});
+
+	for (const { title, isToAll } of [
+		{ title: 'to it alone', isToAll: false },
+		{ title: 'to all', isToAll: true },
+	]) {
+		test(`I-36 a client that does not read messages ${title} is disconnected`, async ({
+			connect,
+		}) => {
+			const observer = await connect();
+			const key = createDeviceKey();
+			const deaf = await connectWithoutReading(key);
+			const uuid = toDeviceId(key);
+			await observer.expectMessage({
+				subject: 'client-connected',
+				payload: { uuid },
+			});
+
+			// The system itself takes some megabytes before anything waits in the server.
+			const large = { type: 'offer', sdp: 'x'.repeat(17_500) };
+			for (let round = 0; round < 12; round++) {
+				const sender = await connect();
+				for (let count = 0; count < 80; count++) {
+					sender.send(isToAll ? 'all' : uuid, 'description', large);
+				}
+				const last = { type: 'offer', sdp: `The last of round ${round}` };
+				sender.send(observer.uuid, 'description', last);
+				await observer.expectMessage({ payload: last });
+				await sender.close();
+			}
+
+			await observer.expectMessage({
+				subject: 'client-disconnected',
+				payload: { uuid },
+			});
+			deaf.destroy();
+		});
+	}
+
+	test('I-37 a full server refuses more connections, and still serves the page', async ({
+		connect,
+		request,
+	}) => {
+		const families = await Promise.all(
+			[1, 2, 3, 4, 5].map((byte) => Family.create([byte])),
+		);
+		for (let count = 0; count < 100; count++) {
+			await connect({ family: families[count % families.length] });
+		}
+
+		expect(await requestConnection({})).toBe(503);
+		expect((await request.get('/api/status')).status()).toBe(204);
+	});
+
+	test('I-38 only a proxy that is named is believed whom it asks for', async () => {
+		// From this address of the machine, which is not the named one.
+		const { address } = Object.values(networkInterfaces())
+			.flat()
+			.find((entry) => entry && !entry.internal && entry.family === 'IPv4')!;
+		const answers: number[] = [];
+		for (let count = 0; count < 70; count++) {
+			answers.push(await requestConnection({}, undefined, `${address}:3000`));
+		}
+
+		// Each claimed to be somebody else.
+		expect(answers).toContain(429);
+
+		// What the client itself wrote stands before what the proxy has added.
+		const last: number[] = [];
+		for (let count = 0; count < 70; count++) {
+			last.push(await connectFrom(`${createAddress()}, 198.51.100.40`));
+		}
+		expect(last).toContain(429);
+	});
+});
+
+test.describe('Whose device it is', () => {
+	test('I-39 the id of a device is of no use without its key', async ({
+		connect,
+	}) => {
+		const device = await connect();
+
+		expect(
+			await requestConnection({
+				'Sec-WebSocket-Protocol': `yuzukam, room.${FAMILY.roomId}, device.${device.uuid}`,
+			}),
+		).toBe(400);
+
+		device.sendRaw('{');
+		await device.expectMessage({ error: 'Invalid JSON.' });
+	});
+
+	test('I-40 a client that waits for its turn gets it only once the other is gone', async ({
+		connect,
+	}) => {
+		const current = await connect();
+		const wait = (): Promise<number> =>
+			requestConnection({
+				'Sec-WebSocket-Protocol': [
+					...toProtocols(current.key),
+					'only-if-free',
+				].join(', '),
+			});
+
+		expect(await wait()).toBe(409);
+		await current.close();
+		expect(await wait()).toBe(101);
 	});
 });
 
@@ -529,7 +730,7 @@ test.describe('Passing messages on', () => {
 	test('I-22 deeply nested JSON is refused', async ({ connect }) => {
 		const sender = await connect();
 
-		sender.sendRaw('['.repeat(30_000) + ']'.repeat(30_000));
+		sender.sendRaw('['.repeat(10_000) + ']'.repeat(10_000));
 
 		await sender.expectMessage({ error: 'Invalid message.' });
 	});
@@ -540,7 +741,7 @@ test.describe('Passing messages on', () => {
 		const sender = await connect();
 		const recipient = await connect();
 
-		const offer = { type: 'offer', sdp: 'x'.repeat(48_000) };
+		const offer = { type: 'offer', sdp: 'x'.repeat(17_500) };
 		sender.send(recipient.uuid, 'description', offer);
 
 		await recipient.expectMessage({ subject: 'description', payload: offer });
@@ -555,7 +756,7 @@ test.describe('Passing messages on', () => {
 
 			sender.send(first.uuid, 'description', {
 				type: 'offer',
-				sdp: 'x'.repeat(65_536),
+				sdp: 'x'.repeat(24_576),
 			});
 			await sender.closed;
 

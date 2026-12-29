@@ -7,13 +7,13 @@
 	import Message from '$components/Message.svelte';
 
 	interface Props {
-		/** Whether nobody answered to the last code. */
-		hasFailed: boolean;
+		/** What came of the last code. */
+		lastProblem: 'none' | 'no-answer' | 'declined';
 		onSubmit: (code: string) => void;
 		onBack: () => void;
 	}
 
-	let { hasFailed, onSubmit, onBack }: Props = $props();
+	let { lastProblem, onSubmit, onBack }: Props = $props();
 
 	// More than a code has, for the ways people write it.
 	const MAX_LENGTH = 40;
@@ -21,9 +21,8 @@
 
 	let input = $state('');
 	// svelte-ignore state_referenced_locally
-	let problem: 'none' | 'no-answer' | 'no-code' = $state(
-		hasFailed ? 'no-answer' : 'none',
-	);
+	let problem: 'none' | 'no-answer' | 'declined' | 'no-code' =
+		$state(lastProblem);
 
 	function onsubmit(event: SubmitEvent): void {
 		event.preventDefault();
@@ -82,6 +81,8 @@
 		>
 			{#if problem === 'no-answer'}
 				{m.code_no_answer()}
+			{:else if problem === 'declined'}
+				{m.code_declined()}
 			{:else if problem === 'no-code'}
 				{m.code_wrong()}
 			{/if}

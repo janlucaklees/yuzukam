@@ -6,6 +6,7 @@ import { toProtocols } from '$types/roomProtocol';
 import { PING } from '$types/signsOfLife';
 
 import { EventSystem } from '$lib/event-system';
+import type { Device } from '$lib/family/device';
 import type RoomSecrets from '$lib/family/RoomSecrets';
 import parsePayload from '$lib/parsePayload';
 import SignalingChannel from '$lib/SignalingChannel';
@@ -22,6 +23,8 @@ type MessageEventMap = {
 	[K in keyof SignalingEventMap]: [message: SignalingEventMap[K]];
 };
 
+type UnsealedMessage = { recipient: string; subject: string; content: object };
+
 /** What only the server has to say. Everything else comes from other devices, and is sealed. */
 const SERVER_SUBJECTS = [
 	'connection-confirmed',
@@ -31,6 +34,9 @@ const SERVER_SUBJECTS = [
 
 // In milliseconds.
 const RECONNECT_DELAY = 3000;
+const MAX_RECONNECT_DELAY = 60_000;
+/** A connection that lasted this long shows that the server is fine. */
+const STABLE_AFTER = 30_000;
 const SIGN_OF_LIFE_INTERVAL = 5000;
 
 /** For a connection that ended without anybody saying so. The same code browsers use for it. */
@@ -52,8 +58,18 @@ export default class SignalingSocket {
 	private readonly events = new EventSystem<SignalingSocketEventMap>();
 	private readonly messages = new EventSystem<MessageEventMap>();
 
-	/** Sealed and ready, until there is a connection. */
-	private waitingMessages: string[] = [];
+	private connectedAt = Infinity;
+	/** How often in a row a connection did not come about, or did not last. */
+	private failures = 0;
+
+	/**
+	 * Whether another page has connected as this same device. Then this one comes back only once the other is
+	 * gone, or the two would push each other out in turn.
+	 */
+	private isDisplaced = false;
+
+	/** Until there is a connection. Not sealed yet, as a sealed message is good for a short time only. */
+	private waitingMessages: UnsealedMessage[] = [];
 
 	// Sealing and opening take a moment. Each waits for the one before, so that the order stays the same.
 	private outgoing: Promise<void> = Promise.resolve();
@@ -63,7 +79,7 @@ export default class SignalingSocket {
 	private isWaitingForSignOfLife = false;
 
 	constructor(
-		private readonly clientUuid: string,
+		private readonly device: Device,
 		private readonly secrets: RoomSecrets,
 	) {
 		this.endpoint = `ws${location.protocol.replace('http', '')}//${location.host}/api/connect?version=${__APP_VERSION__}`;
@@ -77,13 +93,13 @@ export default class SignalingSocket {
 	private createSocket(): WebSocket {
 		const socket = new WebSocket(
 			this.endpoint,
-			toProtocols(this.secrets.roomId, this.clientUuid),
+			toProtocols(this.secrets.roomId, this.device.key, this.isDisplaced),
 		);
 		this.isWaitingForSignOfLife = false;
 
 		socket.addEventListener('open', () => {
-			this.waitingMessages.forEach((message) => socket.send(message));
-			this.waitingMessages = [];
+			this.connectedAt = Date.now();
+			void this.enqueueOutgoing(() => this.deliverWaiting());
 		});
 
 		socket.addEventListener('message', ({ data }) => {
@@ -91,9 +107,12 @@ export default class SignalingSocket {
 			this.enqueueIncoming(() => this.handleMessage(data));
 		});
 
-		socket.addEventListener('error', (error) =>
-			this.events.dispatch('error', [error]),
-		);
+		socket.addEventListener('error', (error) => {
+			// While another page stands for this device, the server is supposed to refuse this one.
+			if (!this.isDisplaced) {
+				this.events.dispatch('error', [error]);
+			}
+		});
 
 		socket.addEventListener('close', ({ code, reason }) =>
 			this.handleClose(socket, code, reason),
@@ -111,13 +130,12 @@ export default class SignalingSocket {
 		this.enqueueIncoming(() => this.events.dispatch('close', [code]));
 
 		// Reconnect, but only if it wasn't closed for a good reason.
-		if (
-			code === CloseCodes.MULTIPLE_CONNECTIONS ||
-			code === CloseCodes.GRACEFUL_SHUTDOWN
-		) {
+		if (code === CloseCodes.GRACEFUL_SHUTDOWN) {
 			console.log('Not reconnecting, reason: ', reason);
 			return;
 		}
+
+		this.isDisplaced ||= code === CloseCodes.MULTIPLE_CONNECTIONS;
 
 		setTimeout(() => {
 			if (this.isClosed) {
@@ -126,7 +144,19 @@ export default class SignalingSocket {
 
 			console.log('reconnecting...');
 			this.socket = this.createSocket();
-		}, RECONNECT_DELAY);
+		}, this.nextDelay());
+	}
+
+	/** Longer each time, so that a server which refuses the device is not asked again and again. */
+	private nextDelay(): number {
+		this.failures =
+			Date.now() - this.connectedAt >= STABLE_AFTER ? 1 : this.failures + 1;
+		this.connectedAt = Infinity;
+
+		return Math.min(
+			RECONNECT_DELAY * 2 ** (this.failures - 1),
+			MAX_RECONNECT_DELAY,
+		);
 	}
 
 	/**
@@ -167,14 +197,17 @@ export default class SignalingSocket {
 		}
 
 		if (SERVER_SUBJECTS.includes(subject)) {
+			if (subject === 'connection-confirmed') {
+				this.isDisplaced = false;
+			}
 			this.dispatchMessage(message);
 			return;
 		}
 
 		// Not even from the server: it could hand a message back to its sender, or to the wrong device.
 		if (
-			sender === this.clientUuid ||
-			(recipient !== 'all' && recipient !== this.clientUuid)
+			sender === this.device.id ||
+			(recipient !== 'all' && recipient !== this.device.id)
 		) {
 			return;
 		}
@@ -216,28 +249,36 @@ export default class SignalingSocket {
 		// What it says now: the object may be changed before its turn comes.
 		const content = JSON.parse(JSON.stringify(payload)) as object;
 
+		return this.enqueueOutgoing(async () => {
+			this.waitingMessages.push({ recipient, subject, content });
+			await this.deliverWaiting();
+		});
+	}
+
+	private enqueueOutgoing(task: () => Promise<void>): Promise<void> {
 		this.outgoing = this.outgoing
-			.then(async () => {
-				const envelope = { sender: this.clientUuid, recipient, subject };
-				const sealedPayload = await this.secrets.seal(envelope, content);
-				this.deliver(JSON.stringify({ ...envelope, payload: sealedPayload }));
-			})
+			.then(task)
 			.catch((error: unknown) => console.error(error));
 
 		return this.outgoing;
 	}
 
-	private deliver(message: string): void {
-		if (this.isClosed) {
-			return;
+	/** Sends what waits, in its order, as long as there is a connection. */
+	private async deliverWaiting(): Promise<void> {
+		while (this.isConnected() && this.waitingMessages.length > 0) {
+			const { recipient, subject, content } = this.waitingMessages[0];
+			const envelope = { sender: this.device.id, recipient, subject };
+			const payload = await this.secrets.seal(envelope, content);
+			// The connection may have ended in the meantime.
+			if (this.isConnected()) {
+				this.waitingMessages.shift();
+				this.socket.send(JSON.stringify({ ...envelope, payload }));
+			}
 		}
+	}
 
-		if (this.socket.readyState !== WebSocket.OPEN) {
-			this.waitingMessages.push(message);
-			return;
-		}
-
-		this.socket.send(message);
+	private isConnected(): boolean {
+		return !this.isClosed && this.socket.readyState === WebSocket.OPEN;
 	}
 
 	public onMessage<K extends keyof SignalingEventMap>(

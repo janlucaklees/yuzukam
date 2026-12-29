@@ -19,6 +19,7 @@ import {
 	refuseSoundUntilPressed,
 } from '../../support/media';
 import { expectVideoConnections } from '../../support/outages';
+import { codeOn } from '../../support/pairing';
 
 const JAPANESE_FONT = 'Mochiy Pop One';
 
@@ -357,6 +358,30 @@ test.describe('On a small phone', () => {
 			await page.getByTestId('family-add').click();
 			await expect(page.getByTestId('pairing-code')).toBeVisible();
 			await expectNothingCutOff(page);
+
+			const { page: guest } = await devices.openNewDevice({
+				language,
+				family: null,
+			});
+			await guest.setViewportSize({ width: 320, height: 568 });
+			await guest.getByTestId('family-join').click();
+			await enterCode(guest, await codeOn(page));
+			for (const [device, testId] of [
+				[guest, 'pairing-sign'],
+				[guest, 'message-hint'],
+				[page, 'pairing-sign'],
+				[page, 'family-let-in'],
+				[page, 'family-keep-out'],
+			] as const) {
+				await expect(device.getByTestId(testId)).toBeInViewport({ ratio: 1 });
+				await expectNothingCutOff(device);
+			}
+			await page.getByTestId('family-keep-out').click();
+			await expect(guest.getByTestId('pairing-code-problem')).toBeInViewport({
+				ratio: 1,
+			});
+			await expectNothingCutOff(guest);
+
 			await page.getByTestId('family-add-close').click();
 			await page.getByTestId('family-leave').click();
 			await expect(page.getByTestId('family-leave-confirm')).toBeVisible();

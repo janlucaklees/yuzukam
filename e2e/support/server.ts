@@ -1,17 +1,41 @@
 import { get, type OutgoingHttpHeaders } from 'node:http';
+import { connect as connectSocket, type Socket } from 'node:net';
 
 import { expect, test as base } from '@playwright/test';
 
-import { FAMILY, type Family, type Sealed } from './family';
+import {
+	createDeviceKey,
+	FAMILY,
+	toDeviceId,
+	type Family,
+	type Sealed,
+} from './family';
 
 export const APP_VERSION = process.env.APP_VERSION!;
 const HOST = 'localhost:3000';
 
 type Identity = {
 	version?: string;
-	uuid?: string;
+	/** What the id of the client follows from. */
+	key?: string;
 	family?: Family;
+	/** The internet address the client seems to come from. Each has its own unless a test says otherwise. */
+	address?: string;
 };
+
+/** An address nobody else has used, so that no test uses up the limits of another one. */
+export function createAddress(): string {
+	const [a, b, c] = crypto.getRandomValues(new Uint8Array(3));
+	return `100.${a}.${b}.${c}`;
+}
+
+/** What a client names as its protocols. */
+export function toProtocols(
+	key = createDeviceKey(),
+	{ roomId }: Family = FAMILY,
+): string[] {
+	return ['yuzukam', `room.${roomId}`, `device.${key}`];
+}
 
 type Message = {
 	sender?: string;
@@ -23,6 +47,7 @@ type Message = {
 
 /** A client that speaks the server's WebSocket interface without a browser. */
 export class Client {
+	readonly key: string;
 	readonly uuid: string;
 	readonly received: Message[] = [];
 	/** Settles with the close code once the connection has ended. */
@@ -35,17 +60,19 @@ export class Client {
 
 	constructor({
 		version = APP_VERSION,
-		uuid = crypto.randomUUID(),
+		key = createDeviceKey(),
 		family = FAMILY,
+		address = createAddress(),
 	}: Identity = {}) {
-		this.uuid = uuid;
+		this.key = key;
+		this.uuid = toDeviceId(key);
 		this.family = family;
 		const url = `ws://${HOST}/api/connect?version=${version}`;
-		this.socket = new WebSocket(url, [
-			'yuzukam',
-			`room.${family.roomId}`,
-			`device.${uuid}`,
-		]);
+		// Node takes the settings of its own as well, which the type of the browser does not know.
+		this.socket = new WebSocket(url, {
+			protocols: toProtocols(key, family),
+			headers: { 'X-Forwarded-For': address },
+		} as unknown as string[]);
 		this.socket.addEventListener('message', (event) => {
 			this.work = this.work.then(async () => {
 				this.received.push(await this.unseal(JSON.parse(event.data)));
@@ -72,13 +99,14 @@ export class Client {
 		recipient: string,
 		subject: string,
 		payload: Record<string, unknown>,
+		sentAt?: number,
 	): void {
 		const envelope = { sender: this.uuid, recipient, subject };
 		this.work = this.work.then(async () => {
 			this.sendRaw(
 				JSON.stringify({
 					...envelope,
-					payload: await this.family.seal(envelope, payload),
+					payload: await this.family.seal(envelope, payload, sentAt),
 				}),
 			);
 		});
@@ -143,20 +171,22 @@ export function requestRaw(
  */
 export function requestConnection(
 	headers: OutgoingHttpHeaders,
-	uuid: string = crypto.randomUUID(),
+	key = createDeviceKey(),
+	host = HOST,
 ): Promise<number> {
 	const path = `/api/connect?version=${APP_VERSION}`;
 	const handshake = {
 		Connection: 'Upgrade',
 		Upgrade: 'websocket',
 		'Sec-WebSocket-Version': '13',
-		'Sec-WebSocket-Protocol': `yuzukam, room.${FAMILY.roomId}, device.${uuid}`,
+		'Sec-WebSocket-Protocol': toProtocols(key).join(', '),
+		'X-Forwarded-For': createAddress(),
 		'Sec-WebSocket-Key': btoa('sixteen bytes ..'),
 	};
 
 	return new Promise((resolve, reject) => {
 		get(
-			`http://${HOST}`,
+			`http://${host}`,
 			{ path, headers: { ...handshake, ...headers } },
 			(response) => {
 				response.resume();
@@ -169,4 +199,26 @@ export function requestConnection(
 			})
 			.on('error', reject);
 	});
+}
+
+/** Connects like a client, and then never reads what it gets. */
+export async function connectWithoutReading(key: string): Promise<Socket> {
+	const socket = connectSocket(3000, 'localhost');
+	socket.on('error', () => socket.destroy());
+	socket.write(
+		[
+			`GET /api/connect?version=${APP_VERSION} HTTP/1.1`,
+			`Host: ${HOST}`,
+			'Connection: Upgrade',
+			'Upgrade: websocket',
+			'Sec-WebSocket-Version: 13',
+			`Sec-WebSocket-Key: ${btoa('sixteen bytes ..')}`,
+			`Sec-WebSocket-Protocol: ${toProtocols(key).join(', ')}`,
+			`X-Forwarded-For: ${createAddress()}`,
+			'\r\n',
+		].join('\r\n'),
+	);
+	await new Promise((resolve) => socket.once('data', resolve));
+	socket.pause();
+	return socket;
 }
