@@ -176,6 +176,41 @@ test.describe('Family', () => {
 		await guest.close();
 	});
 
+	test('K-18 a device that spells its announced key differently is not even asked about', async ({
+		devices,
+	}) => {
+		const camera = await devices.openCamera('Nursery');
+		const code = await inviteFromSettings(camera.page);
+		const guest = new Client({ family: await Family.fromPairingCode(code) });
+		await guest.expectMessage({ subject: 'connection-confirmed' });
+		const { publicKey } = await crypto.subtle.generateKey(
+			{ name: 'ECDH', namedCurve: 'P-256' },
+			false,
+			['deriveBits'],
+		);
+		const key = await crypto.subtle.exportKey('raw', publicKey);
+		const hash = await crypto.subtle.digest('SHA-256', key);
+
+		guest.send('all', 'join-request', {
+			commitment: Buffer.from(hash).toString('base64'),
+		});
+		await guest.expectMessage({ subject: 'join-offer' });
+		const { sender } = guest.received.find(
+			({ subject }) => subject === 'join-offer',
+		)!;
+		// The very key it had committed to, but as another text.
+		guest.send(sender!, 'join-reveal', {
+			publicKey: `${Buffer.from(key).toString('base64')} `,
+		});
+
+		await expect(
+			camera.page.getByTestId('family-invitation-declined'),
+		).toBeVisible();
+		await expect(camera.page.getByTestId('pairing-sign')).toHaveCount(0);
+		await guest.expectMessage({ subject: 'join-refusal' });
+		await guest.close();
+	});
+
 	test('K-4 a link does nothing before someone agrees', async ({ devices }) => {
 		const stranger = await devices.openMonitor('Stranger', {
 			family: OTHER_FAMILY,

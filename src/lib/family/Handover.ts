@@ -53,9 +53,15 @@ export default class Handover {
 	}
 
 	private async agree(publicKey: string): Promise<ArrayBuffer> {
+		const rawKey = fromBase64(publicKey);
+		// The commitment is to the bytes, the sign follows from the text: only one text may stand for a key.
+		if (toBase64(rawKey) !== publicKey) {
+			throw new Error('This key is not spelled the way it has to be.');
+		}
+
 		const otherKey = await crypto.subtle.importKey(
 			'raw',
-			fromBase64(publicKey),
+			rawKey,
 			CURVE,
 			false,
 			[],
