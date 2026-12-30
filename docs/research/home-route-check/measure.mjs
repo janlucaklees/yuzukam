@@ -90,7 +90,7 @@ for (let i = 0; i < +runs; i++) {
 		? { c: Math.random() * 200, m: Math.random() * 200 }
 		: { c: 0, m: 0 };
 	const hold = mode.startsWith('hold') ? +parseInt(mode.split(':')[1]) : 0;
-	let connectedAt, provenCam, provenMon, last;
+	let camLost, connectedAt, provenCam, provenMon, last;
 	while (Date.now() - start < 9000) {
 		for (const [from, to, k] of [
 			[c, m, 'c'],
@@ -122,9 +122,12 @@ for (let i = 0; i < +runs; i++) {
 		if (last.cam.state === 'connected' && last.mon.state === 'connected')
 			connectedAt ??= t;
 		if (last.cam.state === 'connected' && proof(last.cam)) provenCam ??= t;
+		else if (provenCam !== undefined) camLost ??= t;
 		if (last.mon.state === 'connected' && proof(last.mon)) provenMon ??= t;
 		if (
 			connectedAt !== undefined &&
+			// Long enough to see what becomes of the connection once the monitor is told.
+			t > (hold && hold + 5000) &&
 			(t > connectedAt + 5500 ||
 				(provenCam !== undefined && provenMon !== undefined) ||
 				((provenCam ?? provenMon) !== undefined && t > connectedAt + 1200))
@@ -144,6 +147,7 @@ for (let i = 0; i < +runs; i++) {
 			connectedAt,
 			provenCam,
 			provenMon,
+			camLost,
 			last,
 			told,
 			camAdded: await c.page.evaluate(() => added),

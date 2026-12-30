@@ -27,7 +27,7 @@ o=()
 [ "$3" != - ] && o=(--ipv6 --subnet "$3")
 docker network create -o com.docker.network.bridge.enable_ip_masquerade=false "${o[@]}" "$n" >/dev/null
 for d in cam mon; do
-	docker run -d --init --name "$n-$d" --network "$n" --network-alias "$d" --shm-size 1g -v "$MODS:/e2e/node_modules:ro" -v "$PWD/serve.mjs:/e2e/serve.mjs:ro" -w /e2e "$IMG" node serve.mjs >/dev/null
+	docker run -d --init --name "$n-$d" --network "$n" --network-alias "$d" -e "ROLE=$d" --shm-size 1g -v "$MODS:/e2e/node_modules:ro" -v "$PWD/serve.mjs:/e2e/serve.mjs:ro" -w /e2e "$IMG" node serve.mjs >/dev/null
 done
 if [ "${4:-}" = nomdns ]; then
 	# The network has no way out, so the tool is fetched beforehand.

@@ -14,8 +14,10 @@ await Promise.all([
 		firefoxUserPrefs: {
 			'media.navigator.streams.fake': true,
 			'media.peerconnection.ice.obfuscate_host_addresses': true,
-			'permissions.default.camera': 1,
-			'permissions.default.microphone': 1,
+			...(process.env.ROLE === 'cam' && {
+				'permissions.default.camera': 1,
+				'permissions.default.microphone': 1,
+			}),
 		},
 	}),
 ]);

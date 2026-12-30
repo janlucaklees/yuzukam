@@ -34,9 +34,22 @@ camera has looked up the monitor's name. The camera then keeps the other end as 
 camera's addresses yet, only the camera can start, and it can do so only towards an address it was told. Then it always
 has the proof.
 
-Measured with two containers in one network, each with its own browsers (Playwright 1.66). Addresses reached the other
-side up to 0.2 seconds late, at random, as over a server. "Later" means that the monitor is told the camera's addresses
-1.5 seconds later, "never" that it is not told them. All monitors were without permission for the camera.
+"Later" means that the monitor is told the camera's addresses 1.5 seconds later, "never" that it is not told them. No
+monitor had the permission for the camera.
+
+**In the app itself,** with Firefox as camera, Chromium as monitor and private IPv6 addresses, the pair of T-005:
+
+| Camera's addresses | Runs | Picture | Refused | Camera has the proof | Monitor has the proof |
+| ------------------ | ---- | ------- | ------- | -------------------- | --------------------- |
+| at once, as today  | 52   | 52      | 0       | 3                    | 52                    |
+| later              | 14   | 14      | 0       | 14                   | 14, once it was told  |
+| never              | 12   | 12      | 0       | 12                   | 0                     |
+
+The picture was there within a second each time. With "later" each connection was watched for six more seconds, far
+beyond the moment the monitor was told: no camera lost its proof.
+
+**In a page of its own that connects as the app does,** with two containers in one network (Playwright 1.66). Addresses
+reached the other side up to 0.2 seconds late, at random, as over a server. "Refused" follows the rule of the app.
 
 | Network      | Camera → monitor    | Camera's addresses | Runs | Camera has the proof | Refused | Not connected |
 | ------------ | ------------------- | ------------------ | ---- | -------------------- | ------- | ------------- |
@@ -44,13 +57,16 @@ side up to 0.2 seconds late, at random, as over a server. "Later" means that the
 | private IPv6 | Firefox → Chromium  | later              | 27   | 27                   | 0       | 0             |
 | private IPv6 | Firefox → Chromium  | never              | 14   | 14                   | 0       | 0             |
 | public IPv6  | Firefox → Chromium  | at once, as today  | 7    | 4                    | 0       | 0             |
-| public IPv6  | Firefox → Chromium  | later              | 7    | 7                    | 0       | 0             |
+| public IPv6  | Firefox → Chromium  | later              | 14   | 14                   | 0       | 0             |
 | only IPv4    | Firefox → Firefox   | at once, as today  | 8    | 4                    | 0       | 0             |
 | only IPv4    | Chromium → Chromium | later              | 10   | 10                   | 0       | 0             |
+| only IPv4    | Chromium → Firefox  | later              | 7    | 7                    | 0       | 0             |
 | only IPv4    | Chromium → Firefox  | never              | 8    | 8                    | 0       | 0             |
 
-With "later" the camera had the proof in 44 of 44 runs, and connecting took no longer than today. A first round without
-delays, 24 runs, showed the same picture; its results were not kept.
+Most of the runs with "later" ended before the monitor was told. The 14 marked `watchedLonger` in `runs.jsonl` went on
+for five seconds after it: no camera lost its proof. A monitor in Chromium then had one too, in 7 of 7 runs, one in
+Firefox in none of 7. In the runs that are not marked, the monitors in Firefox had the permission and gave out their
+real addresses.
 
 ## Homes where names can't be looked up
 
@@ -74,15 +90,15 @@ the camera has no proof of its own and depends on the monitor's word.
 4. **As 2, but the server is a second witness.** Where the camera has to believe the monitor, the server also has to say
    that both come from the same internet connection.
 
-|                               | 1    | 2                                                       | 3                                       | 4                                                                 |
-| ----------------------------- | ---- | ------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------- |
-| A family notices              | none | without name lookup, 1.5 seconds longer until connected | without name lookup, no picture at all  | as 2; without name lookup, none if one device uses a VPN or relay |
-| A lying device from elsewhere | open | open, since it can pretend that the lookup fails        | shut out                                | shut out, unless the server helps it                              |
-| A lying device at home        | open | open                                                    | open                                    | open                                                              |
-| Refusals of T-005             | stay | should end where names can be looked up                 | the same, but no picture without lookup | as 2                                                              |
-| Effort                        | tiny | small, in `src/lib`                                     | small, in `src/lib`                     | large: server, protocol, privacy notice                           |
+|                               | 1    | 2                                                       | 3                                         | 4                                                                 |
+| ----------------------------- | ---- | ------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| A family notices              | none | without name lookup, 1.5 seconds longer until connected | without name lookup, no picture at all    | as 2; without name lookup, none if one device uses a VPN or relay |
+| A lying device from elsewhere | open | open, since it can pretend that the lookup fails        | shut out, except over a VPN into the home | as 3, unless the server helps it                                  |
+| A lying device at home        | open | open                                                    | open                                      | open                                                              |
+| Refusals of T-005             | stay | probably end where names can be looked up; not proven   | as 2                                      | as 2                                                              |
+| Effort                        | tiny | small, in `src/lib`                                     | small, in `src/lib`                       | large: server, protocol, privacy notice                           |
 
-Demanding a proof from _both_ devices stays ruled out: with "later" the monitor has one in few runs only.
+Demanding a proof from _both_ devices stays ruled out: a monitor in Firefox has none even with "later".
 
 Recommended is 2: it makes the word of the other device the exception and costs no home its picture. It is no protection
 against a liar, though. Only 3 is, and it costs the homes without name lookup. Which of the two matters more is not a
@@ -90,16 +106,18 @@ technical question.
 
 ## What is not known
 
-- **T-005 did not come up again:** 0 of 42 connections were refused as today, where the earlier test had 2 of 24. That 2
-  and 3 end it follows from the order and from 27 of 27 proofs, not from a refusal that went away.
+- **T-005 did not come up again,** and its cause is unknown: 0 of 52 connections in the app and 0 of 42 in the page were
+  refused as today, where the earlier test had 2 of 24. With "later" or "never" the camera had the proof in all 67 runs
+  with that pair and private IPv6, and with a proof nothing is refused. That speaks for 2 and 3 ending it, but no refusal
+  was seen to go away.
 - Phones, Safari, real Wi-Fi and real routers. The lookup of a name may take longer there than 1.5 seconds; then 2 falls
   back to what happens today.
 - How many homes can't look up names.
-- The measurements use a page of their own that connects as the app does, not the app itself.
+- Only that one pair of browsers was tried in the app itself, and "later" only by delaying what the browser tells it.
 
 ## Measuring again
 
-`runs.jsonl` and `attack.jsonl` hold the results. Needs `mise run init` before.
+`runs.jsonl`, `app-runs.jsonl` and `attack.jsonl` hold the results. Needs `mise run init` before.
 
 ```bash
 docs/research/home-route-check/net.sh up one fd12:3456:789a:1::/64
@@ -110,3 +128,10 @@ docs/research/home-route-check/net.sh down one
 
 `net.sh up <name> - nomdns` makes a network without name lookup, `attack.mjs` needs one with public IPv6
 (`2001:db8:77::/64`).
+
+For the app itself, in a copy of the repository:
+
+```bash
+git apply -p0 docs/research/home-route-check/app-test.patch
+MODE=later RUNS=7 SUBNET=fd12:3456:789a:51::/64 e2e/scripts/run.sh regression specs/firefox/route.spec.ts
+```

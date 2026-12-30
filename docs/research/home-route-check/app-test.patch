@@ -1,0 +1,102 @@
+diff --git e2e/specs/firefox/route.spec.ts e2e/specs/firefox/route.spec.ts
+new file mode 100644
+index 0000000..45c61af
+--- /dev/null
++++ e2e/specs/firefox/route.spec.ts
+@@ -0,0 +1,55 @@
++import { chromium, type BrowserContext } from '@playwright/test';
++import { confirmDeviceSelection, openDevice, screenOf, test, expectOwnPicture } from '../../support/devices';
++const MODE = process.env.MODE!;
++const RUNS = Number(process.env.RUNS);
++async function log(context: BrowserContext): Promise<void> {
++	await context.addInitScript(() => {
++		const seen: unknown[] = [];
++		Object.assign(window, { seen });
++		const { getStats } = RTCPeerConnection.prototype;
++		RTCPeerConnection.prototype.getStats = async function (this: RTCPeerConnection) {
++			const report = await getStats.call(this);
++			const all = new Map<string, any>();
++			report.forEach((e: any) => all.set(e.id, e));
++			const list = [...all.values()];
++			const end = (c: any) => c && [c.candidateType, c.address ?? null];
++			seen.push([Math.round(performance.now()), list.filter((e) => e.type === 'candidate-pair' && (e.selected || list.some((t) => t.type === 'transport' && t.selectedCandidatePairId === e.id))).map((p) => [end(all.get(p.localCandidateId)), end(all.get(p.remoteCandidateId))])]);
++			return report;
++		} as any;
++	});
++}
++function hold(ms: number) {
++	return async (context: BrowserContext): Promise<void> => {
++		await log(context);
++		await context.addInitScript((ms) => {
++			const original = RTCPeerConnection.prototype.addEventListener;
++			RTCPeerConnection.prototype.addEventListener = function (this: RTCPeerConnection, type: string, listener: any) {
++				original.call(this, type, type !== 'icecandidate' ? listener : (event: any) => { if (ms >= 0) setTimeout(() => listener(event), ms); });
++			} as any;
++		}, ms);
++	};
++}
++test('route', async ({ browser }) => {
++	test.setTimeout(600_000);
++	const chrome = await chromium.launch({ channel: 'chromium' });
++	for (let i = 0; i < RUNS; i++) {
++		const camera = await openDevice(browser, 'camera', 'Nursery', { prepare: MODE === 'now' ? log : hold(MODE === 'never' ? -1 : 1500) });
++		if (await camera.page.getByTestId('device-selection-confirm-top').count()) await confirmDeviceSelection(camera.page); else await expectOwnPicture(camera.page);
++		const monitor = await openDevice(chrome, 'monitor', 'Kitchen', { permissions: [], prepare: log });
++		const screen = screenOf(monitor, camera);
++		const start = Date.now();
++		let result = 'nothing';
++		while (Date.now() - start < 14_000 && result === 'nothing') {
++			if (await screen.getByTestId('route-refused').count()) result = 'refused';
++			else if (await screen.getByTestId('screen-video').count()) result = 'picture';
++			else await new Promise((r) => setTimeout(r, 50));
++		}
++		const ms = Date.now() - start;
++		if (result === 'picture' && MODE === 'later') await new Promise((r) => setTimeout(r, 6000));
++		if (await screen.getByTestId('route-refused').count()) result = 'refused';
++		const seen = () => (window as any).seen;
++		console.log('RUN ' + JSON.stringify({ mode: MODE, i, result, ms, cam: await camera.page.evaluate(seen), mon: await monitor.page.evaluate(seen) }));
++		await monitor.context.close(); await camera.context.close();
++	}
++	await chrome.close();
++});
+diff --git e2e/v6.yml e2e/v6.yml
+new file mode 100644
+index 0000000..3b7a3c8
+--- /dev/null
++++ e2e/v6.yml
+@@ -0,0 +1,11 @@
++services:
++  tests:
++    environment:
++      MODE: '${MODE}'
++      RUNS: '${RUNS}'
++networks:
++  default:
++    enable_ipv6: true
++    ipam:
++      config:
++        - subnet: '${SUBNET}'
+diff --git e2e/scripts/run.sh e2e/scripts/run.sh
+old mode 100644
+new mode 100755
+index cdbc41d..a9282c6
+--- e2e/scripts/run.sh
++++ e2e/scripts/run.sh
+@@ -26,7 +26,7 @@ value_of() {
+ 
+ # The name ends up in DNS labels, which hold 63 characters at most.
+ id=$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
+-base=$(basename "$root" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-40)
++base=t003app
+ name="${base}-e2e-${id}"
+ 
+ HOST_UID=$(id -u)
+@@ -37,7 +37,7 @@ RESULTS_DIR="$e2e/test-results/$name"
+ export HOST_UID HOST_GID APP_VERSION PLAYWRIGHT_VERSION RESULTS_DIR
+ 
+ compose() {
+-	docker compose --progress quiet -f "$e2e/docker-compose.yml" -p "$name" "$@"
++	docker compose --progress quiet -f "$e2e/docker-compose.yml" -f "$e2e/v6.yml" -p "$name" "$@"
+ }
+ 
+ finish() {
