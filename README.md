@@ -147,6 +147,14 @@ Limits for each internet address, where IPv6 addresses count together by their f
 new connections, then one per second; 4 MB passed on, then 64 kB per second. The app waits longer after each failed
 attempt, up to a minute. Somebody with very many addresses can still use up all connections.
 
+The image is `ghcr.io/janlucaklees/yuzukam`. `latest` always is the newest one. To decide yourself when a new version
+runs, name the hash of an image instead, in Docker as in Podman: `ghcr.io/janlucaklees/yuzukam@sha256:…`. This command
+shows the current one:
+
+```bash
+docker buildx imagetools inspect ghcr.io/janlucaklees/yuzukam:latest
+```
+
 ### Texts and languages
 
 The texts are in `messages/`, one file per language, and
