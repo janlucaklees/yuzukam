@@ -447,6 +447,67 @@ test.describe('Limits', () => {
 		reader.destroy();
 	});
 
+	for (const { title, message, count } of [
+		{
+			title: 'large ones that do not fit',
+			message: JSON.stringify({ subject: 'x'.repeat(20_000) }),
+			count: 95,
+		},
+		{ title: 'signs of life', message: '{"subject":"ping"}', count: 480 },
+	]) {
+		test(`I-41 connecting again does not renew what can be sent: ${title}`, async ({
+			connect,
+		}) => {
+			const address = createAddress();
+			let code: number | undefined;
+			// A connection alone never sends enough to be closed for it.
+			for (let round = 0; round < 25 && code === undefined; round++) {
+				const sender = await connect({ address });
+				for (let sent = 0; sent < count; sent++) {
+					sender.sendRaw(message);
+				}
+				sender.sendRaw('{');
+				code = await Promise.race([
+					sender.closed,
+					sender
+						.expectMessage({ error: 'Invalid JSON.' })
+						.then(() => undefined),
+				]);
+				await sender.close();
+			}
+
+			expect(code).toBe(4429);
+			const neighbour = await connect();
+			neighbour.sendRaw('{"subject":"ping"}');
+			await neighbour.expectMessage({ sender: 'server', subject: 'pong' });
+		});
+	}
+
+	test('I-42 two full families at one address can say that they are there', async ({
+		connect,
+	}) => {
+		const address = createAddress();
+		const families = await Promise.all(
+			[1, 2].map((byte) => Family.create([byte])),
+		);
+		const devices = await Promise.all(
+			Array.from({ length: 40 }, (_, index) =>
+				connect({ address, family: families[index % 2] }),
+			),
+		);
+
+		// As many signs of life at once as they send in eight minutes.
+		for (const device of devices) {
+			for (let count = 0; count < 100; count++) {
+				device.sendRaw('{"subject":"ping"}');
+			}
+			device.sendRaw('{');
+		}
+		for (const device of devices) {
+			await device.expectMessage({ error: 'Invalid JSON.' });
+		}
+	});
+
 	for (const { title, isToAll } of [
 		{ title: 'to it alone', isToAll: false },
 		{ title: 'to all', isToAll: true },
