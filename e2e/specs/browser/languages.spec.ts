@@ -10,6 +10,7 @@ import {
 	reopenDevice,
 	screenOf,
 	test,
+	waitForStart,
 	watcherOf,
 	type Devices,
 } from '../../support/devices';
@@ -215,6 +216,7 @@ test.describe('On a small phone', () => {
 	}
 
 	async function openLink(page: Page): Promise<void> {
+		await waitForStart(page);
 		await page.evaluate(() => location.assign('#code=ABCD-EFGH-JKMN'));
 	}
 

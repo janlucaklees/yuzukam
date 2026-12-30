@@ -447,6 +447,95 @@ test.describe('Limits', () => {
 		reader.destroy();
 	});
 
+	for (const { title, message, count } of [
+		{
+			title: 'large ones that do not fit',
+			message: JSON.stringify({ subject: 'x'.repeat(20_000) }),
+			count: 95,
+		},
+		{ title: 'signs of life', message: '{"subject":"ping"}', count: 480 },
+	]) {
+		test(`I-41 connecting again does not renew what can be sent: ${title}`, async ({
+			connect,
+		}) => {
+			const address = createAddress();
+			let code: number | undefined;
+			// A connection alone never sends enough to be closed for it.
+			for (let round = 0; round < 25 && code === undefined; round++) {
+				const sender = await connect({ address });
+				for (let sent = 0; sent < count; sent++) {
+					sender.sendRaw(message);
+				}
+				sender.sendRaw('{');
+				code = await Promise.race([
+					sender.closed,
+					sender
+						.expectMessage({ error: 'Invalid JSON.' })
+						.then(() => undefined),
+				]);
+				await sender.close();
+			}
+
+			expect(code).toBe(4429);
+			const neighbour = await connect();
+			neighbour.sendRaw('{"subject":"ping"}');
+			await neighbour.expectMessage({ sender: 'server', subject: 'pong' });
+		});
+	}
+
+	// Frames of the protocol itself, which no page can send. The server's software answers them on its own.
+	for (const { title, opcode } of [
+		{ title: 'pings', opcode: 0x9 },
+		{ title: 'pongs nobody has asked for', opcode: 0xa },
+	]) {
+		test(`I-43 a client that floods the server with ${title} is disconnected`, async () => {
+			const socket = await connectWithoutReading(createDeviceKey());
+			const received: Buffer[] = [];
+			socket.on('data', (data: Buffer) => received.push(data));
+			const isClosed = new Promise((resolve) => socket.on('close', resolve));
+			socket.resume();
+
+			// Final frame, masked, empty.
+			const frame = [0x80 | opcode, 0x80, 0, 0, 0, 0];
+			socket.write(Buffer.from(Array(1000).fill(frame).flat()));
+
+			await Promise.race([
+				isClosed,
+				new Promise((resolve) => setTimeout(resolve, 5000)),
+			]);
+			socket.destroy();
+			// The frame that closes the connection names the code first.
+			const code = Buffer.alloc(2);
+			code.writeUInt16BE(4429);
+			expect(Buffer.concat(received).includes(code)).toBe(true);
+		});
+	}
+
+	test('I-42 two full families at one address can say that they are there', async ({
+		connect,
+	}) => {
+		const address = createAddress();
+		const families = await Promise.all(
+			[1, 2].map((byte) => Family.create([byte])),
+		);
+		const devices = await Promise.all(
+			Array.from({ length: 40 }, (_, index) =>
+				connect({ address, family: families[index % 2] }),
+			),
+		);
+
+		// As many signs of life at once as they send in eight minutes.
+		for (const device of devices) {
+			for (let count = 0; count < 100; count++) {
+				device.sendRaw('{"subject":"ping"}');
+			}
+			device.sendRaw('{');
+		}
+		for (const device of devices) {
+			await device.expectMessage({ error: 'Invalid JSON.' });
+		}
+	});
+
 	for (const { title, isToAll } of [
 		{ title: 'to it alone', isToAll: false },
 		{ title: 'to all', isToAll: true },

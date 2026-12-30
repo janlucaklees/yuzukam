@@ -5,16 +5,21 @@
 
 version: 2
 updates:
+  # In e2e, the version of Playwright also picks the image with the browsers, see e2e/scripts/run.sh.
   - package-ecosystem: 'bun' # See documentation for possible values
-    directory: '/' # Location of package manifests
+    directories: ['/', '/e2e'] # Location of package manifests
     schedule:
       interval: 'monthly'
-  # Both are pinned to a hash, so updates come only this way.
+  # All of these are pinned to a hash, so updates come only this way.
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
       interval: 'monthly'
   - package-ecosystem: 'docker'
-    directory: '/'
+    directories: ['/', '/e2e', '/.github/images']
     schedule:
       interval: 'monthly'
+    groups:
+      # One pull request for the app and its tests, so that both stay on the same image.
+      bun:
+        patterns: ['oven/bun']

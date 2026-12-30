@@ -255,6 +255,23 @@ export default class SignalingSocket {
 		});
 	}
 
+	/**
+	 * For what is worth nothing later: unlike sendMessage, this does not wait for a connection. Settles with
+	 * whether the message is on its way. If not, it never will be.
+	 */
+	public async sendMessageNow<K extends keyof SignalingEventMap>(
+		recipient: string,
+		subject: K,
+		payload: SignalingEventMap[K]['payload'],
+	): Promise<boolean> {
+		let isSent = false;
+		await this.enqueueOutgoing(async () => {
+			isSent = await this.deliver({ recipient, subject, content: payload });
+		});
+
+		return isSent;
+	}
+
 	private enqueueOutgoing(task: () => Promise<void>): Promise<void> {
 		this.outgoing = this.outgoing
 			.then(task)
@@ -266,15 +283,27 @@ export default class SignalingSocket {
 	/** Sends what waits, in its order, as long as there is a connection. */
 	private async deliverWaiting(): Promise<void> {
 		while (this.isConnected() && this.waitingMessages.length > 0) {
-			const { recipient, subject, content } = this.waitingMessages[0];
-			const envelope = { sender: this.device.id, recipient, subject };
-			const payload = await this.secrets.seal(envelope, content);
-			// The connection may have ended in the meantime.
-			if (this.isConnected()) {
+			if (await this.deliver(this.waitingMessages[0])) {
 				this.waitingMessages.shift();
-				this.socket.send(JSON.stringify({ ...envelope, payload }));
 			}
 		}
+	}
+
+	/** Returns whether there was a connection to send it over. */
+	private async deliver({
+		recipient,
+		subject,
+		content,
+	}: UnsealedMessage): Promise<boolean> {
+		const envelope = { sender: this.device.id, recipient, subject };
+		const payload = await this.secrets.seal(envelope, content);
+		// Asked only now, as the connection may have ended in the meantime.
+		if (!this.isConnected()) {
+			return false;
+		}
+
+		this.socket.send(JSON.stringify({ ...envelope, payload }));
+		return true;
 	}
 
 	private isConnected(): boolean {
