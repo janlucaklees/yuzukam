@@ -25,6 +25,8 @@ interface SignalingEventMap {
 	/** Someone has said no to the new device. */
 	'join-refusal': Message<'join-refusal', object>;
 	'join-answer': Message<'join-answer', JoinAnswer>;
+	/** The new device has the secret. */
+	'join-received': Message<'join-received', object>;
 	'connection-confirmed': Message<'connection-confirmed', object>;
 	'client-connected': Message<'client-connected', { uuid: string }>;
 	'client-disconnected': Message<'client-disconnected', { uuid: string }>;

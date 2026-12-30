@@ -101,6 +101,7 @@ export default function parsePayload(
 		case 'icecandidate':
 			return parseIceCandidate(payload);
 		case 'join-refusal':
+		case 'join-received':
 			return {};
 		case 'join-request':
 			return parseJoinRequest(payload);

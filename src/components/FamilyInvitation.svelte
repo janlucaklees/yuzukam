@@ -3,7 +3,11 @@
 
 	import encodeQR from 'qr';
 
-	import { CODE_LIFETIME, Invitation } from '$lib/family/pairing';
+	import {
+		type AdmissionResult,
+		CODE_LIFETIME,
+		Invitation,
+	} from '$lib/family/pairing';
 	import { formatPairingCode } from '$lib/family/pairingCode';
 	import { createPairingLink } from '$lib/family/pairingLink';
 
@@ -20,8 +24,11 @@
 	// Scanners need some empty space around the pattern. In dots.
 	const BORDER = 3;
 
-	/** `asking`: a device has used the code, and someone has to decide about it. */
-	let progress: 'open' | 'asking' | 'accepted' | 'declined' | 'expired' =
+	/**
+	 * `asking`: a device has used the code, and someone has to decide about it. `answering`: someone has let
+	 * it in, and it has not confirmed that yet.
+	 */
+	let progress: 'open' | 'asking' | 'answering' | AdmissionResult | 'expired' =
 		$state('open');
 	let sign = $state('');
 	let invitationCount = $state(0);
@@ -69,7 +76,10 @@
 	});
 
 	async function accept(): Promise<void> {
-		progress = (await invitation?.accept()) ? 'accepted' : 'declined';
+		if (invitation) {
+			progress = 'answering';
+			progress = await invitation.accept();
+		}
 	}
 
 	function decline(): void {
@@ -89,6 +99,7 @@
 	const RESULTS = {
 		accepted: m.invitation_accepted,
 		declined: m.invitation_declined,
+		unconfirmed: m.invitation_unconfirmed,
 		expired: m.invitation_expired,
 	};
 </script>
@@ -128,6 +139,14 @@
 				label={m.family_decline()}
 				onclick={decline}
 			/>
+		</div>
+	{:else if progress === 'answering'}
+		<div
+			data-testid="family-invitation-answering"
+			role="status"
+			class="text-xl"
+		>
+			{m.invitation_letting_in()}
 		</div>
 	{:else}
 		<div

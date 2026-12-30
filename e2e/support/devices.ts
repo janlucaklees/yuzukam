@@ -97,10 +97,17 @@ export async function openDevice(
 		await rememberFamily(page, family);
 	}
 	await page.goto('/');
-	// Until the app has started, it would miss a link that is opened in the same tab.
-	await page.getByTestId(/./).first().waitFor({ state: 'attached' });
+	await waitForStart(page);
 
 	return { name, uuid, page, context };
+}
+
+/**
+ * The app has started. Before that, it misses a link that is opened in the same tab: SvelteKit puts back the
+ * address the page was loaded with. A link the page is loaded with is never missed.
+ */
+export async function waitForStart(page: Page): Promise<void> {
+	await page.getByTestId(/./).first().waitFor({ state: 'attached' });
 }
 
 /** Closes the app and opens it again on the same device, which keeps what it has stored. */

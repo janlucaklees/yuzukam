@@ -7,10 +7,15 @@ const MAX_CONNECTIONS = 40;
 const CONNECTIONS_BURST = 60;
 const CONNECTIONS_PER_SECOND = 1;
 
-// Bytes passed on. Two devices need about 30 kB to connect to each other, so this is enough for a hundred
-// such pairs at once.
+// Bytes sent. Two devices need about 30 kB to connect to each other, so this is enough for a hundred such
+// pairs at once.
 const TRAFFIC_BURST = 4 * 1024 * 1024;
 const TRAFFIC_PER_SECOND = 64 * 1024;
+/**
+ * In bytes. What a message counts at least, because even a tiny one is work for the server. The signs of life of
+ * MAX_CONNECTIONS devices, one every five seconds each, take a sixteenth of what comes back.
+ */
+const MIN_MESSAGE = 512;
 
 const CLEANUP_INTERVAL = 10_000;
 
@@ -58,8 +63,13 @@ export default class AddressLimits {
 		this.find(address).connections -= 1;
 	}
 
-	/** Counts what is passed on. Returns whether it is within the limit. */
-	public allowsTraffic(address: string, bytes: number): boolean {
+	/** Counts a message that has arrived, whatever it says. Returns whether it is within the limit. */
+	public allowsMessage(address: string, bytes: number): boolean {
+		return this.find(address).traffic.take(Math.max(bytes, MIN_MESSAGE));
+	}
+
+	/** Counts what a message to several devices takes beyond the first one. Returns whether it is within the limit. */
+	public allowsCopies(address: string, bytes: number): boolean {
 		return this.find(address).traffic.take(bytes);
 	}
 

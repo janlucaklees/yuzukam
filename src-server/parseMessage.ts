@@ -29,6 +29,7 @@ const SUBJECTS = [
 	'join-reveal',
 	'join-refusal',
 	'join-answer',
+	'join-received',
 ];
 
 function isObject(value: unknown): value is Fields {
