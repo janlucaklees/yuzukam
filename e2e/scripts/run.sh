@@ -61,5 +61,13 @@ trap finish EXIT
 mkdir -p "$RESULTS_DIR"
 
 compose build --quiet
+
+# Nothing is assumed for a missing setting: the server ends and names each of them.
+if output=$(compose run --rm --no-deps -T -e TRUSTED_PROXIES= -e MAX_CONNECTIONS= app timeout 10 bun run server.js 2>&1) ||
+	[[ $output != *'Missing settings: TRUSTED_PROXIES, MAX_CONNECTIONS.'* ]]; then
+	printf 'The server has to refuse to start without its settings, but:\n%s\n' "$output" >&2
+	exit 1
+fi
+
 compose up --detach --wait --quiet-pull app
 compose run --rm --no-deps -T tests node_modules/.bin/playwright test "${filter[@]}" "$@"

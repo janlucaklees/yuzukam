@@ -37,15 +37,16 @@ export default class ClientAddresses {
 	private hasWarned = false;
 
 	/**
-	 * @param trustedProxies Addresses and networks (`10.89.0.0/24`), separated by commas. Only a proxy among
+	 * @param trustedProxies Addresses and networks (`10.89.0.0/24`), separated by commas, or `none`. Only a proxy among
 	 * them is believed when it says for whom it asks: anybody can write that header.
 	 */
 	constructor(trustedProxies: string) {
-		for (const entry of trustedProxies.split(',').map((part) => part.trim())) {
-			if (entry === '') {
-				continue;
-			}
+		// Said in words, as an empty value can also be a forgotten one.
+		if (trustedProxies === 'none') {
+			return;
+		}
 
+		for (const entry of trustedProxies.split(',').map((part) => part.trim())) {
 			const [address, prefix] = entry.split('/');
 			const bits = isIP(address) === 6 ? 128 : 32;
 			const length = prefix === undefined ? bits : Number(prefix);
