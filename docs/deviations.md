@@ -17,9 +17,10 @@ Ends: with the release 1.0.0
 Approved: JLK, 2026-12-26
 
 **Actions by version tag (the standard's reference).**
-Instead: the actions and the base image of the app are pinned to a hash, with
-the version beside it, and Dependabot proposes the updates.
+Instead: the actions, the base image of the app and the images that take part in
+publishing it are pinned to a hash, with the version beside it, and Dependabot
+proposes the updates.
 Reason: a tag can be moved to other code. That code would run with the right to
 move `stable` and to publish the image all families get.
 Ends: permanent
-Approved: open, from the security audit of 2026-12-26
+Approved: JLK, 2026-12-30
