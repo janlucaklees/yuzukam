@@ -65,3 +65,5 @@ tell.
 - A VPN looks like a local network.
 - When the route changes, up to a second passes before the app notices.
 - Not measured: Safari. It is supposed to give out the same entries.
+
+What could be done about the first point, with measurements: [home-route-check](home-route-check/README.md).
