@@ -8,7 +8,7 @@ This is the plan. Building starts once 1.0.0 is out, and ends in a draft pull re
 backed by three research entries, [writing Solid 2](../../research/writing-solid-2/FINDINGS.md),
 [libraries](../../research/solid-2-libraries/FINDINGS.md) and
 [server](../../research/solid-2-server-rendering/FINDINGS.md). "Tried out" means that it ran in a trial, whose code and
-results are there. Taken stock at commit `6cdf9ed`.
+results are there. Taken stock at commit `6cdf9ed`, and brought up to date with `3e278ce`.
 
 ## Goal
 
@@ -60,7 +60,7 @@ again and again. It skips a value that has not changed, as today. Keys and forma
 paired.
 
 **2. Reading right after writing.** In Solid a signal keeps its old value until the running code is done. Whatever is
-written and read in one go uses the form `set((old) => …)`. This concerns `isRefused`, `restartCount`, `sessionCount`
+written and read in one go uses the form `set((old) => …)`. This concerns `restartCount`, `sessionCount`
 with the map of peers, and `server`.
 
 **3. Effects have two halves.** The first says what is followed, the second acts. Three rules follow, for every effect:
@@ -118,20 +118,21 @@ connection would no longer be noticed. Tried out. Three things against it:
 
 ### Every effect, one by one
 
-| Where                       | Follows                                         | Does                                         | Watch out                                                                                                                        |
-| --------------------------- | ----------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `Transmitter`               | own details                                     | `setDetails`                                 | skip first run                                                                                                                   |
-| `Transmitter`               | stream                                          | `replaceStream`                              | skip first run                                                                                                                   |
-| `Transmitter`               | connection state, `isReachable`, `restartCount` | waits, then starts over, or deletes the peer | memo for `isReachable`; `restartCount` has to restart the wait although nothing else changes                                     |
-| `Receiver`                  | own details                                     | `setDetails`                                 | skip first run                                                                                                                   |
-| `Receiver`                  | `isReachable`, connection state                 | deletes the peer                             | memo                                                                                                                             |
-| `Screen`                    | element, stream, muted                          | sets `srcObject`, then plays                 | `muted` has to be set on the element _before_ `play()`, so in this effect and not as an attribute; otherwise the browser refuses |
-| `Camera`                    | chosen camera and microphone                    | `updateConstraints`                          | today nested inside `onMount`, which Solid forbids; moves to the body                                                            |
-| `RequireServer`             | server state                                    | asks again every 5 seconds                   | a repeated "unreachable" is no change and does not restart the interval                                                          |
-| `RequireUserMediaSelection` | known devices, chosen ones                      | stores the device to be used                 | see below                                                                                                                        |
-| `FamilyInvitation`          | the invitation                                  | starts and ends a pairing                    | writes state, allowed in the second half                                                                                         |
-| `PeerProvider`              | type                                            | `setType`                                    | skip first run                                                                                                                   |
-| `stores/locale.ts`          | language                                        | `<html lang>`                                | outside of components, needs `createRoot`, only in the browser                                                                   |
+| Where                       | Follows                                         | Does                                         | Watch out                                                                                                                                                                                                                                         |
+| --------------------------- | ----------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Transmitter`               | own details                                     | `setDetails`                                 | skip first run                                                                                                                                                                                                                                    |
+| `Transmitter`               | stream                                          | `replaceStream`                              | skip first run                                                                                                                                                                                                                                    |
+| `Transmitter`               | connection state, `isReachable`, `restartCount` | waits, then starts over, or deletes the peer | memo for `isReachable`; `restartCount` has to restart the wait although nothing else changes                                                                                                                                                      |
+| `Receiver`                  | own details                                     | `setDetails`                                 | skip first run                                                                                                                                                                                                                                    |
+| `Receiver`                  | `isReachable`, connection state                 | deletes the peer                             | memo                                                                                                                                                                                                                                              |
+| `Screen`                    | element, stream, muted                          | sets `srcObject`, then plays                 | `muted` has to be set on the element _before_ `play()`, so in this effect and not as an attribute; otherwise the browser refuses                                                                                                                  |
+| `Camera`                    | chosen camera and microphone                    | `updateConstraints`                          | today nested inside `onMount`, which Solid forbids; moves to the body                                                                                                                                                                             |
+| `RequireServer`             | server state                                    | asks again every 5 seconds                   | a repeated "unreachable" is no change and does not restart the interval                                                                                                                                                                           |
+| `RequireUserMediaSelection` | known devices, chosen ones                      | stores the device to be used                 | see below                                                                                                                                                                                                                                         |
+| `FamilyInvitation`          | the number of invitations, the secret           | starts an invitation, ends the one before    | must not follow `progress`: after "let it in" the device waits up to ten seconds for the confirmation of the new one, and a restart would end that. The timer for the code reads `progress` only when it runs out, and leaves a waiting one alone |
+| `FamilyInvitation`          | whether it is asking                            | scrolls the question into view               | -                                                                                                                                                                                                                                                 |
+| `PeerProvider`              | type                                            | `setType`                                    | skip first run                                                                                                                                                                                                                                    |
+| `stores/locale.ts`          | language                                        | `<html lang>`                                | outside of components, needs `createRoot`, only in the browser                                                                                                                                                                                    |
 
 `RequireUserMediaSelection` is the one to restructure: whether a choice is needed becomes a memo, only the storing
 stays an effect, and the children are shown once the stored devices are the determined ones. Written 1:1, the camera
@@ -159,8 +160,8 @@ same address, as in the development setup since long.
 
 ### What the frontend server does
 
-- It renders `/`, `/privacy` and `/imprint` and delivers the built files. That is all. It has no settings, no
-  storage, no log, makes no requests of its own, and doesn't look at the visitor's address.
+- It renders `/`, `/privacy` and `/imprint` and delivers the built files. That is all. It needs no settings, not
+  those of the backend either, and has no storage, no log, makes no requests of its own, and doesn't look at the visitor's address.
 - It starts without the backend and doesn't notice when that is gone. The app says so itself, as today.
 - SolidStart, the framework one would expect here, was given up by its makers for Solid 2. What replaces it is built
   into Solid's plugin for Vite ("start mode"). It gives development with instant updates and the build; around it are
@@ -256,36 +257,41 @@ the 60 connections of its household.
 
 ### One image, two entries
 
-One image holds both servers. Which one runs is decided by the command: `server.js` as today without anything, or
-`pages.js`. That way both always have the same version, there is one thing to build, sign, pin and update, and the build
+One image holds both servers. Which one runs is decided by the command: `pages.js`, the frontend, without anything, or
+`server.js`, the backend. The frontend answers on port 3000, the backend on 3001. Both are fixed: no setting that would
+have to be given at every start, and both can run in one network. Each entry
+has a health check of its own. That way both always have the same version, there is one thing to build, sign, pin and update, and the build
 isn't doubled.
 
 **For people who host it themselves** the README gets a `compose.yml` to copy, with three entries: backend, frontend,
 and a front door (Caddy, which also gets the certificate). Who has a proxy already leaves out the third and adds one
-rule for `/api/`. **This breaks existing setups:** after the update, an address that leads to the old entry only finds
-the backend. So the recommendation is to release this as version 2.0, which JLK decides when he sees it. The backend
-answers `/` with one line that says what is missing.
+rule for `/api/`. **This breaks existing setups:** after the update, the old entry runs only the frontend, and
+the app says that the server can't be reached. So the recommendation is to release this as version 2.0, which JLK
+decides when he sees it.
 
 **StorageBaby:** Cradle can't split an address by path. So `yuzukam` becomes a pod with three containers: a small nginx as
-front door, frontend and backend. In a pod they share one network, so each needs a port of its own; the backend's becomes
-a setting (`PORT`, 3000 without it). nginx tells a device that was thrown out for flooding another reason than the
+front door, frontend and backend. In a pod they share one network, so nginx takes a port of its own, 8080. nginx tells a
+device that was thrown out for flooding another reason than the
 backend does (tried out); the app doesn't look at it. nginx writes a log of all requests unless told not to, so its
 access log is switched off, as is the one of Caddy in the `compose.yml` above: the README promises that there is none.
 
 `TRUSTED_PROXIES` then has to name two proxies, nginx and Traefik. That is the setting
-to check on the live server before anything else: get it wrong, and all families together reach one household's limits.
+to check on the live server before anything else: get it wrong, and all families together reach one household's limits. The backend refuses to start when it is missing,
+but can't tell that it is wrong.
 
 ## How it is proven that nothing changed
 
 - **The 200 existing cases are the measure, and their files stay as they are.** They look at the page from outside,
   through test ids, and don't know Svelte. First they run on 1.0.0 as it is, three times, to know which ones fail by
-  chance (L-7 is known, T-010). Then the same set has to pass three times on the rewrite.
+  chance. Then the same set has to pass three times on the rewrite.
 - Only what they run against changes: `e2e/docker-compose.yml` gets the front door and the frontend server.
 - The front door in the tests is a small script of our own that passes everything on unchanged. Tried out with
-  today's app, split over two servers: all 71 tests of the server pass as they are. Behind Caddy it would be 69 and behind
-  nginx 65, because both answer some odd requests themselves. That says nothing about Yuzukam, and production already
+  today's app, split over two servers: all 76 tests of the server pass as they are. In an earlier
+  run with 71 tests, 69 passed behind Caddy and 65 behind nginx, because both answer some odd requests themselves. That
+  says nothing about Yuzukam, and production already
   has such a proxy in front today. The browser tests in which the server disappears or an added script is refused pass
-  that way too (R-1 to R-4, S-1 to S-3, B-2).
+  that way too (R-1 to R-4, S-1 to S-3, B-2). The script has to reach the backend as 127.0.0.1, from within the same
+  container network. Otherwise it has the same address as the tests, and I-38 fails.
 - **One line of one test has to change: I-26.** It expects at least one exception for a script inside the page. SvelteKit
   needs that, the new app doesn't. The rule becomes stricter, and what the case describes still holds: the page is limited
   to its own scripts. Only with JLK's consent. Without it, the page would need a script it has no use for.
@@ -305,7 +311,7 @@ to check on the live server before anything else: get it wrong, and all families
 
 Starts once JLK says that 1.0.0 is out. One branch, one **draft** pull request that nobody merges without his word.
 
-1. **Compare with 1.0.0.** This plan was written against commit `6cdf9ed`. Whatever has been added since is entered in the
+1. **Compare with 1.0.0.** This plan is up to date with commit `3e278ce`. Whatever has been added since is entered in the
    tables above. Then the three runs of all tests on 1.0.0, and the pictures of the old look.
 2. **The frame.** Vite, Solid, checks, linters, types, image. An empty page passes `mise run check`.
    The builder in the `Dockerfile` changes from Alpine to Debian (see risk 3).
@@ -334,7 +340,7 @@ New features such as T-001 come after this.
 | 4   | Solid 2 is six weeks old, with six releases since. 2.0.6 has a known hang, fixed for the next one | medium                                            | exact versions; `createRoot` inside effects, which triggers it, isn't used; none of the parts most open bugs are in |
 | 5   | A mistake that production hides: stale values, a wait that restarts                               | medium                                            | linter rules for Solid 2, warnings fail the tests, the table of effects above                                       |
 | 6   | Wrong `TRUSTED_PROXIES` after the change to a pod: all families share one household's limits      | medium; the service would be down for many        | checked on the live server right after the deploy, before anything else                                             |
-| 7   | Existing self-hosted setups break with the update                                                 | certain, for those who follow `latest`            | version 2.0 is recommended, a note in the release and the README, a clear answer from the backend                   |
+| 7   | Existing self-hosted setups break with the update                                                 | certain, for those who follow `latest`            | version 2.0 is recommended, a note in the release and the README                                                    |
 | 8   | More to download: the framework grows, about 19 kB compressed in the trial with a few components  | small                                             | measured before and after, in the pull request                                                                      |
 
 ## What changes around the app
@@ -354,5 +360,6 @@ New features such as T-001 come after this.
 
 ## Not part of it
 
-New functions, a new look, new texts; changes to the backend beyond the port as a setting and what the headers need;
-an update to SvelteKit 3; the colour of the battery symbol, which doesn't change at a low level today; anything on the to-do list.
+New functions, a new look, new texts; changes to the backend beyond its port and what the headers need;
+an update to SvelteKit 3; the colour of the battery symbol, which doesn't change at a low level today; anything on the to-do list, such as the error
+tracking (T-014) and the findings of the audit (T-015).
