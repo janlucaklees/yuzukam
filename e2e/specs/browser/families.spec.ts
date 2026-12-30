@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 
 import { expectInUse, recordCaptures } from '../../support/captures';
 import {
@@ -73,6 +73,31 @@ async function askToJoin(
 	});
 
 	return guest;
+}
+
+/** Tells the page that it has got the focus. */
+function focus(page: Page): Promise<boolean> {
+	return page.evaluate(() => dispatchEvent(new Event('focus')));
+}
+
+/** Where a click hits, for clicks that don't wait until a button can be pressed. */
+async function middleOf(target: Locator): Promise<{ x: number; y: number }> {
+	const { x, y, width, height } = (await target.boundingBox())!;
+	return { x: x + width / 2, y: y + height / 2 };
+}
+
+/** Opens a link while the app is open, and settles once the app has taken it. */
+function openCode(page: Page, code: string): Promise<void> {
+	return page.evaluate(
+		(code) =>
+			new Promise<void>((resolve) => {
+				addEventListener('hashchange', () => setTimeout(resolve), {
+					once: true,
+				});
+				location.assign(`#code=${code}`);
+			}),
+		code,
+	);
 }
 
 test.describe('Family', () => {
@@ -306,6 +331,101 @@ test.describe('Family', () => {
 		// Under another id, so that nobody can tell that it was in the other family.
 		await expect(screenOf(stranger, camera)).toHaveCount(0);
 		await expect(allRemoteScreens(monitor)).toHaveCount(0);
+	});
+
+	test('K-21 a click meant for another page does not agree to a link', async ({
+		devices,
+	}) => {
+		const stranger = await devices.openMonitor('Stranger', {
+			family: OTHER_FAMILY,
+		});
+		const link = `http://localhost:3000/#code=${await inviteFromSettings(stranger.page)}`;
+		const { page, context } = await devices.openCamera('Nursery');
+		await context.route('http://foreign.example/', (route) =>
+			route.fulfill({
+				contentType: 'text/html',
+				body: `<body onclick="window.open('/window', '', 'width=300,height=300'); location = '${link}'">`,
+			}),
+		);
+		await context.route('http://foreign.example/window', (route) =>
+			route.fulfill({
+				contentType: 'text/html',
+				body: '<body onmousedown="window.close()">',
+			}),
+		);
+
+		await page.goto('http://foreign.example/');
+		const opening = page.waitForEvent('popup');
+		await page.mouse.click(100, 100);
+		const popup = await opening;
+		await popup.waitForLoadState();
+		const accept = page.getByTestId('family-accept');
+		// However long the question has been there, behind the window nobody has read it.
+		await expect(accept).toBeVisible();
+		await focus(page);
+		await expect(accept).toBeEnabled();
+		const { x, y } = await middleOf(accept);
+
+		// Playwright can't lay one window over another, so the second click goes to the page itself. And it
+		// makes every page believe that it has the focus, so the page is told that it has got it back.
+		const closing = popup.waitForEvent('close');
+		await popup.mouse.move(100, 100);
+		await popup.mouse.down().catch(() => {});
+		await closing;
+		await focus(page);
+		await page.mouse.click(x, y);
+
+		await expect(page.getByTestId('family-confirmation')).toBeVisible();
+		await expect(accept).toBeDisabled();
+		await expect(stranger.page.getByTestId('pairing-sign')).toHaveCount(0);
+
+		// The same click counts once there was time to read.
+		await expect(accept).toBeEnabled();
+		await page.mouse.click(x, y);
+		await letIn(stranger.page, page);
+	});
+
+	test('K-22 agreeing to a link takes a moment, and always works after it', async ({
+		devices,
+	}) => {
+		const { page } = await devices.openNewDevice({ family: null });
+		const question = page.getByTestId('family-confirmation');
+		const accept = page.getByTestId('family-accept');
+		await openCode(page, 'ABCD-EFGH-JKMN');
+		await expect(accept).toBeEnabled();
+		const { x, y } = await middleOf(accept);
+
+		// Another code is another question.
+		await openCode(page, 'ABCD-EFGH-JKMP');
+		await page.mouse.click(x, y);
+		await expect(accept).toBeDisabled();
+		await expect(question).toBeVisible();
+
+		// A key that is still held down from before is no answer.
+		await accept.focus();
+		for (let i = 0; i < 15; i++) {
+			await page.keyboard.down('Enter');
+			await page.waitForTimeout(100);
+		}
+		await expect(accept).toBeEnabled();
+		await expect(question).toBeVisible();
+		await page.keyboard.up('Enter');
+
+		// While the page does not have the focus, no time counts. A browser that never says that it has
+		// got it back is no dead end: a press starts the time as well.
+		await page.evaluate(() => {
+			document.hasFocus = (): boolean => false;
+			dispatchEvent(new Event('blur'));
+		});
+		await page.waitForTimeout(1_500);
+		await expect(accept).toBeDisabled();
+		await page.mouse.click(x, y);
+		await expect(question).toBeVisible();
+		await expect(accept).toBeEnabled();
+
+		await expect(accept).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(question).toHaveCount(0);
 	});
 
 	test(
