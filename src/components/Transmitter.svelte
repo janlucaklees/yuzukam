@@ -37,6 +37,9 @@
 		failed: 0,
 		disconnected: 5_000,
 		starting: 15_000,
+		// Sometimes neither browser can tell the route although it is at home, and the next connection is fine.
+		// Not at once: the other device may still be saying that it refuses this one.
+		refusedOnce: 1_000,
 		// The other device may be back in the home network by then.
 		refused: 30_000,
 	};
@@ -48,6 +51,8 @@
 	let connectionState: ConnectionState | undefined = $state();
 	/** Stays until there is a connection that is not refused. */
 	let isRefused = $state(false);
+	/** How many connections in a row were refused. */
+	let refusals = $state(0);
 	let restartCount = $state(0);
 	const isReachable = $derived(peer.isReachable);
 
@@ -65,6 +70,12 @@
 		});
 
 		connection.on('connectionstatechange', (newState) => {
+			// Both devices refuse a connection, so it can be said twice of the same one.
+			if (newState === 'refused' && connectionState !== 'refused') {
+				refusals++;
+			} else if (newState === 'connected') {
+				refusals = 0;
+			}
 			connectionState = newState;
 			isRefused =
 				newState === 'refused' || (isRefused && newState !== 'connected');
@@ -105,9 +116,11 @@
 	});
 
 	function toPhase(state: ConnectionState | undefined): keyof typeof PATIENCE {
-		return state === 'failed' || state === 'disconnected' || state === 'refused'
-			? state
-			: 'starting';
+		if (state === 'refused') {
+			return refusals === 1 ? 'refusedOnce' : 'refused';
+		}
+
+		return state === 'failed' || state === 'disconnected' ? state : 'starting';
 	}
 
 	function startOver(): void {

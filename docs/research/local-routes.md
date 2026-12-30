@@ -43,6 +43,27 @@ describes. Measured in the test network, two runs each:
 Demanding a proof from _both_ devices would therefore break connections at home. But at least one side could always
 tell.
 
+## Homes with a public and a private IPv6 address
+
+Measured on 2026-12-30 with Firefox as the camera and Chromium without permission for the camera as the monitor, each in
+a container of its own, both with IPv4. "Second try" is a new connection one second after the first was refused.
+
+| IPv6 addresses of each device | Connections | First try refused | Second try refused as well |
+| ----------------------------- | ----------- | ----------------- | -------------------------- |
+| one private                   | 100         | 0                 |                            |
+| two private                   | 132         | 0                 |                            |
+| one private and one public    | 62          | 42                | 29 of 42                   |
+
+With one private address, 48 more connections with both browsers in one container were not refused either. The 2 of 24
+refusals seen earlier with private addresses only did not come up again.
+
+In every refused connection the monitor saw its own end as `prflx` and the camera's as `host` with its private address;
+the camera saw the monitor as `prflx` without address. The likely reason, not proven: without permission Chromium names
+only the address of its default route, here the public one, but the system sends to the private address of the camera
+from the private one. The own end then is an address the browser didn't know of, just as with a translation in between.
+
+The second try is no way out: it is refused about as often as the first. Connections that came about ran over IPv4.
+
 ## What follows for the app
 
 - The route is proven when the own candidate is `host`, and the other one is `host` with a private or a `.local`

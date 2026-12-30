@@ -224,7 +224,7 @@ test.describe('Home network', () => {
 		for (const { page } of [camera, monitor]) {
 			await page.evaluate(() => Object.assign(window, { isForeign: false }));
 		}
-		// The camera tries again after half a minute.
+		// The camera tries again at once, and then after half a minute.
 		await expect(screen.getByTestId('screen-video')).toBeVisible({
 			timeout: 45_000,
 		});
@@ -287,6 +287,58 @@ test.describe('Home network', () => {
 		).toHaveText('Nursery');
 		await expectMovingPicture(screenOf(monitor, camera));
 	});
+
+	test('H-9 a connection that is refused by mistake is there at the second try', async ({
+		devices,
+	}) => {
+		const prepare = pretendRoutes({ isForeign: true });
+		const camera = await devices.openCamera('Nursery', { prepare });
+		const monitor = await devices.openMonitor('Kitchen', { prepare });
+		const screen = screenOf(monitor, camera);
+		await expect(screen.getByTestId('route-refused')).toBeVisible();
+
+		for (const { page } of [camera, monitor]) {
+			await page.evaluate(() => Object.assign(window, { isForeign: false }));
+		}
+		// Much shorter than the half minute that the camera waits later on.
+		await expect(screen.getByTestId('screen-video')).toBeVisible({
+			timeout: 10_000,
+		});
+		await expectMovingPicture(screen);
+		await expect(screen.getByTestId('route-refused')).toHaveCount(0);
+	});
+
+	test('H-10 a connection that is refused twice is left alone for half a minute', async ({
+		devices,
+	}) => {
+		test.setTimeout(120_000);
+		const prepare = pretendRoutes({ isForeign: true });
+		const camera = await devices.openCamera('Nursery', { prepare });
+		const monitor = await devices.openMonitor('Kitchen', { prepare });
+		const screen = screenOf(monitor, camera);
+		await expect(screen.getByTestId('route-refused')).toBeVisible();
+		await expect.poll(() => countConnections(camera.page)).toBe(2);
+
+		// Each try takes five seconds, so a third one would have started by then.
+		await monitor.page.waitForTimeout(15_000);
+		expect(await countConnections(camera.page)).toBe(2);
+		await expect(screen.getByTestId('route-refused')).toBeVisible();
+		await expect(
+			watcherOf(camera, monitor).getByTestId('route-refused'),
+		).toBeVisible();
+
+		await expect(screen.getByTestId('screen-video')).toHaveCount(0);
+		await expect(screen).not.toContainText('Nursery');
+		await expect(watcherOf(camera, monitor)).not.toContainText('Kitchen');
+		expect(await sentBy(camera.page)).toBe(0);
+
+		for (const { page } of [camera, monitor]) {
+			await page.evaluate(() => Object.assign(window, { isForeign: false }));
+		}
+		await expect(screen.getByTestId('screen-video')).toBeVisible({
+			timeout: 45_000,
+		});
+	});
 });
 
 type RouteWindow = Window & {
@@ -339,6 +391,13 @@ function pretendRoutes({
 			{ isForeign, ownAddress },
 		);
 	};
+}
+
+/** How often a page has started a connection. */
+function countConnections(page: Page): Promise<number> {
+	return page.evaluate(
+		() => (window as unknown as RouteWindow).connections.length,
+	);
 }
 
 /** How many bytes of picture and sound a page has sent. */
