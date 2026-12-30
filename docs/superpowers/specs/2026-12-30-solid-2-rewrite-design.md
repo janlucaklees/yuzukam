@@ -207,12 +207,12 @@ Yuzukam and run on the same machine.
 ### Offline and the service worker
 
 - The worker stays the one written by hand, under the same address `/service-worker.js`, with the same rules: built
-  files from the cache first, everything else from the network first. Its list of files came from SvelteKit and now
+  files from the cache first, everything else from the network first. One rule is added, for the legal pages, see below. Its list of files came from SvelteKit and now
   comes from a small plugin of our own in `vite.config.ts`.
 - `/` is the same for everybody and contains no text, so a stored copy is as good as a fresh one. That is why the frame
   leaves the language out: the app sets it, as today.
 - The legal pages depend on the language of the browser and say so (`Vary: Accept-Language`). Without internet, the
-  worker takes a stored one in any language, and the app shows the right one.
+  worker takes a stored one in any language (`ignoreVary`), and the app shows the right one.
 - The worker stores the page together with its rules (`Content-Security-Policy`). Without a script inside the page,
   the rules are the same for every page and version, and an old copy can't contradict them.
 - **Devices that have the Svelte version:** the old worker finds the new one under the same address, installs it, and
@@ -252,7 +252,7 @@ the 60 connections of its household.
 - Page and backend come from the same image, so they differ only while one of the two restarts.
 - After "you are outdated" the page reloads once at once, then waits longer each time, up to a minute. It counts in
   `sessionStorage`, and starts over once it is connected. This is the one change to how the app behaves, and only
-  shows where the old one would go in circles.
+  shows where the old one would go in circles. Open: JLK asked for the same functions, so it needs his consent.
 
 ### One image, two entries
 
@@ -263,7 +263,8 @@ isn't doubled.
 **For people who host it themselves** the README gets a `compose.yml` to copy, with three entries: backend, frontend,
 and a front door (Caddy, which also gets the certificate). Who has a proxy already leaves out the third and adds one
 rule for `/api/`. **This breaks existing setups:** after the update, an address that leads to the old entry only finds
-the backend. That is why it is version 2.0, and why the backend answers `/` with one line that says what is missing.
+the backend. So the recommendation is to release this as version 2.0, which JLK decides when he sees it. The backend
+answers `/` with one line that says what is missing.
 
 **StorageBaby:** Cradle can't split an address by path. So `yuzukam` becomes a pod with three containers: a small nginx as
 front door, frontend and backend. In a pod they share one network, so each needs a port of its own; the backend's becomes
@@ -314,7 +315,8 @@ Starts once JLK says that 1.0.0 is out. One branch, one **draft** pull request t
 5. **From the outside in:** stores, simple components, guards, family and pairing, settings.
 6. **Connections:** `SignalingSocketProvider`, `PeerProvider`, `Camera`, `Transmitter`, `Receiver`. One after the other,
    each with its tests.
-7. **Service worker** and the update from 1.0.0.
+7. **Service worker** and the update from 1.0.0. Then the pod for StorageBaby, and the tests of the server once against its
+   real nginx. What differs is listed in the pull request; the trial showed six such cases.
 8. **Everything:** three full runs, the development build, pictures, iPhone, Codex review and a fresh reviewer.
 9. **Texts about the project:** see below. Then the draft pull request, with what JLK has to look at.
 
@@ -332,7 +334,7 @@ New features such as T-001 come after this.
 | 4   | Solid 2 is six weeks old, with six releases since. 2.0.6 has a known hang, fixed for the next one | medium                                            | exact versions; `createRoot` inside effects, which triggers it, isn't used; none of the parts most open bugs are in |
 | 5   | A mistake that production hides: stale values, a wait that restarts                               | medium                                            | linter rules for Solid 2, warnings fail the tests, the table of effects above                                       |
 | 6   | Wrong `TRUSTED_PROXIES` after the change to a pod: all families share one household's limits      | medium; the service would be down for many        | checked on the live server right after the deploy, before anything else                                             |
-| 7   | Existing self-hosted setups break with the update                                                 | certain, for those who follow `latest`            | version 2.0, a note in the release and the README, a clear answer from the backend                                  |
+| 7   | Existing self-hosted setups break with the update                                                 | certain, for those who follow `latest`            | version 2.0 is recommended, a note in the release and the README, a clear answer from the backend                   |
 | 8   | More to download: the framework grows, about 19 kB compressed in the trial with a few components  | small                                             | measured before and after, in the pull request                                                                      |
 
 ## What changes around the app
@@ -345,8 +347,9 @@ New features such as T-001 come after this.
 - **README.md:** the path to the settings, running the server with two entries. **NOTICE.md:** Solid instead of Svelte.
 - **Privacy notice, three languages:** one sentence says that the browser remembers how far one has scrolled. That was
   SvelteKit and is no longer true. It goes, with JLK's consent, because these are the only texts that change.
-- **`docs/deviations.md`:** nothing for the frontend any more. The interface between the two servers isn't described in
-  OpenAPI, as today: it is one WebSocket and one address without content, which OpenAPI can't describe.
+- **`docs/deviations.md`:** a new entry. With two parts, the standard asks for a description of the interface in OpenAPI, or for
+  JLK's consent to do without, which is open. The recommendation is to do without: the interface is a WebSocket, which
+  OpenAPI can't describe, and one address that answers without content. Its types are shared in `src/types/`.
 - **To-do list:** T-009 is deleted with the pull request.
 
 ## Not part of it

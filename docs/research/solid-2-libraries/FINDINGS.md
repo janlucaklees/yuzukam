@@ -259,6 +259,7 @@ sources:
 - **Build blocker first:** `@solidjs/compiler` has no musl binary, and its WASI fallback fails under Bun because Bun 1.5.0 lacks `WASI.initialize()`. An Alpine + Bun build stage will fail. Use a glibc Bun image or run Vite under Node in the build stage.
 - **iPhone video:** the WebKit bug hits Solid 2.0.6's compiled `<video>` too. By source tags it is fixed in Safari/iOS 27.3 (14 December 2026), and 27.0 to 27.2 stay affected. Create the element with `document.createElement("video")`. Svelte avoids the bug, so a straight port would introduce it.
 - **Recommended stack:** `@solidjs/vite-plugin` 3.0.1 (native compiler, no start mode), three HTML entries without a router, Paraglide with `overwriteGetLocale` reading a signal, a small own Vite plugin for the worker list, copied SVG icons, `@solid-primitives/presence` 1.1.2, and CSS modules.
+- **With a server of its own**, which was decided for this app on the day of this research, the advice on pages (b) and start mode (c) is replaced by the entry `solid-2-server-rendering`.
 - **SSR later:** `@solidjs/start` 2.2.6 is Solid 1 only. Its successor is `start: true, ssr: true` in `@solidjs/vite-plugin`.
 - **TypeScript:** stay on 6.0.x while typescript-eslint is used. ESLint 10 works with `eslint-plugin-solid/configs/v2`.
 
