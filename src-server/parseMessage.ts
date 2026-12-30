@@ -24,12 +24,12 @@ const SUBJECTS = [
 	'presence',
 	'description',
 	'icecandidate',
-	'route-refused',
 	'join-request',
 	'join-offer',
 	'join-reveal',
 	'join-refusal',
 	'join-answer',
+	'join-received',
 ];
 
 function isObject(value: unknown): value is Fields {

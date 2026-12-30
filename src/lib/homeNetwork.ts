@@ -1,5 +1,5 @@
-// Yuzukam's video never leaves the home network. The devices tell each other only addresses of it, and once
-// they are connected, they check which way the connection really takes. Why both are needed:
+// The devices tell each other only addresses of local networks, so that they connect directly and don't give
+// away others. This is no proof that a connection stays there, and what keeps it private is the encryption:
 // docs/research/local-routes.md.
 
 const HOME_ADDRESSES = [
@@ -28,7 +28,7 @@ function isHomeAddress(address: string): boolean {
 	return HOME_ADDRESSES.some((pattern) => pattern.test(address));
 }
 
-/** Whether a candidate, one way to reach a device, stays within the home network. */
+/** Whether a candidate, one way to reach a device, is an address of a local network. */
 export function isHomeCandidate(candidate: string): boolean {
 	// Says that there are no more.
 	if (candidate === '') {
@@ -51,72 +51,4 @@ export function removeAddresses(sdp: string): string {
 		.map((line) => (line.startsWith('c=') ? 'c=IN IP4 0.0.0.0' : line))
 		.map((line) => `${line}\r\n`)
 		.join('');
-}
-
-type Stats = Record<string, unknown> & { id: string; type: string };
-
-/** Both ends of every way that the connection uses at the moment, each as far as the browser tells about it. */
-function routesInUse(report: RTCStatsReport): (Stats | undefined)[][] {
-	const stats = new Map<string, Stats>();
-	report.forEach((entry: Stats) => stats.set(entry.id, entry));
-	const entries = [...stats.values()];
-
-	// Firefox marks the pair in use, the others name it in the transport.
-	return entries
-		.filter(
-			({ id, type, selected }) =>
-				type === 'candidate-pair' &&
-				(selected === true ||
-					entries.some(
-						(entry) =>
-							entry.type === 'transport' &&
-							entry.selectedCandidatePairId === id,
-					)),
-		)
-		.map(({ localCandidateId, remoteCandidateId }) => [
-			stats.get(String(localCandidateId)),
-			stats.get(String(remoteCandidateId)),
-		]);
-}
-
-/** Browsers leave out an address that the page is not to know, such as the one behind a `.local` name. */
-function hasForeignAddress(candidate: Stats | undefined): boolean {
-	return !!candidate?.address && !isHomeAddress(String(candidate.address));
-}
-
-/**
- * Whether these statistics of a connection prove that it stays in the home network: this device sends to a
- * home address it was told, and the other one sees it under its own address, so nothing in between translates
- * it. An address that the browser found by itself or hides proves nothing.
- *
- * The own address does not matter for that. With IPv6, devices at home often reach a `.local` name from a
- * public one.
- */
-export function isHomeRoute(report: RTCStatsReport): boolean {
-	const routes = routesInUse(report);
-
-	return (
-		routes.length > 0 &&
-		routes.every(
-			([local, remote]) =>
-				local?.candidateType === 'host' &&
-				remote?.candidateType === 'host' &&
-				!hasForeignAddress(remote),
-		)
-	);
-}
-
-/**
- * Whether these statistics, when they are no proof, speak against the home network: one end has a public
- * address, or one found with the help of a server. An end that is merely hidden or unknown says nothing.
- */
-export function isForeignRoute(report: RTCStatsReport): boolean {
-	return routesInUse(report)
-		.flat()
-		.some(
-			(candidate) =>
-				candidate?.candidateType === 'srflx' ||
-				candidate?.candidateType === 'relay' ||
-				hasForeignAddress(candidate),
-		);
 }

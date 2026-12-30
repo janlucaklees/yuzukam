@@ -38,8 +38,10 @@
 	"invitation_type": "oder öffne dort {address} und gib ein:",
 	"invitation_compare": "Ein Gerät möchte zu uns. Zeigt es auch diese Zahl?",
 	"invitation_let_in": "Ja, lass es rein",
+	"invitation_letting_in": "Moment, ich lass es rein …",
 	"invitation_accepted": "Hurra! Ein neues Gerät ist in der Familie.",
 	"invitation_declined": "Es kam niemand rein. Dieser Code gilt nicht mehr.",
+	"invitation_unconfirmed": "Ich weiß nicht, ob es geklappt hat: Das neue Gerät antwortet nicht mehr. Schau dort nach. Ist es nicht drin, braucht es einen neuen Code.",
 	"invitation_expired": "Dieser Code ist zu alt.",
 	"invitation_another": "Noch eins hinzufügen",
 	"invitation_renew": "Neuen Code machen",
@@ -80,7 +82,6 @@
 	"own_picture": "Du",
 	"watching": "{name} schaut zu",
 	"sound_blocked": "Der Ton ist aus! Tipp hier, um {name} zu hören",
-	"route_refused": "Ich kann nicht sicher sagen, ob wir im selben Heimnetz sind. Darum zeige ich nichts. Sind beide Geräte im selben WLAN?",
 	"legal_privacy": "Datenschutz",
 	"legal_imprint": "Impressum"
 }

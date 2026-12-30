@@ -14,11 +14,11 @@ import {
 
 import AddressLimits from './AddressLimits';
 import Allowance from './Allowance';
-import ClientAddresses from './ClientAddresses';
 import Rooms from './Rooms';
 import createSecurityHeaders from './securityHeaders';
 import isOwnPage from './isOwnPage';
 import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
+import readSettings from './settings';
 
 const PORT = 3000;
 const PUBLIC_DIRECTORY = './public';
@@ -39,11 +39,8 @@ const MAX_WAITING = 256 * 1024;
 const MESSAGES_BURST = 500;
 const MESSAGES_PER_SECOND = 20;
 
-/** Of all clients together. Each can take up MAX_WAITING of the memory. */
-const MAX_CONNECTIONS = Number(process.env.MAX_CONNECTIONS || 1000);
-if (!Number.isInteger(MAX_CONNECTIONS) || MAX_CONNECTIONS < 1) {
-	throw new Error('MAX_CONNECTIONS: this is no number of connections.');
-}
+// Each connection can take up MAX_WAITING of the memory.
+const { clientAddresses, maxConnections } = readSettings(process.env);
 
 type ClientData = {
 	version: string;
@@ -57,7 +54,6 @@ type ClientData = {
 };
 
 const rooms = new Rooms<ServerWebSocket<ClientData>>();
-const clientAddresses = new ClientAddresses(process.env.TRUSTED_PROXIES ?? '');
 const addressLimits = new AddressLimits();
 let connectionCount = 0;
 
@@ -86,6 +82,33 @@ function refuseMessages(ws: ServerWebSocket<ClientData>): void {
 		CloseCodes.TOO_MANY_MESSAGES,
 		'Connection closed: Too many messages.',
 	);
+}
+
+/**
+ * Counts what a client has sent, for its address and its connection, and ends the connection when it was too much.
+ * Returns whether to go on with it.
+ */
+function acceptMessage(
+	ws: ServerWebSocket<ClientData>,
+	message: string | Buffer,
+): boolean {
+	// First of all, so that nothing a client sends is free.
+	const isWithinLimit = addressLimits.allowsMessage(
+		ws.data.address,
+		Buffer.byteLength(message),
+	);
+
+	// One that was refused or replaced has nothing more to say.
+	if (rooms.find(ws.data.roomId, ws.data.uuid) !== ws) {
+		return false;
+	}
+
+	if (!isWithinLimit || !ws.data.messages.take()) {
+		refuseMessages(ws);
+		return false;
+	}
+
+	return true;
 }
 
 function announceDisconnect(ws: ServerWebSocket<ClientData>): void {
@@ -123,7 +146,7 @@ Bun.serve<ClientData>({
 				return respond('Too many connections.', 429);
 			}
 
-			if (connectionCount >= MAX_CONNECTIONS) {
+			if (connectionCount >= maxConnections) {
 				return respond('The server is full.', 503);
 			}
 
@@ -266,13 +289,7 @@ Bun.serve<ClientData>({
 			);
 		},
 		message(ws, rawMessage) {
-			// One that was refused or replaced has nothing more to say.
-			if (rooms.find(ws.data.roomId, ws.data.uuid) !== ws) {
-				return;
-			}
-
-			if (!ws.data.messages.take()) {
-				refuseMessages(ws);
+			if (!acceptMessage(ws, rawMessage)) {
 				return;
 			}
 
@@ -302,11 +319,11 @@ Bun.serve<ClientData>({
 				...message,
 			});
 
-			// A message to all is passed on once for each of them.
+			// A message to all is passed on once for each of them. The first time is counted already.
 			const copies =
 				message.recipient === 'all' ? rooms.countOthers(ws.data.roomId) : 1;
-			const bytes = Buffer.byteLength(checkedMessage) * copies;
-			if (!addressLimits.allowsTraffic(ws.data.address, bytes)) {
+			const bytes = Buffer.byteLength(checkedMessage) * Math.max(copies - 1, 0);
+			if (!addressLimits.allowsCopies(ws.data.address, bytes)) {
 				refuseMessages(ws);
 				return;
 			}
@@ -337,6 +354,14 @@ Bun.serve<ClientData>({
 			}
 
 			recipient.send(checkedMessage);
+		},
+		// Pings of the protocol itself, which Bun answers. The app sends none, but others can.
+		ping(ws, data) {
+			acceptMessage(ws, data);
+		},
+		// Mostly the answer of a browser when Bun asks a quiet connection whether it is still there.
+		pong(ws, data) {
+			acceptMessage(ws, data);
 		},
 		close(ws) {
 			connectionCount -= 1;

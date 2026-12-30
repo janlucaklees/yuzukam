@@ -12,7 +12,7 @@ Yuzukam turns devices you already have into a baby monitor. An old laptop next t
 shows the picture. You open the same web page on both and pair them once.
 
 One server delivers the app for everybody and introduces your devices to each other. Picture and sound go
-directly from device to device and never leave your home network.
+directly from device to device, encrypted, and never over the server.
 
 ## Getting started
 
@@ -35,12 +35,10 @@ the devices find each other again by themselves.
 
 ## How it stays private
 
-**Picture and sound stay at home.** They go straight from one device to the other over WebRTC, encrypted, and never
-over the server. Yuzukam hands out and accepts only addresses of local networks. Once two devices are connected, it
-also looks at the way the connection really takes. Before one of the two has confirmed that it stays in the local
-network, no picture, no sound and no name is sent, and if that changes later, the connection ends within about a
-second. Both devices then say why. This also means that you can't watch from elsewhere.
-([How a page can tell](docs/research/local-routes.md))
+**Picture and sound go straight from one device to the other,** over WebRTC, encrypted, and never over the server. Only
+devices of your family can take part, in whatever network they are. The devices tell each other only addresses of local
+networks, so they normally find each other only within the same one. Yuzukam doesn't check which way the connection then
+takes: what keeps it private is the encryption. ([Why](docs/research/local-routes.md))
 
 **The server only introduces your devices to each other.** It delivers the web page and passes on the few messages
 with which two devices find each other. Everything else, such as the name and the battery level of a device, goes
@@ -80,12 +78,10 @@ The privacy notice is in the app, linked from the first page and from the settin
 - A browser that deletes the data of the page forgets the pairing. Safari may do so when you haven't opened Yuzukam
   for a week; adding it to the home screen should prevent that. Then pair the device again.
 - Without internet your devices can't find each other. A picture that is already running goes on.
-- Yuzukam can tell that a connection stays in a local network, but not that this network is your home. In a hotel, or
-  where a provider puts several customers into one network, the picture can travel through that network, encrypted.
-- A device that is connected to your home by VPN counts as being at home.
-- Some networks keep devices apart from each other, mostly guest networks. No picture gets through there. The same is
-  true where devices can't look each other up by name (mDNS), and where something between them translates
-  addresses, such as a second router. Yuzukam used to work in some of these networks.
+- Yuzukam doesn't make sure that the connection stays in your home. In a hotel, or where a provider puts several
+  customers into one network, the picture can travel through that network, encrypted. The same goes for a VPN.
+- Some networks keep devices apart from each other, mostly guest networks. No picture gets through there. It can also
+  fail where something between the devices translates addresses, such as a second router.
 - When you pair a device, someone who has seen the code can answer it first and take it into a family of their own,
   and then watch through it. The devices you already have stay safe. So compare the numbers: if the first device
   shows none, or another one, leave the family on the new device and start over.
@@ -127,25 +123,27 @@ vouches for it; continue anyway. Only the copy for offline use is missing this w
 
 ### Running the server
 
-It needs no settings to start and keeps no data. On the internet, it needs these:
+It keeps no data. Without `TRUSTED_PROXIES` and `MAX_CONNECTIONS` it does not start, and says which one is missing.
+On the internet, it needs all of these:
 
 - **`Host` passed on:** a reverse proxy has to leave the `Host` header unchanged. Otherwise the server refuses its own
   page as a foreign one.
 - **`TRUSTED_PROXIES`:** the addresses or networks the reverse proxy connects from, separated by commas
   (`10.89.0.0/24,fd00::/64`). Only from these is the header `X-Forwarded-For` believed. The proxy has to add the
-  address of the client to it. Without this setting all users behind the proxy count as one address, and together
-  reach its limits; the server then writes one line about it into its log. Name nothing else here: whoever connects
-  from such an address can pretend to be anybody.
+  address of the client to it. When the proxy is not among them, all its users count as one address and together reach
+  its limits; the server then writes one line about it into its log. Name nothing else here: whoever connects from
+  such an address can pretend to be anybody. Without a proxy, set it to `none`.
 - **A memory limit** for the container, such as 512 MB, and **a restart** when it ends. The server ends connections that
   don't read what they get, but what the system itself holds for them is not counted. This limit is what stops that.
 - **A health check** that restarts it: `wget -q -T 2 -O /dev/null http://127.0.0.1:3000/api/status` inside the container.
   The image brings it along, but Podman ignores that for images in the OCI format, so it has to be set there again.
-- **`MAX_CONNECTIONS`**, optional: how many devices can be connected at once, 1000 if not set. Up to 256 kB can wait in
-  memory for each.
+- **`MAX_CONNECTIONS`:** how many devices can be connected at once, such as 1000. Up to 256 kB can wait in memory for
+  each.
 
 Limits for each internet address, where IPv6 addresses count together by their first 64 bits: 40 devices at once; 60
-new connections, then one per second; 4 MB passed on, then 64 kB per second. The app waits longer after each failed
-attempt, up to a minute. Somebody with very many addresses can still use up all connections.
+new connections, then one per second; 4 MB of messages, then 64 kB per second. Every message counts, with at least 512
+bytes, and one to several devices counts once for each of them. The app waits longer after each failed attempt, up to a
+minute. Somebody with very many addresses can still use up all connections.
 
 The image is `ghcr.io/janlucaklees/yuzukam`. `latest` always is the newest one. To decide yourself when a new version
 runs, name the hash of an image instead, in Docker as in Podman: `ghcr.io/janlucaklees/yuzukam@sha256:…`. This command
@@ -208,4 +206,4 @@ please refer to the [NOTICE.md](./NOTICE.md) file.
 ---
 
 **Yuzukam** is a baby monitor for privacy-conscious parents. It gives old devices a second life, and what they see
-stays at home.
+stays in the family.
