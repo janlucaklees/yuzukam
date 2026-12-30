@@ -1,7 +1,7 @@
 # Families: one server for everybody
 
 Asked for by JLK on 2026-12-26: Yuzukam stays a web app, one central server hosts it for all, the video
-goes directly between the devices and never leaves the home network, and devices that were paired once stay
+goes directly between the devices and never leaves the home network (no longer checked since 2026-12-30), and devices that were paired once stay
 paired.
 
 ## Goal
@@ -52,12 +52,11 @@ internet.
 - **Whose device it is:** each device has a random key that only it and the server know, and its id is a hash of it. So no
   other device, not even of the family, can take its place on the server. When the app is open twice on a device, the
   newer page is connected; the older one asks now and then, and is let in only once the newer one is gone.
-- **Only in the home network:** the app hands out and accepts only addresses of private networks and the
+- **Only local addresses are named:** the app hands out and accepts only addresses of private networks and the
   `.local` names of browsers. Descriptions carry no addresses at all; they are sent one by one, where each can be
-  checked as a whole. Browsers also use addresses nobody has named, so the app then reads from the browser which way
-  the connection takes, once a second. Until one of the two devices has proven that it is local, nothing is sent.
-  A device whose own report speaks against that does not go by the word of the other.
-  Why this way: `docs/research/local-routes.md`.
+  checked as a whole. Browsers also use addresses nobody has named, so this is no proof that a connection stays at
+  home. Until 2026-12-30 the app checked that as well. JLK had it removed: what keeps the connection private is the
+  encryption, and the check refused connections at home. More: `docs/research/local-routes.md`.
 - **Limits of the server:** all are counted for each internet address and outlast a connection. In a flood that is
   what keeps the others connected. What the system holds for ended connections is not counted; the memory limit of
   the container and its restart are the backstop.
@@ -74,10 +73,8 @@ internet.
   interrupt, but not listen in.
 - Someone who has the pairing code can answer a new device before the real one does, and take it into another
   family. The numbers show it, but nothing forces a look.
-- "Local" is not always "home": hotels and some providers have networks like that as well. The proof of one device is
-  enough for both, unless the other one sees a public address itself. A device that can't tell believes the other, so
-  a changed app on a device of the family could confirm falsely.
-- A VPN into the home network counts as the home network.
+- Nothing makes sure that a connection stays at home. It can take a way through a hotel's network or a VPN, encrypted.
+  Who has a device of the family can watch wherever a connection to the camera comes about.
 - Finding each other needs the internet. A running picture goes on without it.
 
 ## What goes away

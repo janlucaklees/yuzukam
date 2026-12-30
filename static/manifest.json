@@ -1,7 +1,7 @@
 {
 	"name": "Yuzukam",
 	"short_name": "Yuzukam",
-	"description": "A baby monitor for the devices you already have. What it sees stays at home.",
+	"description": "A baby monitor for the devices you already have. What it sees goes straight from device to device.",
 
 	"display": "standalone",
 	"start_url": ".",

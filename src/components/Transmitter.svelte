@@ -5,7 +5,6 @@
 
 	import { m } from '$paraglide/messages';
 
-	import type { ConnectionState } from '$types/ConnectionState';
 	import type { DeviceDetails } from '$types/DeviceDetails';
 	import type { Peer } from '$types/Peer';
 
@@ -37,17 +36,13 @@
 		failed: 0,
 		disconnected: 5_000,
 		starting: 15_000,
-		// The other device may be back in the home network by then.
-		refused: 30_000,
 	};
 
 	//
 	// Globals
 	let channel: SignalingChannel | undefined;
 	let connection: PeerConnectionHandler | undefined;
-	let connectionState: ConnectionState | undefined = $state();
-	/** Stays until there is a connection that is not refused. */
-	let isRefused = $state(false);
+	let connectionState: RTCPeerConnectionState | undefined = $state();
 	let restartCount = $state(0);
 	const isReachable = $derived(peer.isReachable);
 
@@ -66,8 +61,6 @@
 
 		connection.on('connectionstatechange', (newState) => {
 			connectionState = newState;
-			isRefused =
-				newState === 'refused' || (isRefused && newState !== 'connected');
 		});
 
 		// Not in an onDestroy: that takes effect only after everything above it has run, and an effect that
@@ -104,10 +97,10 @@
 		return (): void => clearTimeout(timeout);
 	});
 
-	function toPhase(state: ConnectionState | undefined): keyof typeof PATIENCE {
-		return state === 'failed' || state === 'disconnected' || state === 'refused'
-			? state
-			: 'starting';
+	function toPhase(
+		state: RTCPeerConnectionState | undefined,
+	): keyof typeof PATIENCE {
+		return state === 'failed' || state === 'disconnected' ? state : 'starting';
 	}
 
 	function startOver(): void {
@@ -122,11 +115,7 @@
 >
 	<ConnectionStateIndicator state={connectionState} />
 
-	{#if isRefused}
-		<span data-testid="route-refused" role="alert">{m.route_refused()}</span>
-	{:else}
-		{peer.details ? m.watching({ name: peer.details.name }) : m.connecting()}
-	{/if}
+	{peer.details ? m.watching({ name: peer.details.name }) : m.connecting()}
 </div>
 
 <style>

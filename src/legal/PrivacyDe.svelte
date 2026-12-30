@@ -47,10 +47,9 @@
 <h2>Was nur deine Geräte sehen</h2>
 <p>
 	Bild, Ton, die Namen deiner Geräte und ihr Akkustand gehen verschlüsselt und
-	direkt von Gerät zu Gerät, nur innerhalb deines Netzes. Die Adressen deiner
-	Geräte in diesem Netz tauschen sie über den Server aus, aber so verschlüsselt,
-	dass er sie nicht lesen kann. Ich habe auf nichts davon Zugriff. Aufgezeichnet
-	wird nichts.
+	direkt von Gerät zu Gerät. Die Adressen deiner Geräte in deinem Netz tauschen
+	sie über den Server aus, aber so verschlüsselt, dass er sie nicht lesen kann.
+	Ich habe auf nichts davon Zugriff. Aufgezeichnet wird nichts.
 </p>
 <p class="notice">
 	Yuzukam hört und sieht jeden im Raum. Sag bitte allen Bescheid, zum Beispiel
@@ -124,4 +123,4 @@
 	dich gibt es nicht.
 </p>
 
-<p>Stand: 26. Dezember 2026</p>
+<p>Stand: 30. Dezember 2026</p>

@@ -47,9 +47,9 @@
 <h2>What only your devices see</h2>
 <p>
 	Picture, sound, the names of your devices and their battery level go encrypted
-	and straight from device to device, only within your network. Your devices
-	exchange their addresses in this network over the server, but encrypted so
-	that it can't read them. I have no access to any of this. Nothing is recorded.
+	and straight from device to device. Your devices exchange their addresses in
+	your network over the server, but encrypted so that it can't read them. I have
+	no access to any of this. Nothing is recorded.
 </p>
 <p class="notice">
 	Yuzukam hears and sees everyone in the room. Please tell them, the babysitter
@@ -119,4 +119,4 @@
 	about you.
 </p>
 
-<p>As of 26 December 2026</p>
+<p>As of 30 December 2026</p>

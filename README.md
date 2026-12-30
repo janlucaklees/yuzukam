@@ -12,7 +12,7 @@ Yuzukam turns devices you already have into a baby monitor. An old laptop next t
 shows the picture. You open the same web page on both and pair them once.
 
 One server delivers the app for everybody and introduces your devices to each other. Picture and sound go
-directly from device to device and never leave your home network.
+directly from device to device, encrypted, and never over the server.
 
 ## Getting started
 
@@ -35,12 +35,10 @@ the devices find each other again by themselves.
 
 ## How it stays private
 
-**Picture and sound stay at home.** They go straight from one device to the other over WebRTC, encrypted, and never
-over the server. Yuzukam hands out and accepts only addresses of local networks. Once two devices are connected, it
-also looks at the way the connection really takes. Before one of the two has confirmed that it stays in the local
-network, no picture, no sound and no name is sent, and if that changes later, the connection ends within about a
-second. Both devices then say why. This also means that you can't watch from elsewhere.
-([How a page can tell](docs/research/local-routes.md))
+**Picture and sound go straight from one device to the other,** over WebRTC, encrypted, and never over the server. Only
+devices of your family can take part, in whatever network they are. The devices tell each other only addresses of local
+networks, so they normally find each other only within the same one. Yuzukam doesn't check which way the connection then
+takes: what keeps it private is the encryption. ([Why](docs/research/local-routes.md))
 
 **The server only introduces your devices to each other.** It delivers the web page and passes on the few messages
 with which two devices find each other. Everything else, such as the name and the battery level of a device, goes
@@ -80,12 +78,10 @@ The privacy notice is in the app, linked from the first page and from the settin
 - A browser that deletes the data of the page forgets the pairing. Safari may do so when you haven't opened Yuzukam
   for a week; adding it to the home screen should prevent that. Then pair the device again.
 - Without internet your devices can't find each other. A picture that is already running goes on.
-- Yuzukam can tell that a connection stays in a local network, but not that this network is your home. In a hotel, or
-  where a provider puts several customers into one network, the picture can travel through that network, encrypted.
-- A device that is connected to your home by VPN counts as being at home.
-- Some networks keep devices apart from each other, mostly guest networks. No picture gets through there. The same is
-  true where devices can't look each other up by name (mDNS), and where something between them translates
-  addresses, such as a second router. Yuzukam used to work in some of these networks.
+- Yuzukam doesn't make sure that the connection stays in your home. In a hotel, or where a provider puts several
+  customers into one network, the picture can travel through that network, encrypted. The same goes for a VPN.
+- Some networks keep devices apart from each other, mostly guest networks. No picture gets through there. It can also
+  fail where something between the devices translates addresses, such as a second router.
 - When you pair a device, someone who has seen the code can answer it first and take it into a family of their own,
   and then watch through it. The devices you already have stay safe. So compare the numbers: if the first device
   shows none, or another one, leave the family on the new device and start over.
@@ -210,4 +206,4 @@ please refer to the [NOTICE.md](./NOTICE.md) file.
 ---
 
 **Yuzukam** is a baby monitor for privacy-conscious parents. It gives old devices a second life, and what they see
-stays at home.
+stays in the family.
