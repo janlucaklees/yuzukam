@@ -16,6 +16,7 @@ import {
 } from '../../support/devices';
 import { Family, FAMILY, OTHER_FAMILY, toDeviceId } from '../../support/family';
 import { expectMovingPicture } from '../../support/media';
+import { Line } from '../../support/outages';
 import { codeOn, inviteFromSettings, letIn, scan } from '../../support/pairing';
 import { Client } from '../../support/server';
 
@@ -43,6 +44,35 @@ function storedBy(page: Page): Promise<string[]> {
 			...secrets.map(String),
 		].filter((name) => !name.startsWith('sveltekit:'));
 	});
+}
+
+/** A client that knows the code, and shows its key as someone has to for being asked about. */
+async function askToJoin(
+	code: string,
+	spell = (key: string): string => key,
+): Promise<Client> {
+	const guest = new Client({ family: await Family.fromPairingCode(code) });
+	await guest.expectMessage({ subject: 'connection-confirmed' });
+	const { publicKey } = await crypto.subtle.generateKey(
+		{ name: 'ECDH', namedCurve: 'P-256' },
+		false,
+		['deriveBits'],
+	);
+	const key = await crypto.subtle.exportKey('raw', publicKey);
+	const hash = await crypto.subtle.digest('SHA-256', key);
+
+	guest.send('all', 'join-request', {
+		commitment: Buffer.from(hash).toString('base64'),
+	});
+	await guest.expectMessage({ subject: 'join-offer' });
+	const { sender } = guest.received.find(
+		({ subject }) => subject === 'join-offer',
+	)!;
+	guest.send(sender!, 'join-reveal', {
+		publicKey: spell(Buffer.from(key).toString('base64')),
+	});
+
+	return guest;
 }
 
 test.describe('Family', () => {
@@ -181,27 +211,8 @@ test.describe('Family', () => {
 	}) => {
 		const camera = await devices.openCamera('Nursery');
 		const code = await inviteFromSettings(camera.page);
-		const guest = new Client({ family: await Family.fromPairingCode(code) });
-		await guest.expectMessage({ subject: 'connection-confirmed' });
-		const { publicKey } = await crypto.subtle.generateKey(
-			{ name: 'ECDH', namedCurve: 'P-256' },
-			false,
-			['deriveBits'],
-		);
-		const key = await crypto.subtle.exportKey('raw', publicKey);
-		const hash = await crypto.subtle.digest('SHA-256', key);
-
-		guest.send('all', 'join-request', {
-			commitment: Buffer.from(hash).toString('base64'),
-		});
-		await guest.expectMessage({ subject: 'join-offer' });
-		const { sender } = guest.received.find(
-			({ subject }) => subject === 'join-offer',
-		)!;
 		// The very key it had committed to, but as another text.
-		guest.send(sender!, 'join-reveal', {
-			publicKey: `${Buffer.from(key).toString('base64')} `,
-		});
+		const guest = await askToJoin(code, (key) => `${key} `);
 
 		await expect(
 			camera.page.getByTestId('family-invitation-declined'),
@@ -210,6 +221,66 @@ test.describe('Family', () => {
 		await guest.expectMessage({ subject: 'join-refusal' });
 		await guest.close();
 	});
+
+	for (const { answer, testId } of [
+		{ answer: 'yes', testId: 'family-let-in' },
+		{ answer: 'no', testId: 'family-keep-out' },
+	]) {
+		test(`K-19 a ${answer} that can't be sent lets nobody in`, async ({
+			devices,
+		}) => {
+			const line = new Line();
+			const camera = await devices.openCamera('Nursery', {
+				prepare: line.lay,
+			});
+			const code = await inviteFromSettings(camera.page);
+			const guest = await devices.openNewDevice({ family: null });
+			await guest.page.getByTestId('family-join').click();
+			await enterCode(guest.page, code);
+			await expect(camera.page.getByTestId(testId)).toBeVisible();
+
+			await line.takeDown();
+			await camera.page.getByTestId(testId).click();
+
+			await expect(
+				camera.page.getByTestId('family-invitation-declined'),
+			).toBeVisible();
+			await expect(
+				guest.page.getByTestId('pairing-code-problem'),
+			).toContainText('Nobody answers');
+			expect(await storedBy(guest.page)).not.toContain('secret');
+		});
+	}
+
+	for (const { what, leaves } of [
+		{ what: 'stays silent', leaves: false },
+		{ what: 'is gone', leaves: true },
+	]) {
+		test(`K-20 nobody claims to know about a device that ${what} after the answer`, async ({
+			devices,
+		}) => {
+			const camera = await devices.openCamera('Nursery');
+			const code = await inviteFromSettings(camera.page);
+			const guest = await askToJoin(code);
+
+			await camera.page.getByTestId('family-let-in').click();
+			await guest.expectMessage({ subject: 'join-answer' });
+			await expect(
+				camera.page.getByTestId('family-invitation-answering'),
+			).toBeVisible();
+			await expect(camera.page.getByTestId('family-let-in')).toHaveCount(0);
+			if (leaves) {
+				await guest.close();
+			}
+
+			await expect(
+				camera.page.getByTestId('family-invitation-unconfirmed'),
+			).toBeVisible({ timeout: leaves ? 5_000 : 15_000 });
+			await camera.page.getByTestId('family-invite-again').click();
+			expect(await codeOn(camera.page)).not.toBe(code);
+			await guest.close();
+		});
+	}
 
 	test('K-4 a link does nothing before someone agrees', async ({ devices }) => {
 		const stranger = await devices.openMonitor('Stranger', {

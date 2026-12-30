@@ -9,12 +9,20 @@ import SignalingSocket from '$lib/SignalingSocket';
 export const CODE_LIFETIME = 10 * 60 * 1000;
 /** How long a new device waits until the other one answers at all. */
 const PATIENCE = 15_000;
+/** How long the other one waits for the new device to confirm that it has the secret. */
+const CONFIRMATION_PATIENCE = 10_000;
 
 /** How it went for the new device. */
 type JoinResult =
 	| { outcome: 'accepted'; secret: Uint8Array<ArrayBuffer> }
 	| { outcome: 'declined' }
 	| { outcome: 'no-answer' };
+
+/**
+ * How it went for the device that lets the new one in. `unconfirmed`: the secret was sent, but whether it arrived
+ * is not known.
+ */
+type AdmissionResult = 'accepted' | 'declined' | 'unconfirmed';
 
 /** The new device, as the one that shows the code knows it. */
 type Guest = {
@@ -115,20 +123,47 @@ export class Invitation {
 		}
 	}
 
-	/** Lets the device in that shows the sign. Returns false when it is gone. */
-	public async accept(): Promise<boolean> {
+	/** Lets the device in that shows the sign. Settles once it is known whether it has got the secret. */
+	public async accept(): Promise<AdmissionResult> {
 		const { guest, socket } = this;
 		if (this.isClosed || !socket || !guest?.publicKey) {
-			return false;
+			return 'declined';
 		}
 
 		this.isClosed = true;
-		await socket.sendMessage(guest.id, 'join-answer', {
-			secret: await guest.handover.seal(guest.publicKey, this.secret),
+		const secret = await guest.handover.seal(guest.publicKey, this.secret);
+		const confirmation = this.waitForConfirmation(socket, guest);
+		// Without a connection the new device has given up already, so there is no point in sending it later.
+		const isSent = await socket.sendMessageNow(guest.id, 'join-answer', {
+			secret,
 		});
+		const result = isSent ? await confirmation : 'declined';
 		socket.close();
 
-		return true;
+		return result;
+	}
+
+	private waitForConfirmation(
+		socket: SignalingSocket,
+		guest: Guest,
+	): Promise<AdmissionResult> {
+		return new Promise((resolve) => {
+			const giveUp = (): void => resolve('unconfirmed');
+			setTimeout(giveUp, CONFIRMATION_PATIENCE);
+
+			socket.onMessage('join-received', ({ sender }) => {
+				if (sender === guest.id) {
+					resolve('accepted');
+				}
+			});
+			// Neither can bring a confirmation any more.
+			socket.on('close', giveUp);
+			socket.onMessage('client-disconnected', ({ payload: { uuid } }) => {
+				if (uuid === guest.id) {
+					giveUp();
+				}
+			});
+		});
 	}
 
 	/** Ends the invitation. A device that waits for an answer is told that it stays outside. */
@@ -202,7 +237,12 @@ export async function acceptInvitation(
 				isAnswered = true;
 				handover
 					.open(host.publicKey, secret)
-					.then((secret) => resolve({ outcome: 'accepted', secret }), giveUp);
+					.then(async (secret) => {
+						// Someone has let this device in, so it joins even if the other one never hears of it.
+						await socket.sendMessageNow(sender, 'join-received', {});
+						resolve({ outcome: 'accepted', secret });
+					})
+					.catch(giveUp);
 			}
 		});
 		socket.onMessage('join-refusal', ({ sender }) => {
@@ -224,4 +264,4 @@ export async function acceptInvitation(
 	}
 }
 
-export { type JoinResult };
+export { type AdmissionResult, type JoinResult };
