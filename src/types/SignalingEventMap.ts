@@ -33,7 +33,6 @@ interface SignalingEventMap {
 	introduction: Message<'introduction', Presence>;
 	description: Message<'description', RTCSessionDescriptionInit>;
 	icecandidate: Message<'icecandidate', RTCIceCandidateInit>;
-	/** The device could not make sure that the connection stays in the home network, and has ended it. */
 	presence: Message<'presence', Presence>;
 }
 

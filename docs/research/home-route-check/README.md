@@ -98,8 +98,8 @@ monitor in Chromium that gives out only a name:
 | ------------------- | ----------------- | ----------------------- | -------------- |
 | Firefox or Chromium | connects          | connects, after 1.6 sec | never connects |
 
-So the app works there today, because the camera names its real address. The README says it doesn't. In these homes
-the camera has no proof of its own and depends on the monitor's word.
+So the app worked there with the check, because the camera names its real address. In these homes the camera had no proof
+of its own and depended on the monitor's word.
 
 ## The approaches
 
