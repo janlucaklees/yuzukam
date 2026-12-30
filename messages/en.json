@@ -80,7 +80,6 @@
 	"own_picture": "You",
 	"watching": "{name} is watching",
 	"sound_blocked": "The sound is off! Tap to hear {name}",
-	"route_refused": "I can’t make sure that we are in the same home network, so I show nothing. Are both devices in the same Wi-Fi?",
 	"legal_privacy": "Privacy",
 	"legal_imprint": "Imprint"
 }

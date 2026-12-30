@@ -80,7 +80,6 @@
 	"own_picture": "Du",
 	"watching": "{name} schaut zu",
 	"sound_blocked": "Der Ton ist aus! Tipp hier, um {name} zu hören",
-	"route_refused": "Ich kann nicht sicher sagen, ob wir im selben Heimnetz sind. Darum zeige ich nichts. Sind beide Geräte im selben WLAN?",
 	"legal_privacy": "Datenschutz",
 	"legal_imprint": "Impressum"
 }

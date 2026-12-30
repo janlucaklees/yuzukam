@@ -1,9 +1,0 @@
-{"build":"now","connections":20,"first":9,"refusedOnce":0,"second":0,"refusedTwice":0,"odd":11,"lost":0}
-{"build":"two","connections":12,"first":12,"refusedOnce":0,"second":0,"refusedTwice":0,"odd":0,"lost":0}
-{"build":"two","connections":12,"first":12,"refusedOnce":0,"second":0,"refusedTwice":0,"odd":0,"lost":0}
-{"build":"two","connections":30,"first":30,"refusedOnce":0,"second":0,"refusedTwice":0,"odd":0,"lost":0}
-{"build":"three","connections":12,"first":12,"refusedOnce":0,"second":0,"refusedTwice":0,"odd":0,"lost":0}
-{"build":"three","connections":12,"first":12,"refusedOnce":0,"second":0,"refusedTwice":0,"odd":0,"lost":0}
-{"build":"three","connections":30,"first":30,"refusedOnce":0,"second":0,"refusedTwice":0,"odd":0,"lost":0}
-{"build":"gone","connections":10,"first":10,"refusedOnce":0,"second":0,"refusedTwice":0,"odd":0,"lost":0}
-{"build":"gone","connections":10,"first":10,"refusedOnce":0,"second":0,"refusedTwice":0,"odd":0,"lost":0}

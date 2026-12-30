@@ -24,7 +24,6 @@ const SUBJECTS = [
 	'presence',
 	'description',
 	'icecandidate',
-	'route-refused',
 	'join-request',
 	'join-offer',
 	'join-reveal',

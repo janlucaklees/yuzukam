@@ -1,5 +1,0 @@
-{"camera":"firefox","capturing":true,"camNamed":["172.16.48.2","2001:db8:77::2"],"seenByCamera":{"state":"connected","routes":[[{"t":"host","a":"2001:db8:77::2"},{"t":"prflx","a":null}]]}}
-{"camera":"firefox","capturing":false,"camNamed":["172.16.48.2","2001:db8:77::2"],"seenByCamera":{"state":"connected","routes":[[{"t":"host","a":"2001:db8:77::2"},{"t":"prflx","a":null}]]}}
-{"camera":"chromium","capturing":true,"camNamed":["172.16.48.2","2001:db8:77::2"],"seenByCamera":{"state":"connected","routes":[[{"t":"host","a":"2001:db8:77::2"},{"t":"prflx","a":""}]]}}
-{"camera":"chromium","capturing":false,"camNamed":["c0a5fcea-1bd2-449d-bb41-aeee12f3b8b4.local","40fb55f4-1d42-4232-9627-b61612da35bb.local"],"seenByCamera":{"state":"connected","routes":[[{"t":"host","a":""},{"t":"prflx","a":""}]]}}
-{"camera":"chromium","capturing":"permission only","camNamed":["172.16.48.2","2001:db8:77::2"],"seenByCamera":{"state":"connected","routes":[[{"t":"host","a":"2001:db8:77::2"},{"t":"prflx","a":""}]]}}
