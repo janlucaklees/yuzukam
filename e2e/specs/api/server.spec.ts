@@ -483,6 +483,34 @@ test.describe('Limits', () => {
 		});
 	}
 
+	// Frames of the protocol itself, which no page can send. The server's software answers them on its own.
+	for (const { title, opcode } of [
+		{ title: 'pings', opcode: 0x9 },
+		{ title: 'pongs nobody has asked for', opcode: 0xa },
+	]) {
+		test(`I-43 a client that floods the server with ${title} is disconnected`, async () => {
+			const socket = await connectWithoutReading(createDeviceKey());
+			const received: Buffer[] = [];
+			socket.on('data', (data: Buffer) => received.push(data));
+			const isClosed = new Promise((resolve) => socket.on('close', resolve));
+			socket.resume();
+
+			// Final frame, masked, empty.
+			const frame = [0x80 | opcode, 0x80, 0, 0, 0, 0];
+			socket.write(Buffer.from(Array(1000).fill(frame).flat()));
+
+			await Promise.race([
+				isClosed,
+				new Promise((resolve) => setTimeout(resolve, 5000)),
+			]);
+			socket.destroy();
+			// The frame that closes the connection names the code first.
+			const code = Buffer.alloc(2);
+			code.writeUInt16BE(4429);
+			expect(Buffer.concat(received).includes(code)).toBe(true);
+		});
+	}
+
 	test('I-42 two full families at one address can say that they are there', async ({
 		connect,
 	}) => {

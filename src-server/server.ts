@@ -88,6 +88,33 @@ function refuseMessages(ws: ServerWebSocket<ClientData>): void {
 	);
 }
 
+/**
+ * Counts what a client has sent, for its address and its connection, and ends the connection when it was too much.
+ * Returns whether to go on with it.
+ */
+function acceptMessage(
+	ws: ServerWebSocket<ClientData>,
+	message: string | Buffer,
+): boolean {
+	// First of all, so that nothing a client sends is free.
+	const isWithinLimit = addressLimits.allowsMessage(
+		ws.data.address,
+		Buffer.byteLength(message),
+	);
+
+	// One that was refused or replaced has nothing more to say.
+	if (rooms.find(ws.data.roomId, ws.data.uuid) !== ws) {
+		return false;
+	}
+
+	if (!isWithinLimit || !ws.data.messages.take()) {
+		refuseMessages(ws);
+		return false;
+	}
+
+	return true;
+}
+
 function announceDisconnect(ws: ServerWebSocket<ClientData>): void {
 	ws.publish(
 		toTopic(ws.data),
@@ -266,19 +293,7 @@ Bun.serve<ClientData>({
 			);
 		},
 		message(ws, rawMessage) {
-			// Comes first, so that nothing a client sends is free.
-			const isWithinLimit = addressLimits.allowsMessage(
-				ws.data.address,
-				Buffer.byteLength(rawMessage),
-			);
-
-			// One that was refused or replaced has nothing more to say.
-			if (rooms.find(ws.data.roomId, ws.data.uuid) !== ws) {
-				return;
-			}
-
-			if (!isWithinLimit || !ws.data.messages.take()) {
-				refuseMessages(ws);
+			if (!acceptMessage(ws, rawMessage)) {
 				return;
 			}
 
@@ -343,6 +358,14 @@ Bun.serve<ClientData>({
 			}
 
 			recipient.send(checkedMessage);
+		},
+		// Pings of the protocol itself, which Bun answers. The app sends none, but others can.
+		ping(ws, data) {
+			acceptMessage(ws, data);
+		},
+		// Mostly the answer of a browser when Bun asks a quiet connection whether it is still there.
+		pong(ws, data) {
+			acceptMessage(ws, data);
 		},
 		close(ws) {
 			connectionCount -= 1;
