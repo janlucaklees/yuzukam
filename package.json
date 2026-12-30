@@ -43,7 +43,7 @@
 		"tailwindcss": "^4.3.0",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.60.0",
-		"vite": "^8.1.7"
+		"vite": "^8.4.6"
 	},
 	"dependencies": {
 		"qr": "0.7.2",
