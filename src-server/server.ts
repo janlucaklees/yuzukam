@@ -20,11 +20,9 @@ import isOwnPage from './isOwnPage';
 import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
 import readSettings from './settings';
 
-const PORT = 3000;
-const PUBLIC_DIRECTORY = './public';
-/** Pages besides the app itself, which have an address without the ending of their file. */
-const PAGES = ['/privacy', '/imprint'];
-const SECURITY_HEADERS = createSecurityHeaders(PUBLIC_DIRECTORY);
+// The frontend server has 3000, see src-frontend/pages.ts.
+const PORT = 3001;
+const SECURITY_HEADERS = createSecurityHeaders('./public');
 
 // In bytes. Nothing the app requests has a body.
 const MAX_REQUEST_SIZE = 1024;
@@ -63,7 +61,7 @@ function toTopic({ roomId }: ClientData): string {
 }
 
 function respond(
-	body: string | Bun.BunFile | null,
+	body: string | null,
 	status = 200,
 	headers: Record<string, string> = {},
 ): Response {
@@ -218,15 +216,7 @@ Bun.serve<ClientData>({
 			return undefined;
 		}
 
-		if (url.pathname === '/' || url.pathname === '') {
-			return respond(Bun.file(`${PUBLIC_DIRECTORY}/index.html`));
-		}
-
-		if (PAGES.includes(url.pathname)) {
-			return respond(Bun.file(`${PUBLIC_DIRECTORY}${url.pathname}.html`));
-		}
-
-		return respond(Bun.file(`${PUBLIC_DIRECTORY}/${url.pathname}`));
+		return respond('Not found', 404);
 	},
 	error() {
 		return respond('Not found', 404);

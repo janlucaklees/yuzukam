@@ -1,11 +1,15 @@
 # Started by try.sh.
 services:
-  app:
+  server:
     build: ..
+    command: ['run', 'server.js']
     environment:
       # Only the proxy below reaches it, over a network of Docker.
       TRUSTED_PROXIES: '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'
       MAX_CONNECTIONS: '1000'
+
+  pages:
+    build: ..
 
   https:
     build:
@@ -15,7 +19,8 @@ services:
         RUN chown -R 1000:1000 /config /data
         USER 1000:1000
     depends_on:
-      - app
+      - server
+      - pages
     ports:
       - '${TRY_PORT:?start this through mise}:443'
     environment:
@@ -27,7 +32,11 @@ services:
       # Keeps the certificate, so that browsers warn about it only once.
       - certificates:/data
     healthcheck:
-      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://app:3000/']
+      test:
+        [
+          'CMD-SHELL',
+          'wget -q -O /dev/null http://server:3001/api/status && wget -q -O /dev/null http://pages:3000/',
+        ]
       interval: 1s
       timeout: 2s
       retries: 30
@@ -42,7 +51,8 @@ configs:
       }
       https://{$$ADDRESS} {
         tls internal
-        reverse_proxy app:3000
+        reverse_proxy /api/* server:3001
+        reverse_proxy pages:3000
       }
 
 volumes:

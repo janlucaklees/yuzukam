@@ -11,11 +11,35 @@ services:
       MAX_CONNECTIONS: '100'
     command: ['sh', '-c', 'while :; do bun run server.js; sleep 5; done']
 
-  tests:
-    build:
+  pages:
+    build: ..
+    user: '${HOST_UID}:${HOST_GID}'
+    init: true
+
+  # What a reverse proxy does outside. It shares the network of `app`, because only that address counts as a proxy.
+  door:
+    build: &tests
       context: .
       args:
         PLAYWRIGHT_VERSION: '${PLAYWRIGHT_VERSION:?start this through mise}'
+    user: '${HOST_UID}:${HOST_GID}'
+    network_mode: 'service:app'
+    init: true
+    command: ['node', 'support/door.ts']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/').then(({ ok }) => process.exit(ok ? 0 : 1))",
+        ]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  tests:
+    build: *tests
     user: '${HOST_UID}:${HOST_GID}'
     # Browsers give out camera and microphone only on a secure origin. Sharing the app's network
     # makes the app reachable as http://localhost:3000, which counts as one.

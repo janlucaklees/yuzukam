@@ -13,10 +13,11 @@ COPY ./messages ./messages
 COPY ./project.inlang ./project.inlang
 COPY ./scripts ./scripts
 COPY ./svelte.config.js ./tsconfig.json ./vite.config.ts ./
+COPY ./src-server ./src-server
+COPY ./src-frontend ./src-frontend
 RUN bun run build:frontend
 
 # Build the server
-COPY ./src-server ./src-server
 RUN bun run build:server
 
 
@@ -33,9 +34,11 @@ COPY --from=builder /usr/src/app/build/frontend/. /usr/src/app/public/.
 RUN chmod -R a=rX /usr/src/app
 
 USER yuzukam
-EXPOSE 3000
+EXPOSE 3000 3001
 
+# Only one of the two servers runs in a container, and either answer will do.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --start-interval=1s \
-	CMD ["wget", "-q", "-T", "2", "-O", "/dev/null", "http://127.0.0.1:3000/api/status"]
+	CMD ["sh", "-c", "wget -q -T 1 -O /dev/null http://127.0.0.1:3001/api/status || wget -q -T 1 -O /dev/null http://127.0.0.1:3000/"]
 
-CMD [ "run", "/usr/src/app/server.js" ]
+# The frontend. With `run server.js` instead, the same image is the backend.
+CMD [ "run", "/usr/src/app/pages.js" ]

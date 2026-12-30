@@ -3,6 +3,7 @@
 !bun.lock
 !src
 !src-server
+!src-frontend
 !static
 !messages
 !project.inlang

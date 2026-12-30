@@ -17,7 +17,7 @@
 		"dev:server": "bun run --watch ./src-server/server.ts",
 		"dev:frontend": "vite --host 0.0.0.0 dev",
 		"build:server": "bun build ./src-server/server.ts --outdir ./build/server --target bun --minify",
-		"build:frontend": "bun run check:messages && vite build",
+		"build:frontend": "bun run check:messages && vite build && bun build ./src-frontend/pages.ts --outdir ./build/server --target bun --minify",
 		"check:messages": "bun ./scripts/check-messages.ts",
 		"compile:messages": "paraglide-js compile --silent --project ./project.inlang --outdir ./src/paraglide"
 	},
