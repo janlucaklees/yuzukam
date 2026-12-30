@@ -1,15 +1,16 @@
-import { writable } from 'svelte/store';
+import { createSignal } from 'solid-js';
 
 import destroyStream from '$lib/destroyStream';
 
+const [mediaDevices, setMediaDevices] = createSignal<MediaDeviceInfo[]>([]);
 /** The cameras and microphones of this device, as far as they are known. */
-export const mediaDevices = writable<MediaDeviceInfo[]>([]);
+export { mediaDevices };
 
 /** Needs the permission to use camera and microphone. */
 export async function loadMediaDevices(): Promise<void> {
 	const devices = await navigator.mediaDevices.enumerateDevices();
 
-	mediaDevices.set(areHidden(devices) ? await revealDevices(devices) : devices);
+	setMediaDevices(areHidden(devices) ? await revealDevices(devices) : devices);
 }
 
 // Until a page has used camera and microphone once, some browsers (Firefox) only tell that there are

@@ -1,4 +1,4 @@
-import { get, writable } from 'svelte/store';
+import { createSignal } from 'solid-js';
 
 import { forgetDevice } from '$lib/family/device';
 import {
@@ -17,15 +17,16 @@ type Family = {
 };
 
 /** The family this device belongs to, `null` without one, and `undefined` until that is known. */
-export const family = writable<Family | null | undefined>(undefined);
+const [family, setFamily] = createSignal<Family | null | undefined>(undefined);
+export { family };
 
 async function enter(secret: Uint8Array<ArrayBuffer>): Promise<void> {
-	family.set({ secret, room: await RoomSecrets.fromSecret(secret) });
+	setFamily({ secret, room: await RoomSecrets.fromSecret(secret) });
 }
 
 /** Finds out which family this device belongs to, unless that is known. */
 export async function recallFamily(): Promise<void> {
-	if (get(family) !== undefined) {
+	if (family() !== undefined) {
 		return;
 	}
 
@@ -35,7 +36,7 @@ export async function recallFamily(): Promise<void> {
 		return null;
 	});
 	if (secret === null) {
-		family.set(null);
+		setFamily(null);
 		return;
 	}
 
@@ -45,7 +46,7 @@ export async function recallFamily(): Promise<void> {
 export async function joinFamily(
 	secret: Uint8Array<ArrayBuffer>,
 ): Promise<void> {
-	if (get(family)) {
+	if (family()) {
 		forgetDevice();
 	}
 

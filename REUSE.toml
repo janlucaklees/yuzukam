@@ -6,3 +6,9 @@ path = "**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2025 Jan-Luca Klees <email@janlucaklees.de>"
 SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+
+[[annotations]]
+path = "src/components/icons/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2015-present Ionic (http://ionic.io/)"
+SPDX-License-Identifier = "MIT"

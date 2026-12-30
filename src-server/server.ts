@@ -15,14 +15,13 @@ import {
 import AddressLimits from './AddressLimits';
 import Allowance from './Allowance';
 import Rooms from './Rooms';
-import createSecurityHeaders from './securityHeaders';
+import SECURITY_HEADERS from './securityHeaders';
 import isOwnPage from './isOwnPage';
 import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
 import readSettings from './settings';
 
 // The frontend server has 3000, see src-frontend/pages.ts.
 const PORT = 3001;
-const SECURITY_HEADERS = createSecurityHeaders('./public');
 
 // In bytes. Nothing the app requests has a body.
 const MAX_REQUEST_SIZE = 1024;

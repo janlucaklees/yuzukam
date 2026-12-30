@@ -1,48 +1,17 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-/**
- * SvelteKit starts the app with a script inside the page. A browser only runs it if the rules name
- * its hash, which changes with every build.
- */
-function hashInlineScripts(directory: string): string[] {
-	// The development server serves the pages itself.
-	if (!existsSync(directory)) {
-		return [];
-	}
-
-	return readdirSync(directory)
-		.filter((file) => file.endsWith('.html'))
-		.flatMap((file) => [
-			...readFileSync(join(directory, file), 'utf8').matchAll(
-				/<script>(.*?)<\/script>/gs,
-			),
-		])
-		.map(
-			([, script]) =>
-				`'sha256-${new Bun.CryptoHasher('sha256').update(script).digest('base64')}'`,
-		);
-}
-
-/** The rules a browser has to follow with everything this server sends. */
-export default function createSecurityHeaders(
-	publicDirectory: string,
-): Record<string, string> {
-	const policy = [
+/** The rules a browser has to follow with everything the two servers send. */
+const SECURITY_HEADERS: Record<string, string> = {
+	'Content-Security-Policy': [
 		"default-src 'self'",
-		["script-src 'self'", ...hashInlineScripts(publicDirectory)].join(' '),
-		// Svelte's transitions and some of the icons set styles on single elements.
-		"style-src 'self' 'unsafe-inline'",
+		"script-src 'self'",
+		"style-src 'self'",
 		"object-src 'none'",
 		"base-uri 'none'",
 		"form-action 'none'",
 		"frame-ancestors 'none'",
-	];
+	].join('; '),
+	'Permissions-Policy': 'camera=(self), microphone=(self)',
+	'X-Content-Type-Options': 'nosniff',
+	'Referrer-Policy': 'no-referrer',
+};
 
-	return {
-		'Content-Security-Policy': policy.join('; '),
-		'Permissions-Policy': 'camera=(self), microphone=(self)',
-		'X-Content-Type-Options': 'nosniff',
-		'Referrer-Policy': 'no-referrer',
-	};
-}
+export default SECURITY_HEADERS;

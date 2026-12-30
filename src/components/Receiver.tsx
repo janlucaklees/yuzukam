@@ -1,0 +1,163 @@
+import type { JSX } from '@solidjs/web';
+import {
+	createEffect,
+	createMemo,
+	createSignal,
+	onCleanup,
+	Show,
+	untrack,
+	useContext,
+} from 'solid-js';
+
+import { DetailsContext, PeersContext, SocketContext } from '../contexts';
+
+import { m } from '$paraglide/messages';
+
+import type { Peer } from '$types/Peer';
+
+import createListener from '$lib/createListener';
+import PeerConnectionHandler from '$lib/PeerConnectionHandler';
+import { isAudible, setAudible } from '$lib/audibleCameras';
+
+import ContractOutline from '$components/icons/ContractOutline';
+import ExpandOutline from '$components/icons/ExpandOutline';
+import VolumeHigh from '$components/icons/VolumeHigh';
+import VolumeMute from '$components/icons/VolumeMute';
+import BatteryIndicator from '$components/BatteryIndicator';
+import ToggleButtonIcon from '$components/ToggleButtonIcon';
+import ConnectionStateIndicator from '$components/ConnectionStateIndicator';
+import Screen from './Screen';
+
+interface Props {
+	/** Always the same device. */
+	peer: Peer;
+}
+
+export default function Receiver(props: Props): JSX.Element {
+	const socket = useContext(SocketContext);
+	const peers = useContext(PeersContext);
+	const ownDetails = useContext(DetailsContext);
+
+	const uuid = untrack(() => props.peer.uuid);
+
+	const [connectionState, setConnectionState] =
+		createSignal<RTCPeerConnectionState>();
+	const [remoteStream, setRemoteStream] = createSignal<MediaStream>();
+	const [isSoundOn, setIsSoundOn] = createSignal(isAudible(uuid));
+	const [isSoundBlocked, setIsSoundBlocked] = createSignal(false);
+	const isMuted = createMemo(() => !isSoundOn() || isSoundBlocked());
+
+	let screen: HTMLElement | undefined;
+	const [isFullscreen, setIsFullscreen] = createSignal(false);
+	createListener(document, 'fullscreenchange', () =>
+		setIsFullscreen(document.fullscreenElement === screen),
+	);
+
+	const channel = socket.createChannel(uuid);
+	const connection = new PeerConnectionHandler(channel, untrack(ownDetails));
+	onCleanup(() => {
+		connection.close();
+		channel.close();
+	});
+
+	connection.on('stream', (stream) => setRemoteStream(stream));
+	connection.on('details', (details) => peers.update(uuid, { details }));
+	connection.on('connectionstatechange', (newState) =>
+		setConnectionState(newState),
+	);
+	connection.setToReceive();
+
+	createEffect(ownDetails, (details) => connection.setDetails(details), {
+		defer: true,
+	});
+
+	// A running connection goes on without the server. Once it is lost too, the camera is gone; it says so
+	// itself when it is back.
+	const isGone = createMemo(
+		() => !props.peer.isReachable && connectionState() !== 'connected',
+	);
+	createEffect(isGone, (isGone) => {
+		if (isGone) {
+			peers.delete(uuid);
+		}
+	});
+
+	function toggleAudio(isEnabled: boolean): void {
+		setIsSoundOn(isEnabled);
+		setIsSoundBlocked(false);
+
+		setAudible(uuid, isEnabled);
+	}
+
+	function toggleFullscreen(isEnabled: boolean): void {
+		const change = isEnabled
+			? screen?.requestFullscreen()
+			: document.exitFullscreen();
+
+		change?.catch((error: unknown) => console.error(error));
+	}
+
+	return (
+		<Screen
+			testId={`remote-screen-${uuid}`}
+			stream={remoteStream()}
+			ref={(element) => {
+				screen = element;
+			}}
+			muted={isMuted()}
+			onSoundBlocked={() => setIsSoundBlocked(true)}
+			info={
+				<>
+					<ConnectionStateIndicator state={connectionState()} />
+					{props.peer.details?.name ?? m.connecting()}
+					<Show when={props.peer.details?.batteryStatus}>
+						{(batteryStatus) => (
+							<BatteryIndicator
+								level={batteryStatus().level}
+								isCharging={batteryStatus().isCharging}
+							/>
+						)}
+					</Show>
+				</>
+			}
+			controls={
+				<>
+					<ToggleButtonIcon
+						testId="toggle-sound"
+						isEnabled={!isMuted()}
+						onToggle={toggleAudio}
+						iconEnabled={VolumeHigh}
+						iconDisabled={VolumeMute}
+						size={18}
+					/>
+					{/* Phones like the iPhone can't show just a part of the page in fullscreen. */}
+					<Show when={document.fullscreenEnabled}>
+						<ToggleButtonIcon
+							testId="toggle-fullscreen"
+							isEnabled={isFullscreen()}
+							onToggle={toggleFullscreen}
+							iconEnabled={ContractOutline}
+							iconDisabled={ExpandOutline}
+							size={18}
+						/>
+					</Show>
+				</>
+			}
+			notice={
+				<Show when={isSoundBlocked()}>
+					<button
+						type="button"
+						data-testid="sound-blocked"
+						onClick={() => toggleAudio(true)}
+						class="flex cursor-pointer items-center gap-3 rounded-xl bg-yellow-200 px-6 py-4 text-2xl"
+					>
+						<VolumeMute size={32} />
+						{m.sound_blocked({
+							name: props.peer.details?.name ?? m.unknown_device(),
+						})}
+					</button>
+				</Show>
+			}
+		/>
+	);
+}

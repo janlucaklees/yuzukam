@@ -3,7 +3,7 @@
 A privacy-first baby monitor that runs in the browser. Nothing to install, nothing to host, no account.
 
 <p align="center">
-<img src="static/mockup/mockup.png" alt="A mockup illustration showing a laptop and a smartphone side by side. The laptop screen displays a cute baby wrapped in a blanket with a yuzu fruit for a head, labeled 'You' with the text 'Papa is watching' below. The smartphone shows the same baby image, labeled 'Yuzu-chan'. Above the laptop is the text 'Put this next to your child,' and above the phone is the text 'Keep watch on your phone,' with arrows pointing to each device.">
+<img src="scripts/mockup/mockup.png" alt="A mockup illustration showing a laptop and a smartphone side by side. The laptop screen displays a cute baby wrapped in a blanket with a yuzu fruit for a head, labeled 'You' with the text 'Papa is watching' below. The smartphone shows the same baby image, labeled 'Yuzu-chan'. Above the laptop is the text 'Put this next to your child,' and above the phone is the text 'Keep watch on your phone,' with arrows pointing to each device.">
 </p>
 
 ## About
@@ -215,7 +215,7 @@ text has several lines, the app shows one of them at random. A build fails when 
 or when the Japanese font lacks a character. For the latter, run `mise run font:japanese`.
 
 To add a language, add its file, name it in `project.inlang/settings.json`, and add it to the choice in
-`src/components/Settings.svelte`.
+`src/components/Settings.tsx`.
 
 ## Tests
 

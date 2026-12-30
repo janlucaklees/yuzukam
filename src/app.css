@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import './japanese-font.css';
 
+/* A phone that lies on its side. */
+@custom-variant flat (@media screen and (orientation: landscape) and (max-height: 768px));
+
 /* Self-hosted so the app never contacts a third party (no Google Fonts). */
 @font-face {
 	font-family: 'Chewy';
@@ -43,4 +46,38 @@
 
 body {
 	background-color: #fcfaf2;
+}
+
+/* Long texts to be read, so not in the playful font of the app. */
+.legal {
+	@apply leading-relaxed;
+	font-family: system-ui, sans-serif;
+
+	h1 {
+		@apply mb-4 text-3xl font-bold;
+	}
+
+	h2 {
+		@apply mt-8 mb-2 text-xl font-bold;
+	}
+
+	p {
+		@apply my-3;
+	}
+
+	ul {
+		@apply my-3 list-disc pl-6;
+	}
+
+	li {
+		@apply my-1;
+	}
+
+	a {
+		@apply underline;
+	}
+
+	.notice {
+		@apply my-4 rounded-xl bg-yellow-200 px-4 py-3;
+	}
 }

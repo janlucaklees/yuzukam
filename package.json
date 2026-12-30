@@ -15,9 +15,9 @@
 	],
 	"scripts": {
 		"dev:server": "bun run --watch ./src-server/server.ts",
-		"dev:frontend": "vite --host 0.0.0.0 dev",
+		"dev:frontend": "vite --host 0.0.0.0",
 		"build:server": "bun build ./src-server/server.ts --outdir ./build/server --target bun --minify",
-		"build:frontend": "bun run check:messages && vite build && bun build ./src-frontend/pages.ts --outdir ./build/server --target bun --minify",
+		"build:frontend": "bun run check:messages && vite build && bun ./scripts/build-service-worker.ts && bun build ./src-frontend/pages.ts --outdir ./build/server --target bun --minify",
 		"check:messages": "bun ./scripts/check-messages.ts",
 		"compile:messages": "paraglide-js compile --silent --project ./project.inlang --outdir ./src/paraglide"
 	},
@@ -26,28 +26,22 @@
 		"@eslint/js": "^10.0.1",
 		"@inlang/paraglide-js": "^3.5.1",
 		"@inlang/plugin-message-format": "^4.6.4",
-		"@sveltejs/adapter-auto": "^7.0.1",
-		"@sveltejs/adapter-static": "^3.0.10",
-		"@sveltejs/kit": "^2.70.4",
-		"@sveltejs/vite-plugin-svelte": "^7.1.2",
+		"@solidjs/vite-plugin": "3.0.1",
 		"@tailwindcss/vite": "^4.3.0",
 		"@types/bun": "^1.5.0",
 		"eslint": "^10.4.1",
 		"eslint-config-prettier": "^10.1.8",
-		"eslint-plugin-svelte": "^3.19.0",
+		"eslint-plugin-solid": "0.20.1",
 		"globals": "^17.6.0",
 		"prettier": "^3.8.3",
-		"prettier-plugin-svelte": "^4.0.1",
-		"svelte": "^5.56.0",
-		"svelte-check": "^4.4.8",
 		"tailwindcss": "^4.3.0",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.60.0",
 		"vite": "^8.1.7"
 	},
 	"dependencies": {
+		"@solidjs/web": "2.0.6",
 		"qr": "0.7.2",
-		"sass": "^1.100.0",
-		"svelte-ionicons": "^3.0.1"
+		"solid-js": "2.0.6"
 	}
 }

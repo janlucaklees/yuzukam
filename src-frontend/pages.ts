@@ -1,16 +1,26 @@
-import createSecurityHeaders from '../src-server/securityHeaders';
+import SECURITY_HEADERS from '../src-server/securityHeaders';
 
 const PORT = 3000;
 const PUBLIC_DIRECTORY = './public';
-/** Pages besides the app itself, which have an address without the ending of their file. */
-const PAGES = ['/privacy', '/imprint'];
-const SECURITY_HEADERS = createSecurityHeaders(PUBLIC_DIRECTORY);
+
+/** Built from src/entry-server.tsx. */
+type Renderer = { fetch: (request: Request) => Promise<Response> };
+const RENDERER = new URL('./renderer/server.js', import.meta.url).href;
+const { default: renderer } = (await import(RENDERER)) as { default: Renderer };
+
+/** Everything that is rendered, with the headers of its own. */
+const PAGES: Record<string, Record<string, string>> = {
+	'/': {},
+	// In the language the browser asks for.
+	'/privacy': { Vary: 'Accept-Language' },
+	'/imprint': { Vary: 'Accept-Language' },
+};
 
 // In bytes. Nothing this server delivers is asked for with a body.
 const MAX_REQUEST_SIZE = 1024;
 
 function respond(
-	body: string | Bun.BunFile,
+	body: BodyInit | null,
 	status = 200,
 	headers: Record<string, string> = {},
 ): Response {
@@ -26,19 +36,19 @@ Bun.serve({
 	port: PORT,
 	hostname: '0.0.0.0',
 	maxRequestBodySize: MAX_REQUEST_SIZE,
-	fetch(req) {
+	async fetch(req) {
 		if (req.method !== 'GET' && req.method !== 'HEAD') {
 			return respond('Method not allowed', 405, { Allow: 'GET, HEAD' });
 		}
 
 		const { pathname } = new URL(req.url);
 
-		if (pathname === '/') {
-			return respond(Bun.file(`${PUBLIC_DIRECTORY}/index.html`));
-		}
-
-		if (PAGES.includes(pathname)) {
-			return respond(Bun.file(`${PUBLIC_DIRECTORY}${pathname}.html`));
+		if (Object.hasOwn(PAGES, pathname)) {
+			const page = await renderer.fetch(req);
+			return respond(page.body, page.status, {
+				'Content-Type': 'text/html;charset=utf-8',
+				...PAGES[pathname],
+			});
 		}
 
 		return respond(Bun.file(`${PUBLIC_DIRECTORY}/${pathname}`));

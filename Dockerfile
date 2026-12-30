@@ -1,4 +1,5 @@
-FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS builder
+# Not Alpine, because the compiler of Solid doesn't run there.
+FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS builder
 
 WORKDIR /usr/src/app
 
@@ -12,7 +13,7 @@ COPY ./static ./static
 COPY ./messages ./messages
 COPY ./project.inlang ./project.inlang
 COPY ./scripts ./scripts
-COPY ./svelte.config.js ./tsconfig.json ./vite.config.ts ./
+COPY ./tsconfig.json ./vite.config.ts ./
 COPY ./src-server ./src-server
 COPY ./src-frontend ./src-frontend
 RUN bun run build:frontend
@@ -30,7 +31,8 @@ RUN addgroup -S yuzukam && adduser -S yuzukam -G yuzukam
 
 # The files belong to root, so that the server can't change what it delivers.
 COPY --from=builder /usr/src/app/build/server/.   /usr/src/app/.
-COPY --from=builder /usr/src/app/build/frontend/. /usr/src/app/public/.
+COPY --from=builder /usr/src/app/dist/server/.  /usr/src/app/renderer/.
+COPY --from=builder /usr/src/app/dist/client/.  /usr/src/app/public/.
 RUN chmod -R a=rX /usr/src/app
 
 USER yuzukam

@@ -1,6 +1,5 @@
 {
 	"useTabs": true,
 	"singleQuote": true,
-	"semi": true,
-	"plugins": ["prettier-plugin-svelte"]
+	"semi": true
 }
