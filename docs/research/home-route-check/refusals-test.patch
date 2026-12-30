@@ -1,0 +1,125 @@
+--- /dev/null
++++ b/e2e/specs/firefox/measure.spec.ts
+@@ -0,0 +1,75 @@
++import { chromium, type Page } from '@playwright/test';
++import { openDevice, screenOf, test, watcherOf } from '../../support/devices';
++
++const WITH_PERMISSION = process.env.WITH_PERMISSION === '1';
++
++async function spy(context: import('@playwright/test').BrowserContext) {
++	await context.addInitScript(() => {
++		const all: RTCPeerConnection[] = [];
++		const seen: string[][] = [];
++		Object.assign(window, { all, seen });
++		window.RTCPeerConnection = class extends RTCPeerConnection {
++			constructor(c?: RTCConfiguration) {
++				super(c);
++				all.push(this);
++				seen.push([]);
++			}
++			async getStats(): Promise<RTCStatsReport> {
++				const report = await super.getStats();
++				const e: any[] = [];
++				report.forEach((x: any) => e.push(x));
++				const pairs = e.filter((x) => x.type === 'candidate-pair' && (x.selected || e.some((t) => t.type === 'transport' && t.selectedCandidatePairId === x.id)));
++				seen[all.indexOf(this)].push(pairs.map((p) => [p.localCandidateId, p.remoteCandidateId].map((id) => { const c = e.find((x) => x.id === id); return `${c?.candidateType}/${c?.address ?? '-'}`; }).join('>')).join('|') || 'none');
++				return report;
++			}
++		} as any;
++	});
++}
++const seenBy = (page: Page) => page.evaluate(() => (window as any).seen as string[][]);
++
++const AT_ONCE = Number(process.env.AT_ONCE ?? 1);
++
++test('measure', async ({ browser }) => {
++	test.setTimeout(3_000_000);
++	const args = ['--use-fake-device-for-media-stream=device-count=3'];
++	const other = process.env.APART === '1'
++		? await chromium.connect('ws://remote:4444/', { headers: { 'x-playwright-launch-options': JSON.stringify({ channel: 'chromium', args }) } })
++		: await chromium.launch({ channel: 'chromium', args });
++	const n = { connections: 0, first: 0, refusedOnce: 0, second: 0, refusedTwice: 0, odd: 0, lost: 0 };
++	const until = Date.now() + Number(process.env.SECONDS ?? 60) * 1000;
++	for (let i = 0; Date.now() < until; i++) {
++		const camera = await openDevice(browser, 'camera', 'Nursery', { prepare: spy });
++		await camera.page.getByTestId('local-screen').getByTestId('screen-video').waitFor({ timeout: 60_000 });
++		await Promise.all(Array.from({ length: AT_ONCE }, async () => {
++			const monitor = await openDevice(other, 'monitor', 'Kitchen', { prepare: spy, permissions: WITH_PERMISSION ? ['camera', 'microphone'] : [] });
++			const screen = screenOf(monitor, camera);
++			await screen.waitFor({ timeout: 60_000 });
++			const start = Date.now();
++			let isShown = false;
++			while (Date.now() - start < 25_000 && !isShown) {
++				isShown = (await screen.getByTestId('screen-video').count()) > 0;
++				await monitor.page.waitForTimeout(100);
++			}
++			const took = Date.now() - start;
++			// Beyond the moment the monitor is told the camera's addresses.
++			let lost = 0;
++			for (let w = 0; isShown && w < 45; w++) {
++				await monitor.page.waitForTimeout(100);
++				if (!(await screen.getByTestId('screen-video').count())) lost++;
++			}
++			if (lost) n.lost++;
++			const mon = await seenBy(monitor.page);
++			const refused = await watcherOf(camera, monitor).getByTestId('route-refused').count();
++			n.connections++;
++			if (isShown && mon.length === 1) n.first++;
++			else if (isShown && mon.length === 2) { n.refusedOnce++; n.second++; }
++			else if (!isShown && mon.length === 2 && refused) { n.refusedOnce++; n.refusedTwice++; }
++			else n.odd++;
++			if (i < 2 || mon.length !== 1 || !isShown || lost) console.log('CASE', i, JSON.stringify({ isShown, took, lost, refused, mon: mon.map((c) => c.slice(0, 7)), cam: (await seenBy(camera.page)).map((c) => c.slice(0, 7)) }));
++			await monitor.context.close();
++		}));
++		await camera.context.close();
++	}
++	console.log('RESULT', JSON.stringify(n));
++	await other.close();
++});
+--- /dev/null
++++ b/e2e/v6.yml
+@@ -0,0 +1,44 @@
++services:
++  app:
++    cap_add: [NET_ADMIN]
++    networks:
++      default:
++        aliases: [yuzu.test]
++  tests:
++    cpus: ${CPUS:-4}
++    environment:
++      SECONDS: '${SECS:-60}'
++      AT_ONCE: '${AT_ONCE:-1}'
++      WITH_PERMISSION: '${WITH_PERMISSION:-0}'
++      APART: '${APART:-0}'
++  remote:
++    cpus: ${CPUS:-4}
++    build:
++      context: .
++      args:
++        PLAYWRIGHT_VERSION: '${PLAYWRIGHT_VERSION}'
++    user: '${HOST_UID}:${HOST_GID}'
++    init: true
++    shm_size: '1gb'
++    environment:
++      HOME: /tmp
++    command:
++      - sh
++      - -c
++      - |
++        node -e 'const n=require("net");n.createServer(c=>{const u=n.connect(3000,"yuzu.test");c.pipe(u).pipe(c);c.on("error",()=>u.destroy());u.on("error",()=>c.destroy())}).listen(3000,"localhost")' &
++        exec node_modules/.bin/playwright run-server --port 4444 --host 0.0.0.0
++  net:
++    build: ..
++    user: root
++    cap_add: [NET_ADMIN]
++    network_mode: 'service:remote'
++    command: ['sleep', 'infinity']
++    entrypoint: []
++    healthcheck: { disable: true }
++networks:
++  default:
++    enable_ipv6: true
++    ipam:
++      config:
++        - subnet: ${V6_SUBNET:?}

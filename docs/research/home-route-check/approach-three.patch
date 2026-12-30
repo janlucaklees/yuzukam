@@ -1,0 +1,29 @@
+--- a/src/lib/PeerConnectionHandler.ts
++++ b/src/lib/PeerConnectionHandler.ts
+@@ -109,7 +109,16 @@
+ 
+ 		connection.addEventListener('icecandidate', (event) => {
+ 			if (event.candidate && isHomeCandidate(event.candidate.candidate)) {
+-				this.channel.sendMessage('icecandidate', event.candidate);
++				const { candidate } = event;
++				if (!this.outgoingStream) {
++					this.channel.sendMessage('icecandidate', candidate);
++					return;
++				}
++				setTimeout(() => {
++					if (connection === this.connection && !isClosed(connection)) {
++						this.channel.sendMessage('icecandidate', candidate);
++					}
++				}, 1500);
+ 			}
+ 		});
+ 
+@@ -162,7 +171,7 @@
+ 			return;
+ 		}
+ 
+-		this.canTrustOtherProof = report !== undefined && !isForeignRoute(report);
++		this.canTrustOtherProof = report !== undefined && !this.outgoingStream && !isForeignRoute(report);
+ 		const hasProof = report !== undefined && isHomeRoute(report);
+ 		if (hasProof !== this.hasOwnProof) {
+ 			this.hasOwnProof = hasProof;

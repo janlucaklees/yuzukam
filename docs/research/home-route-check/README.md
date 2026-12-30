@@ -1,7 +1,11 @@
 # Better ways to make sure that a connection stays at home
 
 Worked out and measured on 2026-12-30 for the to-do T-003. It builds on [local-routes.md](../local-routes.md), which
-explains the words used here. Nothing of it is built yet.
+explains the words used here.
+
+**What came of it:** JLK decided on 2026-12-30 to remove the check instead of improving it. What keeps picture and sound
+private is the encryption between the devices, in any network. The check protected little beyond that and refused
+connections at home. The approaches below were not built.
 
 ## What the open point is worth
 
@@ -37,7 +41,7 @@ has the proof.
 "Later" means that the monitor is told the camera's addresses 1.5 seconds later, "never" that it is not told them. No
 monitor had the permission for the camera.
 
-**In the app itself,** with Firefox as camera, Chromium as monitor and private IPv6 addresses, the pair of T-005:
+**In the app itself,** with Firefox as camera, Chromium as monitor and private IPv6 addresses:
 
 | Camera's addresses | Runs | Picture | Refused | Camera has the proof | Monitor has the proof |
 | ------------------ | ---- | ------- | ------- | -------------------- | --------------------- |
@@ -68,6 +72,23 @@ for five seconds after it: no camera lost its proof. A monitor in Chromium then 
 Firefox in none of 7. In the runs that are not marked, the monitors in Firefox had the permission and gave out their
 real addresses.
 
+## Homes with a public and a private IPv6 address
+
+This is where the refusals of T-005 come from, which another session found. The monitor then sends from an address its
+browser didn't know of, and neither side has a proof. Firefox as camera and Chromium as monitor, in the app, with
+throwaway builds of the approaches below. Each connection was watched for four seconds or more.
+
+| Build                | Connections | First try refused |
+| -------------------- | ----------- | ----------------- |
+| as it was            | 62          | 42                |
+| as it was, once more | 20          | 11                |
+| approach 2           | 54          | 0                 |
+| approach 3           | 54          | 0                 |
+| without the check    | 20          | 0                 |
+
+With private addresses only, nothing was refused in 232 connections. A home with such addresses in which names can't be
+looked up was not tried; approach 2 should then refuse as often as before.
+
 ## Homes where names can't be looked up
 
 Some networks don't pass on the lookup of `.local` names (mDNS). Tried once per line, with these packets dropped, and a
@@ -95,7 +116,7 @@ the camera has no proof of its own and depends on the monitor's word.
 | A family notices              | none | without name lookup, 1.5 seconds longer until connected | without name lookup, no picture at all    | as 2; without name lookup, none if one device uses a VPN or relay |
 | A lying device from elsewhere | open | open, since it can pretend that the lookup fails        | shut out, except over a VPN into the home | as 3, unless the server helps it                                  |
 | A lying device at home        | open | open                                                    | open                                      | open                                                              |
-| Refusals of T-005             | stay | probably end where names can be looked up; not proven   | as 2                                      | as 2                                                              |
+| Refusals of T-005             | stay | end where names can be looked up                        | as 2                                      | as 2                                                              |
 | Effort                        | tiny | small, in `src/lib`                                     | small, in `src/lib`                       | large: server, protocol, privacy notice                           |
 
 Demanding a proof from _both_ devices stays ruled out: a monitor in Firefox has none even with "later".
@@ -106,10 +127,6 @@ technical question.
 
 ## What is not known
 
-- **T-005 did not come up again,** and its cause is unknown: 0 of 52 connections in the app and 0 of 42 in the page were
-  refused as today, where the earlier test had 2 of 24. With "later" or "never" the camera had the proof in all 67 runs
-  with that pair and private IPv6, and with a proof nothing is refused. That speaks for 2 and 3 ending it, but no refusal
-  was seen to go away.
 - Phones, Safari, real Wi-Fi and real routers. The lookup of a name may take longer there than 1.5 seconds; then 2 falls
   back to what happens today.
 - How many homes can't look up names.
@@ -117,21 +134,5 @@ technical question.
 
 ## Measuring again
 
-`runs.jsonl`, `app-runs.jsonl` and `attack.jsonl` hold the results. Needs `mise run init` before.
-
-```bash
-docs/research/home-route-check/net.sh up one fd12:3456:789a:1::/64
-docs/research/home-route-check/net.sh run one measure.mjs ula 14 firefox chromium 0 hold:1500+jitter > new.jsonl
-python3 docs/research/home-route-check/summary.py new.jsonl
-docs/research/home-route-check/net.sh down one
-```
-
-`net.sh up <name> - nomdns` makes a network without name lookup, `attack.mjs` needs one with public IPv6
-(`2001:db8:77::/64`).
-
-For the app itself, in a copy of the repository:
-
-```bash
-git apply -p0 docs/research/home-route-check/app-test.patch
-MODE=later RUNS=7 SUBNET=fd12:3456:789a:51::/64 e2e/scripts/run.sh regression specs/firefox/route.spec.ts
-```
+The scripts, the throwaway builds and the raw results are in the commit before the one that removed the check, in this
+folder: `git log -- docs/research/home-route-check/net.sh` finds it. They fit the app only as it was then.

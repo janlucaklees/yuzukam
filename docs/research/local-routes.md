@@ -2,6 +2,11 @@
 
 Researched on 2026-12-26 for the rule that picture and sound never leave the home network.
 
+**Since 2026-12-30 the app no longer checks the route.** It still names and accepts only local addresses, but relies on
+the encryption between the devices, not on the network they are in. The check refused connections at home, above all
+where devices have a public and a private IPv6 address: 42 of 62 there. What it could have become instead, with
+measurements: [home-route-check](home-route-check/README.md).
+
 ## The question
 
 The app used to filter the addresses the devices name to each other, and to rely on that: without another
@@ -43,7 +48,7 @@ describes. Measured in the test network, two runs each:
 Demanding a proof from _both_ devices would therefore break connections at home. But at least one side could always
 tell.
 
-## What follows for the app
+## What the app did with it until then
 
 - The route is proven when the own candidate is `host`, and the other one is `host` with a private or a `.local`
   address, or with none given out.
@@ -65,5 +70,3 @@ tell.
 - A VPN looks like a local network.
 - When the route changes, up to a second passes before the app notices.
 - Not measured: Safari. It is supposed to give out the same entries.
-
-What could be done about the first point, with measurements: [home-route-check](home-route-check/README.md).
