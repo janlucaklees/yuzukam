@@ -84,11 +84,14 @@
 	<!-- Takes a blink. -->
 {:else if step.name === 'confirmation'}
 	{@const { code } = step}
-	<FamilyConfirmation
-		isInFamily={$family !== null}
-		onAccept={() => void join(code)}
-		onDecline={leaveSteps}
-	/>
+	<!-- Another code is another question, which takes its own time to read. -->
+	{#key step}
+		<FamilyConfirmation
+			isInFamily={$family !== null}
+			onAccept={() => void join(code)}
+			onDecline={leaveSteps}
+		/>
+	{/key}
 {:else if step.name === 'joining'}
 	<JoiningMessage sign={step.sign} />
 {:else if step.name === 'entry'}
