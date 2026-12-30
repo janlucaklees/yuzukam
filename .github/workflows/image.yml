@@ -23,8 +23,22 @@ jobs:
         with:
           persist-credentials: false
           ref: stable
+      # Without a hash the job stops, instead of taking whatever a tag points to.
+      - name: Read the images that take part in the build
+        id: images
+        run: |
+          for name in binfmt buildkit; do
+            image=$(sed -nE "s/^FROM ([^ ]+@sha256:[0-9a-f]{64}) AS $name\$/\1/p" .github/images/Dockerfile)
+            [ -n "$image" ] || { echo "No image with a hash for $name" >&2; exit 1; }
+            echo "$name=$image" >>"$GITHUB_OUTPUT"
+          done
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          image: ${{ steps.images.outputs.binfmt }}
+          cache-image: false # always the image from the registry, checked against its hash
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=${{ steps.images.outputs.buildkit }}
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
