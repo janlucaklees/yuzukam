@@ -295,7 +295,7 @@ but can't tell that it is wrong.
   container network. Otherwise it has the same address as the tests, and I-38 fails.
 - **One line of one test has to change: I-26.** It expects at least one exception for a script inside the page. SvelteKit
   needs that, the new app doesn't. The rule becomes stricter, and what the case describes still holds: the page is limited
-  to its own scripts. Only with JLK's consent. Without it, the page would need a script it has no use for.
+  to its own scripts. JLK agreed on 2026-12-31.
 - **What the tests don't see:**
 
 | Gap                                                        | Closed by                                                                                                                                                                                                     |
@@ -353,10 +353,10 @@ New features such as T-001 come after this.
 - **`securityHeaders.ts`:** without the search for scripts inside pages; used by both servers.
 - **README.md:** the path to the settings, running the server with two entries. **NOTICE.md:** Solid instead of Svelte.
 - **Privacy notice, three languages:** one sentence says that the browser remembers how far one has scrolled. That was
-  SvelteKit's doing and is no longer true, so it goes. JLK agreed on 2026-12-31. These are the only texts that change.
+  SvelteKit's doing and is no longer true, so it goes. JLK agreed on 2026-12-31. He also had the sentence about reloading corrected.
 - **`docs/deviations.md`:** a new entry. With two parts, the standard asks for a description of the interface in OpenAPI, or for
-  JLK's consent to do without, which is open. The recommendation is to do without: the interface is a WebSocket, which
-  OpenAPI can't describe, and one address that answers without content. Its types are shared in `src/types/`.
+  JLK's consent to do without, which he gave on 2026-12-31: the interface is a WebSocket, which OpenAPI can't describe,
+  and one address that answers without content. Its types are shared in `src/types/`.
 - **To-do list:** T-009 is deleted with the pull request.
 
 ## As built
@@ -379,6 +379,9 @@ What turned out differently, on 2026-12-31:
   page right after closing them would be lost (C-25).
 - **An error page instead of the app.** A reload during an update can meet the proxy while the pages restart. The service
   worker then opens its copy, which keeps trying. Otherwise the tab would stay on the error page (X-3).
+- **Messages between app and server** all have a shared type now, the server's own ones too (`transport.ts`). That is
+  JLK's condition for doing without a description of the interface.
+- **After the server was gone,** the app tries again every 30 seconds at the latest, not every 60 as in 1.0.0. JLK's wish.
 - **New test cases:** X-2, X-3 (see above), W-10 and W-11 (one connection breaks, the app itself breaks), T-6 (what the server of the pages
   gets to know).
 - **Not checked:** Safari and iPhones, and the front door of StorageBaby.

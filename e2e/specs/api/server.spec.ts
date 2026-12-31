@@ -908,8 +908,7 @@ test.describe('Browser protection', () => {
 			const policy = headers['content-security-policy']?.split('; ') ?? [];
 			expect(policy).toContain("default-src 'self'");
 			expect(policy).toContain("frame-ancestors 'none'");
-			const scripts = policy.find((rule) => rule.startsWith('script-src'));
-			expect(scripts).toMatch(/^script-src 'self'( 'sha256-[\w+/]+=*')+$/);
+			expect(policy).toContain("script-src 'self'");
 			expect(headers['permissions-policy']).toBe(
 				'camera=(self), microphone=(self)',
 			);

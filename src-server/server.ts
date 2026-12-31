@@ -11,6 +11,7 @@ import {
 	PROTOCOL,
 	toDeviceId,
 } from '../src/types/roomProtocol';
+import type { ServerMessage } from '../src/types/transport';
 
 import AddressLimits from './AddressLimits';
 import Allowance from './Allowance';
@@ -108,10 +109,14 @@ function acceptMessage(
 	return true;
 }
 
+function toText(message: ServerMessage): string {
+	return JSON.stringify(message);
+}
+
 function announceDisconnect(ws: ServerWebSocket<ClientData>): void {
 	ws.publish(
 		toTopic(ws.data),
-		JSON.stringify({
+		toText({
 			sender: 'server',
 			recipient: 'all',
 			subject: 'client-disconnected',
@@ -257,7 +262,7 @@ Bun.serve<ClientData>({
 			// Notify other clients.
 			ws.publish(
 				toTopic(ws.data),
-				JSON.stringify({
+				toText({
 					sender: 'server',
 					recipient: 'all',
 					subject: 'client-connected',
@@ -269,7 +274,7 @@ Bun.serve<ClientData>({
 
 			// Notify the client about successful connection.
 			ws.send(
-				JSON.stringify({
+				toText({
 					sender: 'server',
 					recipient: uuid,
 					subject: 'connection-confirmed',
@@ -293,17 +298,17 @@ Bun.serve<ClientData>({
 				json = JSON.parse(rawMessage.toString());
 			} catch {
 				// Malformed payload
-				ws.send(JSON.stringify({ error: 'Invalid JSON.' }));
+				ws.send(toText({ error: 'Invalid JSON.' }));
 				return;
 			}
 
 			const message = parseMessage(json);
 			if (message === null) {
-				ws.send(JSON.stringify({ error: 'Invalid message.' }));
+				ws.send(toText({ error: 'Invalid message.' }));
 				return;
 			}
 
-			const checkedMessage = JSON.stringify({
+			const checkedMessage = toText({
 				sender: ws.data.uuid,
 				...message,
 			});
@@ -335,7 +340,7 @@ Bun.serve<ClientData>({
 			const recipient = rooms.find(ws.data.roomId, message.recipient);
 			if (!recipient) {
 				ws.send(
-					JSON.stringify({
+					toText({
 						error: 'Invalid Recipient.',
 					}),
 				);

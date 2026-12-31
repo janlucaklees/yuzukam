@@ -1,4 +1,5 @@
 import type SignalingSocket from '$lib/SignalingSocket';
+import type { DeviceSubject } from '$types/transport';
 import { type SignalingEventMap } from '$types/SignalingEventMap';
 
 export default class SignalingChannel {
@@ -9,7 +10,7 @@ export default class SignalingChannel {
 		private readonly peerUuid: string,
 	) {}
 
-	public sendMessage<K extends keyof SignalingEventMap>(
+	public sendMessage<K extends DeviceSubject>(
 		subject: K,
 		payload: SignalingEventMap[K]['payload'],
 	): void {

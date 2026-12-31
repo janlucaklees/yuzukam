@@ -26,8 +26,10 @@ Ends: permanent
 Approved: JLK, 2026-12-30
 
 **Interfaces are specified in OpenAPI.**
-Instead: the types that server and app share are in `src/types/`.
+Instead: the types that server and app share are in `src/types/`, for every message
+between them.
 Reason: the interface is a WebSocket, which OpenAPI can't describe, and one
-address that answers without content.
-Ends: permanent
-Approved: open, JLK has been asked
+address that answers without content. AsyncAPI could, but both sides are in this
+repository and share the types already.
+Ends: when somebody else is to build an app for the server
+Approved: JLK, 2026-12-31

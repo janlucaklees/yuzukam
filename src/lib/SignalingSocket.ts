@@ -4,6 +4,11 @@ import type { Message } from '$types/Message';
 import type { SealedPayload } from '$types/SealedPayload';
 import { toProtocols } from '$types/roomProtocol';
 import { PING } from '$types/signsOfLife';
+import type {
+	DeviceSubject,
+	SealedMessage,
+	ServerSubject,
+} from '$types/transport';
 
 import { EventSystem } from '$lib/event-system';
 import type { Device } from '$lib/family/device';
@@ -23,10 +28,14 @@ type MessageEventMap = {
 	[K in keyof SignalingEventMap]: [message: SignalingEventMap[K]];
 };
 
-type UnsealedMessage = { recipient: string; subject: string; content: object };
+type UnsealedMessage = {
+	recipient: string;
+	subject: DeviceSubject;
+	content: object;
+};
 
 /** What only the server has to say. Everything else comes from other devices, and is sealed. */
-const SERVER_SUBJECTS = [
+const SERVER_SUBJECTS: ServerSubject[] = [
 	'connection-confirmed',
 	'client-connected',
 	'client-disconnected',
@@ -196,7 +205,7 @@ export default class SignalingSocket {
 			return;
 		}
 
-		if (SERVER_SUBJECTS.includes(subject)) {
+		if ((SERVER_SUBJECTS as string[]).includes(subject)) {
 			if (subject === 'connection-confirmed') {
 				this.isDisplaced = false;
 			}
@@ -241,7 +250,7 @@ export default class SignalingSocket {
 	}
 
 	/** Settles once the message is on its way, or waits for the connection. */
-	public sendMessage<K extends keyof SignalingEventMap>(
+	public sendMessage<K extends DeviceSubject>(
 		recipient: string,
 		subject: K,
 		payload: SignalingEventMap[K]['payload'],
@@ -259,7 +268,7 @@ export default class SignalingSocket {
 	 * For what is worth nothing later: unlike sendMessage, this does not wait for a connection. Settles with
 	 * whether the message is on its way. If not, it never will be.
 	 */
-	public async sendMessageNow<K extends keyof SignalingEventMap>(
+	public async sendMessageNow<K extends DeviceSubject>(
 		recipient: string,
 		subject: K,
 		payload: SignalingEventMap[K]['payload'],
@@ -302,7 +311,8 @@ export default class SignalingSocket {
 			return false;
 		}
 
-		this.socket.send(JSON.stringify({ ...envelope, payload }));
+		const message: SealedMessage = { ...envelope, payload };
+		this.socket.send(JSON.stringify(message));
 		return true;
 	}
 
