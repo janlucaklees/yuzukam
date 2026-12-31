@@ -55,6 +55,8 @@ function Animated(props: Props & { onGone: () => void }): JSX.Element {
 			look ??= props.look(element);
 			start = locate();
 			end = isOpen ? 1 : 0;
+			// What disappears must not catch what is meant for the page behind it.
+			element.inert = !isOpen;
 			animation?.cancel();
 			animation = element.animate(
 				Array.from({ length: STEPS + 1 }, (_, step) =>

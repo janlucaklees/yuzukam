@@ -371,9 +371,11 @@ What turned out differently, on 2026-12-31:
 - **The update** from 1.0.0 and the way back were tried with a script that isn't kept, because a test against one past
   version is worth something only once. With the pages open and closed, everything stored was still there, the picture
   came back by itself, and the app opened without a network. The old copy goes once all its pages are closed, as before.
-- **The look** was compared in pictures of 21 screens, in three languages and four sizes. All texts and positions are the
+- **The look** was compared in pictures of 20 screens, in three languages and four sizes. All texts and positions are the
   same. In the settings, the edges of letters are drawn minimally differently.
 - **Size:** the scripts are 73 kB compressed, 90 kB before. Risk 8 didn't come true.
+- **Closing the settings.** While they disappear, they are `inert`, as Svelte had done unasked. Otherwise a tap on the
+  page right after closing them would be lost (C-25).
 - **New test cases:** W-10 and W-11 (one connection breaks, the app itself breaks), T-6 (what the server of the pages
   gets to know).
 - **Not checked:** Safari and iPhones, and the front door of StorageBaby.

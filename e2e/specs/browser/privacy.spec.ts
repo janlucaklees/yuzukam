@@ -9,6 +9,7 @@ import {
 } from '../../support/devices';
 import { FAMILY } from '../../support/family';
 import { expectMovingPicture } from '../../support/media';
+import { inviteFromSettings, letIn } from '../../support/pairing';
 
 test(
 	'T-1 the app talks to no host but its own',
@@ -82,7 +83,15 @@ test('T-6 the server of the pages does not learn who asks', async ({
 		return Promise.resolve();
 	};
 	const camera = await devices.openCamera('Nursery', { prepare: observe });
-	const monitor = await devices.openMonitor('Kitchen', { prepare: observe });
+	const code = await inviteFromSettings(camera.page);
+	const monitor = await devices.openNewDevice({
+		family: null,
+		prepare: observe,
+	});
+	await monitor.page.goto(`/#code=${code}`);
+	await monitor.page.getByTestId('family-accept').click();
+	await letIn(camera.page, monitor.page);
+	await monitor.page.getByTestId('mode-selection-monitor').click();
 	await monitor.page.reload();
 	await expectMovingPicture(screenOf(monitor, camera));
 
@@ -99,9 +108,20 @@ test('T-6 the server of the pages does not learn who asks', async ({
 		expect(new URL(request.url()).search).toBe('');
 		const headers = await request.allHeaders();
 		expect(headers).not.toHaveProperty('cookie');
-		const sent = JSON.stringify([request.url(), headers]);
-		for (const id of [FAMILY.roomId, camera.uuid, monitor.uuid, ...keys]) {
-			expect(sent).not.toContain(id);
+		// The browser leaves out what follows the #.
+		const sent = JSON.stringify([request.url().replace(/#.*$/, ''), headers]);
+		for (const known of [
+			code,
+			code.replaceAll('-', ''),
+			camera.name,
+			FAMILY.roomId,
+			Buffer.from(FAMILY.secret).toString('base64'),
+			Buffer.from(FAMILY.secret).toString('hex'),
+			camera.uuid,
+			monitor.uuid,
+			...keys,
+		]) {
+			expect(sent).not.toContain(known);
 		}
 	}
 });
