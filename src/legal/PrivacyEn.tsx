@@ -73,8 +73,8 @@ export default function PrivacyEn(): JSX.Element {
 				</li>
 				<li>a note that keeps the app from reloading itself again and again</li>
 				<li>
-					whether camera, microphone and sound are switched on, until you close
-					the tab
+					whether camera and microphone are switched on, and for which cameras
+					the sound is on, until you close the tab
 				</li>
 				<li>a copy of the app, so that it starts without internet too</li>
 			</ul>

@@ -72,12 +72,10 @@ export default function PrivacyDe(): JSX.Element {
 					was du einstellst: Name, Platz des Geräts, Kamera, Mikrofon und
 					Sprache
 				</li>
+				<li>ein Merker, damit die App sich nicht ständig selbst neu lädt</li>
 				<li>
-					ein Merker, damit die App sich nach einem Fehler nur einmal selbst neu
-					lädt
-				</li>
-				<li>
-					ob Kamera, Mikrofon und Ton gerade an sind, bis du den Tab schließt
+					ob Kamera und Mikrofon gerade an sind und bei welchen Kameras der Ton
+					an ist, bis du den Tab schließt
 				</li>
 				<li>eine Kopie der App, damit sie auch ohne Internet startet</li>
 			</ul>
