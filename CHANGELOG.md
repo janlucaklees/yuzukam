@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.0.0](https://github.com/janlucaklees/yuzukam/compare/v1.0.0...v2.0.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* whoever hosts Yuzukam needs a second container for the backend and a rule for /api/ in the reverse proxy, see README.md.
+
+### Features
+
+* give the frontend a server of its own ([3bb4ee6](https://github.com/janlucaklees/yuzukam/commit/3bb4ee6af31667c53e946569bbf6cb723c015977))
+* publish an image with the version number for each release ([a7fd197](https://github.com/janlucaklees/yuzukam/commit/a7fd197a61eda1c6b3f1462b5c7c8ca618cfa47d))
+* publish an image with the version number for each release ([f817d1b](https://github.com/janlucaklees/yuzukam/commit/f817d1be5f1960a8b00a1cca295a57765b0764c6))
+
+
+### Bug Fixes
+
+* keep closing settings from catching taps ([0622063](https://github.com/janlucaklees/yuzukam/commit/0622063d9e43f5351135839121c118cfff6e6eed))
+* open the copy of the app instead of an error page ([cf5778e](https://github.com/janlucaklees/yuzukam/commit/cf5778e036d57806d05bd34b3842af83bdaf96d0))
+* pause between reloads while pages and server differ ([483eb04](https://github.com/janlucaklees/yuzukam/commit/483eb040b084d92331ea7994911c9a3fa842f2da))
+* reconnect every 30 seconds at the latest ([f00e06d](https://github.com/janlucaklees/yuzukam/commit/f00e06dfb56ba13f57a0c24b89d5afebcfc425ae))
+
 ## [1.0.0](https://github.com/janlucaklees/yuzukam/compare/v0.5.0...v1.0.0) (2026-12-30)
 
 
