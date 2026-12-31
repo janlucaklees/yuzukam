@@ -43,7 +43,8 @@ const SERVER_SUBJECTS: ServerSubject[] = [
 
 // In milliseconds.
 const RECONNECT_DELAY = 3000;
-const MAX_RECONNECT_DELAY = 60_000;
+/** Short enough that nobody goes and reloads the page by hand once the server is back. */
+const MAX_RECONNECT_DELAY = 30_000;
 /** A connection that lasted this long shows that the server is fine. */
 const STABLE_AFTER = 30_000;
 const SIGN_OF_LIFE_INTERVAL = 5000;
@@ -156,7 +157,7 @@ export default class SignalingSocket {
 		}, this.nextDelay());
 	}
 
-	/** Longer each time, so that a server which refuses the device is not asked again and again. */
+	/** Longer each time up to a limit, so that a server which refuses the device is not asked again and again. */
 	private nextDelay(): number {
 		this.failures =
 			Date.now() - this.connectedAt >= STABLE_AFTER ? 1 : this.failures + 1;
