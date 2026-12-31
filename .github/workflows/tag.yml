@@ -12,3 +12,23 @@ jobs:
     steps:
       - name: The tag must be a version, vX.Y.Z
         run: grep -qxE 'v[0-9]+\.[0-9]+\.[0-9]+' <<<"$GITHUB_REF_NAME"
+
+  # Release Please sets the tag while the tests of that commit still run. When
+  # they fail, this job ends red after its timeout and no image carries the version.
+  image:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Wait until stable contains the release
+        run: |
+          until gh api "repos/$GH_REPO/compare/stable...$GITHUB_REF_NAME" --jq .status | grep -qxE 'identical|behind'; do
+            sleep 15
+          done
+      - run: gh workflow run image.yml --ref stable -f version="$GITHUB_REF_NAME"
