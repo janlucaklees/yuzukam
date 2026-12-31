@@ -1,12 +1,18 @@
 name: Image
 
 on:
-  workflow_dispatch: # by master.yml, once `stable` has moved
+  # By master.yml, once `stable` has moved: `latest`. By tag.yml, after a release:
+  # the image of that version.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Tag of a release (vX.Y.Z). Empty builds `latest`.
+        type: string
 
 # One after the other, so that an older image never becomes `latest`. Of those
-# that wait, GitHub keeps only the newest.
+# that wait, GitHub keeps only the newest, so each version waits on its own.
 concurrency:
-  group: image
+  group: image-${{ inputs.version || 'latest' }}
   cancel-in-progress: false
 
 permissions:
@@ -23,6 +29,15 @@ jobs:
         with:
           persist-credentials: false
           ref: stable
+          fetch-depth: 0 # with the tags, and all that `stable` contains
+      - name: Go to the commit of the release
+        if: inputs.version
+        run: |
+          grep -qxE 'v[0-9]+\.[0-9]+\.[0-9]+' <<<"$VERSION"
+          git merge-base --is-ancestor "refs/tags/$VERSION" HEAD || { echo "$VERSION is not in stable" >&2; exit 1; }
+          git checkout --detach "refs/tags/$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
       # Without a hash the job stops, instead of taking whatever a tag points to.
       - name: Read the images that take part in the build
         id: images
@@ -49,9 +64,11 @@ jobs:
         with:
           context: git # the commit checked out above
           images: ghcr.io/${{ github.repository }}
+          flavor: latest=false # only where it says so below
           tags: |
-            type=raw,value=latest
-            type=sha,format=long,prefix=
+            type=raw,value=latest,enable=${{ !inputs.version }}
+            type=sha,format=long,prefix=,enable=${{ !inputs.version }}
+            type=semver,pattern={{version}},value=${{ inputs.version }},enable=${{ !!inputs.version }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
