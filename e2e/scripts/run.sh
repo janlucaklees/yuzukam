@@ -69,5 +69,5 @@ if output=$(compose run --rm --no-deps -T -e TRUSTED_PROXIES= -e MAX_CONNECTIONS
 	exit 1
 fi
 
-compose up --detach --wait --quiet-pull app
+compose up --detach --wait --quiet-pull app pages door
 compose run --rm --no-deps -T tests node_modules/.bin/playwright test "${filter[@]}" "$@"

@@ -2,11 +2,11 @@
 excludes = ["LICENSES/*", "CHANGELOG.md", "bun.lock", "flake.lock", ".release-please-manifest.json"]
 
 [formatter.prettier]
-# The one from package.json, as its plugin for Svelte is a package.
+# The one from package.json.
 command = "bun"
 options = ["--bun", "node_modules/.bin/prettier", "--write", "--log-level", "warn"]
 includes = [
-	"*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,svelte,vue}",
+	"*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
 	"*.{json,jsonc,css,scss,html,md,yml,yaml}",
 ]
 

@@ -3,7 +3,7 @@
 A privacy-first baby monitor that runs in the browser. Nothing to install, nothing to host, no account.
 
 <p align="center">
-<img src="static/mockup/mockup.png" alt="A mockup illustration showing a laptop and a smartphone side by side. The laptop screen displays a cute baby wrapped in a blanket with a yuzu fruit for a head, labeled 'You' with the text 'Papa is watching' below. The smartphone shows the same baby image, labeled 'Yuzu-chan'. Above the laptop is the text 'Put this next to your child,' and above the phone is the text 'Keep watch on your phone,' with arrows pointing to each device.">
+<img src="scripts/mockup/mockup.png" alt="A mockup illustration showing a laptop and a smartphone side by side. The laptop screen displays a cute baby wrapped in a blanket with a yuzu fruit for a head, labeled 'You' with the text 'Papa is watching' below. The smartphone shows the same baby image, labeled 'Yuzu-chan'. Above the laptop is the text 'Put this next to your child,' and above the phone is the text 'Keep watch on your phone,' with arrows pointing to each device.">
 </p>
 
 ## About
@@ -123,8 +123,61 @@ vouches for it; continue anyway. Only the copy for offline use is missing this w
 
 ### Running the server
 
-It keeps no data. Without `TRUSTED_PROXIES` and `MAX_CONNECTIONS` it does not start, and says which one is missing.
-On the internet, it needs all of these:
+The app consists of two servers from the same image, behind one address. The frontend delivers the pages and answers on
+port 3000. The backend introduces the devices to each other and answers on port 3001; it runs with the command
+`run server.js`. In front of them, a reverse proxy sends everything under `/api/` to the backend and the rest to the
+frontend. This `compose.yml` brings one along, Caddy, which also gets the certificate:
+
+```yaml
+services:
+  backend:
+    image: ghcr.io/janlucaklees/yuzukam
+    command: ['run', 'server.js']
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      # The network below, in which only Caddy talks to the backend.
+      TRUSTED_PROXIES: '172.30.0.0/24'
+      MAX_CONNECTIONS: '1000'
+
+  frontend:
+    image: ghcr.io/janlucaklees/yuzukam
+    restart: unless-stopped
+    mem_limit: 256m
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes: ['caddy:/data']
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+configs:
+  caddyfile:
+    content: |
+      yuzukam.example.org {
+        reverse_proxy /api/* backend:3001
+        reverse_proxy frontend:3000
+      }
+
+volumes:
+  caddy:
+```
+
+If you have a reverse proxy already, leave out `caddy` and give yours the rule for `/api/`. Up to version 1 there was only
+one server: a setup from then shows the app after an update, but the app can't reach its server until the backend is
+added.
+
+Neither of the two keeps any data. The frontend needs no settings. Without `TRUSTED_PROXIES` and `MAX_CONNECTIONS` the
+backend does not start, and says which one is missing. On the internet, these are needed:
 
 - **`Host` passed on:** a reverse proxy has to leave the `Host` header unchanged. Otherwise the server refuses its own
   page as a foreign one.
@@ -133,17 +186,18 @@ On the internet, it needs all of these:
   address of the client to it. When the proxy is not among them, all its users count as one address and together reach
   its limits; the server then writes one line about it into its log. Name nothing else here: whoever connects from
   such an address can pretend to be anybody. Without a proxy, set it to `none`.
-- **A memory limit** for the container, such as 512 MB, and **a restart** when it ends. The server ends connections that
+- **A memory limit** for each container, such as 512 MB for the backend, and **a restart** when it ends. The backend ends connections that
   don't read what they get, but what the system itself holds for them is not counted. This limit is what stops that.
-- **A health check** that restarts it: `wget -q -T 2 -O /dev/null http://127.0.0.1:3000/api/status` inside the container.
+- **A health check** that restarts it: `wget -q -T 2 -O /dev/null http://127.0.0.1:3001/api/status` inside the container of
+  the backend, and the same with `http://127.0.0.1:3000/` for the frontend.
   The image brings it along, but Podman ignores that for images in the OCI format, so it has to be set there again.
 - **`MAX_CONNECTIONS`:** how many devices can be connected at once, such as 1000. Up to 256 kB can wait in memory for
   each.
 
 Limits for each internet address, where IPv6 addresses count together by their first 64 bits: 40 devices at once; 60
 new connections, then one per second; 4 MB of messages, then 64 kB per second. Every message counts, with at least 512
-bytes, and one to several devices counts once for each of them. The app waits longer after each failed attempt, up to a
-minute. Somebody with very many addresses can still use up all connections.
+bytes, and one to several devices counts once for each of them. The app waits longer after each failed attempt, up to 30
+seconds. Somebody with very many addresses can still use up all connections.
 
 The image is `ghcr.io/janlucaklees/yuzukam`. `latest` always is the newest one, also between two releases. To
 decide yourself when a new version runs, name the version of a [release](https://github.com/janlucaklees/yuzukam/releases),
@@ -162,7 +216,7 @@ text has several lines, the app shows one of them at random. A build fails when 
 or when the Japanese font lacks a character. For the latter, run `mise run font:japanese`.
 
 To add a language, add its file, name it in `project.inlang/settings.json`, and add it to the choice in
-`src/components/Settings.svelte`.
+`src/components/Settings.tsx`.
 
 ## Tests
 

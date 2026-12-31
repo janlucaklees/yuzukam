@@ -3,12 +3,13 @@
 !bun.lock
 !src
 !src-server
+!src-frontend
 !static
 !messages
 !project.inlang
 project.inlang/cache
 !scripts/check-messages.ts
-!svelte.config.js
+!scripts/build-service-worker.ts
 !tsconfig.json
 !vite.config.ts
 src/paraglide

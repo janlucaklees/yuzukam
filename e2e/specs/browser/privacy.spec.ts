@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page, Request } from '@playwright/test';
 
 import {
 	expect,
@@ -7,7 +7,9 @@ import {
 	screenOf,
 	test,
 } from '../../support/devices';
+import { FAMILY } from '../../support/family';
 import { expectMovingPicture } from '../../support/media';
+import { inviteFromSettings, letIn } from '../../support/pairing';
 
 test(
 	'T-1 the app talks to no host but its own',
@@ -67,6 +69,62 @@ test(
 		expect([...socketOrigins]).toEqual(['ws://localhost:3000']);
 	},
 );
+
+test('T-6 the server of the pages does not learn who asks', async ({
+	devices,
+}) => {
+	const requests: Request[] = [];
+	const observe = (context: BrowserContext): Promise<void> => {
+		context.on('request', (request) => {
+			if (!new URL(request.url()).pathname.startsWith('/api/')) {
+				requests.push(request);
+			}
+		});
+		return Promise.resolve();
+	};
+	const camera = await devices.openCamera('Nursery', { prepare: observe });
+	const code = await inviteFromSettings(camera.page);
+	const monitor = await devices.openNewDevice({
+		family: null,
+		prepare: observe,
+	});
+	await monitor.page.goto(`/#code=${code}`);
+	await monitor.page.getByTestId('family-accept').click();
+	await letIn(camera.page, monitor.page);
+	await monitor.page.getByTestId('mode-selection-monitor').click();
+	await monitor.page.reload();
+	await expectMovingPicture(screenOf(monitor, camera));
+
+	expect(requests.length).toBeGreaterThan(0);
+	const keys = await Promise.all(
+		[camera, monitor].map(({ page }) =>
+			page.evaluate(
+				() => JSON.parse(localStorage.getItem('deviceKey')!) as string,
+			),
+		),
+	);
+	for (const request of requests) {
+		expect(request.method()).toBe('GET');
+		expect(new URL(request.url()).search).toBe('');
+		const headers = await request.allHeaders();
+		expect(headers).not.toHaveProperty('cookie');
+		// The browser leaves out what follows the #.
+		const sent = JSON.stringify([request.url().replace(/#.*$/, ''), headers]);
+		for (const known of [
+			code,
+			code.replaceAll('-', ''),
+			camera.name,
+			FAMILY.roomId,
+			Buffer.from(FAMILY.secret).toString('base64'),
+			Buffer.from(FAMILY.secret).toString('hex'),
+			camera.uuid,
+			monitor.uuid,
+			...keys,
+		]) {
+			expect(sent).not.toContain(known);
+		}
+	}
+});
 
 test.describe('Legal pages', () => {
 	/** Opens the page behind a link, which gets a tab of its own. */

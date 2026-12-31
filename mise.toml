@@ -28,9 +28,9 @@ run = [
 ]
 
 [tasks.generate]
-description = "Write the code that is made from the texts and the routes"
+description = "Write the code that is made from the texts"
 depends = ["deps"]
-run = ["{{vars.nix}} bun run --bun compile:messages", "{{vars.nix}} bun --bun svelte-kit sync"]
+run = "{{vars.nix}} bun run --bun compile:messages"
 
 [tasks.network]
 description = "Create the network of the machine's Traefik where it is missing (CI)"
@@ -136,7 +136,8 @@ run = "{{vars.nix}} deadnix --fail --no-lambda-pattern-names flake.nix"
 description = "Check the types"
 depends = ["generate"]
 run = [
-	"{{vars.nix}} bun --bun svelte-check --tsconfig ./tsconfig.json",
+	"{{vars.nix}} bun --bun tsc -p .",
+	"{{vars.nix}} bun --bun tsc -p tsconfig.worker.json",
 	"{{vars.nix}} bun --bun tsc -p src-server",
 	"{{vars.nix}} bun --bun tsc -p e2e",
 ]

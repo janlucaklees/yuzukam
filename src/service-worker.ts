@@ -1,15 +1,17 @@
-/// <reference types="@sveltejs/kit" />
-import { build, files, version } from '$service-worker';
+// Its type is the one of all workers, which knows nothing of the events below.
+const worker = self as unknown as ServiceWorkerGlobalScope;
+
+// Both are filled in by scripts/build-service-worker.ts.
+declare const __BUILD_ID__: string;
+/** The paths of the built app and of everything in `static`. */
+declare const __ASSETS__: string[];
 
 // Create a unique cache name for this deployment
-const CACHE = `cache-${version}`;
+const CACHE = `cache-${__BUILD_ID__}`;
 
-const ASSETS = [
-	...build, // the app itself
-	...files, // everything in `static`
-];
+const ASSETS = __ASSETS__;
 
-self.addEventListener('install', (event) => {
+worker.addEventListener('install', (event) => {
 	// Create a new cache and add all files to it
 	async function addFilesToCache(): Promise<void> {
 		const cache = await caches.open(CACHE);
@@ -19,7 +21,7 @@ self.addEventListener('install', (event) => {
 	event.waitUntil(addFilesToCache());
 });
 
-self.addEventListener('activate', (event) => {
+worker.addEventListener('activate', (event) => {
 	// Remove previous cached data from disk
 	async function deleteOldCaches(): Promise<void> {
 		for (const key of await caches.keys()) {
@@ -30,7 +32,15 @@ self.addEventListener('activate', (event) => {
 	event.waitUntil(deleteOldCaches());
 });
 
-self.addEventListener('fetch', (event) => {
+function matchCopy(
+	cache: Cache,
+	request: Request,
+): Promise<Response | undefined> {
+	// The legal pages differ by the language of the browser. Any will do, as the app shows the right one.
+	return cache.match(request, { ignoreVary: true });
+}
+
+worker.addEventListener('fetch', (event) => {
 	// ignore POST requests etc
 	if (event.request.method !== 'GET') return;
 
@@ -38,7 +48,7 @@ self.addEventListener('fetch', (event) => {
 		const url = new URL(event.request.url);
 		const cache = await caches.open(CACHE);
 
-		// `build`/`files` can always be served from the cache
+		// These can always be served from the cache
 		if (ASSETS.includes(url.pathname)) {
 			const response = await cache.match(url.pathname);
 
@@ -62,9 +72,15 @@ self.addEventListener('fetch', (event) => {
 				void cache.put(event.request, response.clone());
 			}
 
+			// While the server restarts, a proxy in front of it answers with an error page. Nothing on it would load the
+			// app again, so rather open the copy, which keeps trying.
+			if (event.request.mode === 'navigate' && response.status >= 500) {
+				return (await matchCopy(cache, event.request)) ?? response;
+			}
+
 			return response;
 		} catch (err) {
-			const response = await cache.match(event.request);
+			const response = await matchCopy(cache, event.request);
 
 			if (response) {
 				return response;

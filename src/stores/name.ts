@@ -1,3 +1,3 @@
 import createPersistentRune from '$stores/persistentStore';
 
-export const name = createPersistentRune<string>('name', 'Yuzukam');
+export const [name, setName] = createPersistentRune<string>('name', 'Yuzukam');

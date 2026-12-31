@@ -1,8 +1,11 @@
+import type { Page } from '@playwright/test';
+
 import {
 	allRemoteScreens,
 	allWatchers,
 	expect,
 	expectOwnPicture,
+	openSettings,
 	reopenDevice,
 	screenOf,
 	test,
@@ -197,4 +200,70 @@ test('W-9 a second tab takes over from the first', async ({ devices }) => {
 	await camera.page.close();
 	await expectMovingPicture(screenOf(secondMonitor, camera));
 	await expect(allRemoteScreens(secondMonitor)).toHaveCount(1);
+});
+
+/** Whether the page has been loaded anew since this was first asked. */
+function hasReloaded(page: Page): Promise<boolean> {
+	return page.evaluate(() => {
+		const { seen } = window as unknown as { seen?: true };
+		Object.assign(window, { seen: true });
+		return !seen;
+	});
+}
+
+test('W-10 a connection that breaks leaves the others alone', async ({
+	devices,
+}) => {
+	const nursery = await devices.openCamera('Nursery');
+	const monitor = await devices.openMonitor('Kitchen');
+	await expectMovingPicture(screenOf(monitor, nursery));
+	await hasReloaded(monitor.page);
+	await monitor.page.evaluate(() => {
+		const Original = window.RTCPeerConnection;
+		window.RTCPeerConnection = class extends Original {
+			constructor(configuration?: RTCConfiguration) {
+				window.RTCPeerConnection = Original;
+				Object.assign(window, { broken: true });
+				throw new Error('Broken by the test.');
+				super(configuration);
+			}
+		};
+	});
+
+	const playroom = await devices.openCamera('Playroom');
+	await expect
+		.poll(() => monitor.page.evaluate(() => 'broken' in window))
+		.toBe(true);
+	await expectMovingPicture(screenOf(monitor, nursery));
+
+	// The camera starts over 15 seconds after nobody has answered.
+	await expect(
+		screenOf(monitor, playroom).getByTestId('connection-connected'),
+	).toBeVisible({ timeout: 30_000 });
+	await expectMovingPicture(screenOf(monitor, playroom));
+	await expect(allRemoteScreens(monitor)).toHaveCount(2);
+	expect(await hasReloaded(monitor.page)).toBe(false);
+});
+
+test('W-11 the page starts again when the app itself breaks', async ({
+	devices,
+}) => {
+	const camera = await devices.openCamera('Nursery');
+	const monitor = await devices.openMonitor('Kitchen');
+	await expectMovingPicture(screenOf(monitor, camera));
+	await hasReloaded(monitor.page);
+	// The settings open with an animation.
+	await monitor.page.evaluate(() => {
+		Element.prototype.animate = () => {
+			throw new Error('Broken by the test.');
+		};
+	});
+
+	await monitor.page.getByTestId('settings-toggle').click();
+
+	await expect
+		.poll(() => hasReloaded(monitor.page).catch(() => false))
+		.toBe(true);
+	await expectMovingPicture(screenOf(monitor, camera));
+	await openSettings(monitor.page);
 });

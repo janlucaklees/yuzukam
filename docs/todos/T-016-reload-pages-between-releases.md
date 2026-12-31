@@ -9,5 +9,5 @@ What: The server turns away a page whose version number differs from its own, an
 instead, for example its commit, so that a new image with the same version number reloads open pages too.
 Why: Every commit that reaches `stable` gets an image as `latest`, but the number changes only with a release. Whoever
 runs `latest` keeps outdated pages open. Not urgent: Yuzukam is hosted centrally now, where JLK picks the version.
-Where: `src-server/server.ts` (`VERSION_MISMATCH`), `src/components/providers/SignalingSocketProvider.svelte`, test X-1;
+Where: `src-server/server.ts` (`VERSION_MISMATCH`), `src/components/providers/SignalingSocketProvider.tsx`, test X-1;
 related: T-009.

@@ -1,25 +1,26 @@
-import { writable, type Writable } from 'svelte/store';
+import { createSignal, type Accessor } from 'solid-js';
 
-/** A store that is kept on this device. Nothing is written before the value changes for the first time. */
-export default function createPersistentRune<T>(
+/** A signal that is kept on this device. Nothing is written before the value changes for the first time. */
+export default function createPersistentRune<T extends string | number | null>(
 	key: string,
 	defaultValue: T,
-): Writable<T> {
+): [value: Accessor<T>, setValue: (value: T) => void] {
 	const stored = localStorage.getItem(key);
-	const value = writable<T>(
-		stored === null ? defaultValue : (JSON.parse(stored) as T),
-	);
+	// The signal itself still has the old value right after a new one was set.
+	let latest = stored === null ? defaultValue : (JSON.parse(stored) as T);
+	const [value, setValue] = createSignal<T>(() => latest);
 
-	let isFirst = true;
-	value.subscribe((value) => {
-		// A new subscriber is told the current value at once, which is no change.
-		if (isFirst) {
-			isFirst = false;
-			return;
-		}
+	return [
+		value,
+		(newValue): void => {
+			if (newValue === latest) {
+				return;
+			}
+			latest = newValue;
 
-		localStorage.setItem(key, JSON.stringify(value));
-	});
-
-	return value;
+			// At once and not in an effect, which would come too late when the page is reloaded right after.
+			localStorage.setItem(key, JSON.stringify(newValue));
+			setValue(() => newValue);
+		},
+	];
 }

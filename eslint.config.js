@@ -1,23 +1,18 @@
 import prettier from 'eslint-config-prettier';
 import js from '@eslint/js';
-import tseslint from 'typescript-eslint';
 import { includeIgnoreFile } from '@eslint/compat';
-import svelte from 'eslint-plugin-svelte';
+import solid from 'eslint-plugin-solid/configs/v2';
 import globals from 'globals';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript-eslint';
-import svelteConfig from './svelte.config.js';
 
 const gitignorePath = fileURLToPath(new URL('./.gitignore', import.meta.url));
 
 export default ts.config(
 	includeIgnoreFile(gitignorePath),
 	js.configs.recommended,
-	tseslint.configs.recommended,
 	...ts.configs.recommended,
-	...svelte.configs.recommended,
 	prettier,
-	...svelte.configs.prettier,
 	{
 		languageOptions: {
 			globals: { ...globals.browser, ...globals.node },
@@ -39,25 +34,31 @@ export default ts.config(
 		},
 	},
 	{
-		files: [
-			'src/**/*.ts',
-			'src/**/*.svelte',
-			'src/**/*.svelte.ts',
-			'src/**/*.svelte.js',
-		],
+		files: ['src/**/*.ts', 'src/**/*.tsx'],
 		rules: {
 			'@typescript-eslint/no-floating-promises': 'error',
 		},
-		ignores: ['eslint.config.js', 'svelte.config.js'],
 		languageOptions: {
 			parserOptions: {
 				projectService: {
 					allowDefaultProject: ['src/service-worker.ts'],
 				},
-				extraFileExtensions: ['.svelte'],
-				parser: ts.parser,
-				svelteConfig,
 			},
+		},
+	},
+	{ ...solid, files: ['src/**/*.ts', 'src/**/*.tsx'] },
+	{
+		// What the server renders is shared by all visitors, and these belong to a single device.
+		files: [
+			'src/entry-server.tsx',
+			'src/legal/**',
+			'src/pages/{Imprint,Privacy}.tsx',
+		],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{ patterns: ['$stores/*', '**/stores/*'] },
+			],
 		},
 	},
 );

@@ -38,12 +38,23 @@ Commercial use or resale of these images is not permitted.
 ## Frontend Code Bundling
 
 Some JavaScript libraries included as dependencies in `package.json` may be bundled into the final
-production build of the application using Vite and SvelteKit. These libraries are primarily licensed
+production build of the application using Vite and Solid. These libraries are primarily licensed
 under MIT, Apache-2.0, ISC, BSD-2-Clause, or BSD-3-Clause.
 
 Vite automatically includes license comments where required in the final JavaScript bundle. For
 details, refer to the generated build artifacts or consult the dependency list via
 `bunx license-checker`.
+
+---
+
+## Icons
+
+The icons in `src/components/icons/` and the battery in `src/components/BatteryIndicator.tsx` are drawings of
+Ionicons:
+
+- Source: [https://github.com/ionic-team/ionicons](https://github.com/ionic-team/ionicons)
+- Copyright: 2015-present Ionic ([https://ionic.io](https://ionic.io))
+- License: MIT License (see `LICENSES/MIT.txt`)
 
 ---
 

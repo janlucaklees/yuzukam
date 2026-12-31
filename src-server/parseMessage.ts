@@ -1,13 +1,9 @@
-import type { SealedPayload } from '../src/types/SealedPayload';
+import type { DeviceSubject, SealedMessage } from '../src/types/transport';
 
 type Fields = Record<string, unknown>;
 
 /** What a client asks the server to pass on. The sender is not part of it: the server knows it. */
-type ClientMessage = {
-	recipient: string;
-	subject: string;
-	payload: SealedPayload;
-};
+type ClientMessage = Omit<SealedMessage, 'sender'>;
 
 /**
  * The largest message accepted, in bytes. The largest one the app sends is a description: about 8 kB
@@ -19,7 +15,7 @@ const MAX_ID_LENGTH = 64;
 const MAX_IV_LENGTH = 32;
 
 /** Everything else is unknown, or only for the server to say. */
-const SUBJECTS = [
+const SUBJECTS: DeviceSubject[] = [
 	'introduction',
 	'presence',
 	'description',
@@ -34,6 +30,10 @@ const SUBJECTS = [
 
 function isObject(value: unknown): value is Fields {
 	return typeof value === 'object' && value !== null;
+}
+
+function isDeviceSubject(value: unknown): value is DeviceSubject {
+	return (SUBJECTS as unknown[]).includes(value);
 }
 
 function isText(value: unknown, maxLength: number): value is string {
@@ -52,8 +52,7 @@ export default function parseMessage(message: unknown): ClientMessage | null {
 	const { recipient, subject, payload } = message;
 	if (
 		!isText(recipient, MAX_ID_LENGTH) ||
-		typeof subject !== 'string' ||
-		!SUBJECTS.includes(subject) ||
+		!isDeviceSubject(subject) ||
 		!isObject(payload)
 	) {
 		return null;

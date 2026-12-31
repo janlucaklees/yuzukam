@@ -5,8 +5,8 @@ node_modules
 .vercel
 .netlify
 .wrangler
-/.svelte-kit
 /build
+/dist
 /src/paraglide
 /project.inlang/cache
 /e2e/test-results

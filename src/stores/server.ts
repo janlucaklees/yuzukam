@@ -1,17 +1,18 @@
-import { writable } from 'svelte/store';
+import { createSignal } from 'solid-js';
 
 const ENDPOINT = '/api/status';
 const TIMEOUT = 5000;
 
-/** Whether the server has answered this page. One that is gone later does not take anything away. */
-export const server = writable<'unknown' | 'unreachable' | 'reached'>(
+const [server, setServer] = createSignal<'unknown' | 'unreachable' | 'reached'>(
 	'unknown',
 );
+/** Whether the server has answered this page. One that is gone later does not take anything away. */
+export { server };
 
 /** Asks the server for an answer. */
 export async function reachServer(): Promise<boolean> {
 	const isReachable = await isServerAnswering();
-	server.update((state) =>
+	setServer((state) =>
 		isReachable ? 'reached' : state === 'reached' ? state : 'unreachable',
 	);
 

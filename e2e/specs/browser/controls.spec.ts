@@ -550,3 +550,31 @@ test('C-24 a browser that refuses fullscreen does no harm', async ({
 	);
 	await expectMovingPicture(screen);
 });
+
+test('C-25 the app can be used while the settings still disappear', async ({
+	devices,
+}) => {
+	const camera = await devices.openCamera('Nursery');
+	const monitor = await devices.openMonitor('Kitchen');
+	await expectMovingPicture(screenOf(monitor, camera));
+	const { page } = monitor;
+	const button = page.getByTestId('toggle-sound');
+	await expect(button).toHaveAttribute('aria-pressed', 'false');
+	const { x, y, width, height } = (await button.boundingBox())!;
+	await openSettings(page);
+
+	await page.getByTestId('settings-toggle').click();
+	// The settings have left the button, but not the page.
+	await page.waitForFunction(
+		(right) =>
+			document
+				.querySelector('[data-testid=settings-panel]')!
+				.getBoundingClientRect().left > right,
+		x + width,
+	);
+	// Not `button.click()`, which would wait until nothing is in the way.
+	await page.mouse.click(x + width / 2, y + height / 2);
+
+	await expect(page.getByTestId('settings-panel')).toBeAttached();
+	await expect(button).toHaveAttribute('aria-pressed', 'true');
+});

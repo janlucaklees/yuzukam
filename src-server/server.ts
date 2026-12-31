@@ -11,20 +11,18 @@ import {
 	PROTOCOL,
 	toDeviceId,
 } from '../src/types/roomProtocol';
+import type { ServerMessage } from '../src/types/transport';
 
 import AddressLimits from './AddressLimits';
 import Allowance from './Allowance';
 import Rooms from './Rooms';
-import createSecurityHeaders from './securityHeaders';
+import SECURITY_HEADERS from './securityHeaders';
 import isOwnPage from './isOwnPage';
 import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
 import readSettings from './settings';
 
-const PORT = 3000;
-const PUBLIC_DIRECTORY = './public';
-/** Pages besides the app itself, which have an address without the ending of their file. */
-const PAGES = ['/privacy', '/imprint'];
-const SECURITY_HEADERS = createSecurityHeaders(PUBLIC_DIRECTORY);
+// The frontend server has 3000, see src-frontend/pages.ts.
+const PORT = 3001;
 
 // In bytes. Nothing the app requests has a body.
 const MAX_REQUEST_SIZE = 1024;
@@ -63,7 +61,7 @@ function toTopic({ roomId }: ClientData): string {
 }
 
 function respond(
-	body: string | Bun.BunFile | null,
+	body: string | null,
 	status = 200,
 	headers: Record<string, string> = {},
 ): Response {
@@ -111,10 +109,14 @@ function acceptMessage(
 	return true;
 }
 
+function toText(message: ServerMessage): string {
+	return JSON.stringify(message);
+}
+
 function announceDisconnect(ws: ServerWebSocket<ClientData>): void {
 	ws.publish(
 		toTopic(ws.data),
-		JSON.stringify({
+		toText({
 			sender: 'server',
 			recipient: 'all',
 			subject: 'client-disconnected',
@@ -218,15 +220,7 @@ Bun.serve<ClientData>({
 			return undefined;
 		}
 
-		if (url.pathname === '/' || url.pathname === '') {
-			return respond(Bun.file(`${PUBLIC_DIRECTORY}/index.html`));
-		}
-
-		if (PAGES.includes(url.pathname)) {
-			return respond(Bun.file(`${PUBLIC_DIRECTORY}${url.pathname}.html`));
-		}
-
-		return respond(Bun.file(`${PUBLIC_DIRECTORY}/${url.pathname}`));
+		return respond('Not found', 404);
 	},
 	error() {
 		return respond('Not found', 404);
@@ -268,7 +262,7 @@ Bun.serve<ClientData>({
 			// Notify other clients.
 			ws.publish(
 				toTopic(ws.data),
-				JSON.stringify({
+				toText({
 					sender: 'server',
 					recipient: 'all',
 					subject: 'client-connected',
@@ -280,7 +274,7 @@ Bun.serve<ClientData>({
 
 			// Notify the client about successful connection.
 			ws.send(
-				JSON.stringify({
+				toText({
 					sender: 'server',
 					recipient: uuid,
 					subject: 'connection-confirmed',
@@ -304,17 +298,17 @@ Bun.serve<ClientData>({
 				json = JSON.parse(rawMessage.toString());
 			} catch {
 				// Malformed payload
-				ws.send(JSON.stringify({ error: 'Invalid JSON.' }));
+				ws.send(toText({ error: 'Invalid JSON.' }));
 				return;
 			}
 
 			const message = parseMessage(json);
 			if (message === null) {
-				ws.send(JSON.stringify({ error: 'Invalid message.' }));
+				ws.send(toText({ error: 'Invalid message.' }));
 				return;
 			}
 
-			const checkedMessage = JSON.stringify({
+			const checkedMessage = toText({
 				sender: ws.data.uuid,
 				...message,
 			});
@@ -346,7 +340,7 @@ Bun.serve<ClientData>({
 			const recipient = rooms.find(ws.data.roomId, message.recipient);
 			if (!recipient) {
 				ws.send(
-					JSON.stringify({
+					toText({
 						error: 'Invalid Recipient.',
 					}),
 				);
