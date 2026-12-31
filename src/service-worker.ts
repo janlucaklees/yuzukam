@@ -32,6 +32,14 @@ worker.addEventListener('activate', (event) => {
 	event.waitUntil(deleteOldCaches());
 });
 
+function matchCopy(
+	cache: Cache,
+	request: Request,
+): Promise<Response | undefined> {
+	// The legal pages differ by the language of the browser. Any will do, as the app shows the right one.
+	return cache.match(request, { ignoreVary: true });
+}
+
 worker.addEventListener('fetch', (event) => {
 	// ignore POST requests etc
 	if (event.request.method !== 'GET') return;
@@ -64,10 +72,15 @@ worker.addEventListener('fetch', (event) => {
 				void cache.put(event.request, response.clone());
 			}
 
+			// While the server restarts, a proxy in front of it answers with an error page. Nothing on it would load the
+			// app again, so rather open the copy, which keeps trying.
+			if (event.request.mode === 'navigate' && response.status >= 500) {
+				return (await matchCopy(cache, event.request)) ?? response;
+			}
+
 			return response;
 		} catch (err) {
-			// The legal pages differ by the language of the browser. Any will do, as the app shows the right one.
-			const response = await cache.match(event.request, { ignoreVary: true });
+			const response = await matchCopy(cache, event.request);
 
 			if (response) {
 				return response;

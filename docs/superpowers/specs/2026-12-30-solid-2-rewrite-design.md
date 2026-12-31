@@ -377,7 +377,9 @@ What turned out differently, on 2026-12-31:
 - **Size:** the scripts are 73 kB compressed, 90 kB before. Risk 8 didn't come true.
 - **Closing the settings.** While they disappear, they are `inert`, as Svelte had done unasked. Otherwise a tap on the
   page right after closing them would be lost (C-25).
-- **New test cases:** X-2 (see above), W-10 and W-11 (one connection breaks, the app itself breaks), T-6 (what the server of the pages
+- **An error page instead of the app.** A reload during an update can meet the proxy while the pages restart. The service
+  worker then opens its copy, which keeps trying. Otherwise the tab would stay on the error page (X-3).
+- **New test cases:** X-2, X-3 (see above), W-10 and W-11 (one connection breaks, the app itself breaks), T-6 (what the server of the pages
   gets to know).
 - **Not checked:** Safari and iPhones, and the front door of StorageBaby.
 

@@ -208,3 +208,27 @@ test('X-2 an app that differs from the server waits between its reloads, but nev
 		timeout: 15_000,
 	});
 });
+
+test('X-3 the app survives a reload while only an error page is delivered', async ({
+	devices,
+}) => {
+	const { context, page } = await devices.openMonitor('Kitchen');
+	await page.evaluate(async () => {
+		await navigator.serviceWorker.ready;
+	});
+	// From the second visit on, the app goes through its offline copy.
+	await page.reload();
+	await expect
+		.poll(() => page.evaluate(async () => Boolean(await caches.match('/'))))
+		.toBe(true);
+
+	let errorPages = 0;
+	await context.route('http://localhost:3000/', async (route) => {
+		errorPages += 1;
+		await route.fulfill({ status: 502, body: 'Bad Gateway' });
+	});
+	await page.reload();
+
+	await expect(page.getByTestId('message-no-camera')).toBeVisible();
+	expect(errorPages).toBeGreaterThan(0);
+});
