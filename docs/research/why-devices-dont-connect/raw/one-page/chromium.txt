@@ -1,0 +1,371 @@
+# chromium 160.0.8195.19
+{
+ "kind": "real",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 B gather=gathering",
+  "0.0 B ice=checking",
+  "0.0 B conn=connecting",
+  "0.0 A ice=checking",
+  "0.0 A conn=connecting",
+  "0.0 B ice=connected",
+  "0.0 B gather=complete",
+  "0.0 A gather=complete",
+  "0.0 A ice=connected",
+  "0.0 B conn=connected",
+  "0.0 A conn=connected"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [
+    "succeeded sent=3 recv=3 rtt=0.001"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "6.0": {
+   "pr": [
+    "succeeded sent=6 recv=6 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  }
+ },
+ "cands": [
+  "A candidate:2241938896 1 udp 2113937151 059ddc5b-8977-44cc-b3ab-15297c19d7a0.local 36130 typ host generation 0 ufrag Wjhi network-cost 999",
+  "B candidate:1842862011 1 udp 2113937151 059ddc5b-8977-44cc-b3ab-15297c19d7a0.local 35035 typ host generation 0 ufrag JJv0 network-cost 999",
+  "B null",
+  "A null"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:2241938896 1 udp 2113937151 059ddc5b-8977-44cc-b3ab-15297c19d7a0.local 36130 typ host generation 0 network-cost 999",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "connected",
+  "connected"
+ ]
+}
+{
+ "kind": "ip",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 B gather=gathering",
+  "0.0 add ok",
+  "0.0 add ok",
+  "0.0 A ice=checking",
+  "0.0 A conn=connecting",
+  "0.0 B ice=checking",
+  "0.0 B conn=connecting",
+  "0.1 A gather=complete",
+  "0.1 B gather=complete",
+  "15.1 A ice=disconnected",
+  "15.1 A conn=failed",
+  "15.1 B ice=disconnected",
+  "15.1 B conn=failed"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [
+    "in-progress sent=17 recv=0 rtt=undefined"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "6.0": {
+   "pr": [
+    "in-progress sent=97 recv=0 rtt=undefined"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "15.0": {
+   "pr": [
+    "in-progress sent=241 recv=0 rtt=undefined"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "16.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  }
+ },
+ "cands": [
+  "A candidate:3765700347 1 udp 2113937151 4d100555-7a06-463c-b625-680b63b083e8.local 37289 typ host generation 0 ufrag mRjW network-cost 999",
+  "B candidate:4185468880 1 udp 2113937151 4d100555-7a06-463c-b625-680b63b083e8.local 37799 typ host generation 0 ufrag z/Ia network-cost 999",
+  "A null",
+  "B null"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:3765700347 1 udp 2113937151 4d100555-7a06-463c-b625-680b63b083e8.local 37289 typ host generation 0 network-cost 999",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "disconnected",
+  "failed"
+ ]
+}
+{
+ "kind": "mdns",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 B gather=gathering",
+  "0.0 add ok",
+  "0.0 add ok",
+  "0.1 A gather=complete",
+  "0.1 B gather=complete"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "6.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "15.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "16.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  }
+ },
+ "cands": [
+  "A candidate:1135338450 1 udp 2113937151 bcd818bf-ca40-4146-b157-5fb1ee758ce0.local 58885 typ host generation 0 ufrag +2WO network-cost 999",
+  "B candidate:347592965 1 udp 2113937151 bcd818bf-ca40-4146-b157-5fb1ee758ce0.local 47486 typ host generation 0 ufrag 96vR network-cost 999",
+  "A null",
+  "B null"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:1135338450 1 udp 2113937151 bcd818bf-ca40-4146-b157-5fb1ee758ce0.local 58885 typ host generation 0 network-cost 999",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "new",
+  "new"
+ ]
+}
+{
+ "kind": "none",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 B gather=gathering",
+  "0.1 A gather=complete",
+  "0.1 B gather=complete"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "6.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "15.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "16.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  }
+ },
+ "cands": [
+  "A candidate:3179306423 1 udp 2113937151 b7aebac4-beba-435a-9afb-905e8505f82c.local 40876 typ host generation 0 ufrag kTCr network-cost 999",
+  "B candidate:3630214544 1 udp 2113937151 b7aebac4-beba-435a-9afb-905e8505f82c.local 57733 typ host generation 0 ufrag asJw network-cost 999",
+  "A null",
+  "B null"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:3179306423 1 udp 2113937151 b7aebac4-beba-435a-9afb-905e8505f82c.local 40876 typ host generation 0 network-cost 999",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "new",
+  "new"
+ ]
+}
+{
+ "kind": "ip-end",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 B gather=gathering",
+  "0.0 add ok",
+  "0.0 end ok",
+  "0.0 A ice=checking",
+  "0.0 add ok",
+  "0.0 end ok",
+  "0.0 A conn=connecting",
+  "0.0 B ice=checking",
+  "0.0 B conn=connecting",
+  "0.1 A gather=complete",
+  "0.1 B gather=complete",
+  "15.1 A ice=disconnected",
+  "15.1 A conn=failed",
+  "15.1 B ice=disconnected",
+  "15.1 B conn=failed"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [
+    "in-progress sent=17 recv=0 rtt=undefined"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "6.0": {
+   "pr": [
+    "in-progress sent=97 recv=0 rtt=undefined"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "15.0": {
+   "pr": [
+    "in-progress sent=241 recv=0 rtt=undefined"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "16.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  }
+ },
+ "cands": [
+  "A candidate:797878153 1 udp 2113937151 78cfee1b-19d9-4035-b330-386a713ccf34.local 53475 typ host generation 0 ufrag DeVP network-cost 999",
+  "B candidate:175621734 1 udp 2113937151 78cfee1b-19d9-4035-b330-386a713ccf34.local 40638 typ host generation 0 ufrag KEcF network-cost 999",
+  "A null",
+  "B null"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:797878153 1 udp 2113937151 78cfee1b-19d9-4035-b330-386a713ccf34.local 53475 typ host generation 0 network-cost 999",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "disconnected",
+  "failed"
+ ]
+}
+{
+ "kind": "mdns-end",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 add ok",
+  "0.0 end ok",
+  "0.0 B gather=gathering",
+  "0.0 add ok",
+  "0.0 end ok",
+  "0.1 A gather=complete",
+  "0.1 B gather=complete"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "6.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "15.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "16.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  }
+ },
+ "cands": [
+  "A candidate:450063976 1 udp 2113937151 386b49e4-5b98-4a1b-aab5-3ac16cf80ffc.local 53484 typ host generation 0 ufrag jJZ3 network-cost 999",
+  "A candidate:450063976 1 udp 2113937151 386b49e4-5b98-4a1b-aab5-3ac16cf80ffc.local 44817 typ host generation 0 ufrag jJZ3 network-cost 999",
+  "B candidate:2785356446 1 udp 2113937151 386b49e4-5b98-4a1b-aab5-3ac16cf80ffc.local 34587 typ host generation 0 ufrag UhPF network-cost 999",
+  "A null",
+  "B null"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:450063976 1 udp 2113937151 386b49e4-5b98-4a1b-aab5-3ac16cf80ffc.local 53484 typ host generation 0 network-cost 999",
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:450063976 1 udp 2113937151 386b49e4-5b98-4a1b-aab5-3ac16cf80ffc.local 44817 typ host generation 0 network-cost 999"
+ ],
+ "end": [
+  "new",
+  "new"
+ ]
+}
+{
+ "kind": "none-end",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 B gather=gathering",
+  "0.0 end ok",
+  "0.0 end ok",
+  "0.1 A gather=complete",
+  "0.1 B gather=complete"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "6.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "15.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "16.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  }
+ },
+ "cands": [
+  "A candidate:547756456 1 udp 2113937151 40c3667f-bf53-498a-aebc-219ce8cbcb4e.local 40240 typ host generation 0 ufrag VPTG network-cost 999",
+  "A candidate:547756456 1 udp 2113937151 40c3667f-bf53-498a-aebc-219ce8cbcb4e.local 59281 typ host generation 0 ufrag VPTG network-cost 999",
+  "B candidate:2613512114 1 udp 2113937151 40c3667f-bf53-498a-aebc-219ce8cbcb4e.local 50384 typ host generation 0 ufrag IN1R network-cost 999",
+  "A null",
+  "B null"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:547756456 1 udp 2113937151 40c3667f-bf53-498a-aebc-219ce8cbcb4e.local 40240 typ host generation 0 network-cost 999",
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:547756456 1 udp 2113937151 40c3667f-bf53-498a-aebc-219ce8cbcb4e.local 59281 typ host generation 0 network-cost 999"
+ ],
+ "end": [
+  "new",
+  "new"
+ ]
+}
