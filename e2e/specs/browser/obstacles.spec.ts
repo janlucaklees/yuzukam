@@ -6,6 +6,9 @@ import {
 } from '../../support/devices';
 import { expectMovingPicture } from '../../support/media';
 
+/** What the server closes a connection with, see `CloseCodes`. */
+const VERSION_MISMATCH = 4464;
+
 const DENIED =
 	'Please reset your camera and microphone permissions and reload this page.';
 const OFFLINE =
@@ -164,4 +167,44 @@ test('X-1 an outdated app renews itself and works', async ({ devices }) => {
 
 	const camera = await devices.openCamera('Nursery');
 	await expectMovingPicture(screenOf(monitor, camera));
+});
+
+test('X-2 an app that differs from the server waits between its reloads, but never long', async ({
+	devices,
+}) => {
+	test.setTimeout(120_000);
+	let isUpdating = true;
+	const loads: number[] = [];
+
+	const { page } = await devices.openMonitor('Kitchen', {
+		prepare: async (context) => {
+			context.on('page', (opened) => {
+				opened.on('domcontentloaded', () => {
+					// Another address is opened first, to store the family.
+					if (new URL(opened.url()).pathname === '/') {
+						loads.push(Date.now());
+					}
+				});
+			});
+			await context.routeWebSocket(/\/api\/connect/, (socket) => {
+				if (isUpdating) {
+					void socket.close({ code: VERSION_MISMATCH });
+				} else {
+					socket.connectToServer();
+				}
+			});
+		},
+	});
+
+	await expect.poll(() => loads.length, { timeout: 60_000 }).toBe(7);
+	const pauses = loads.slice(1).map((load, index) => load - loads[index]);
+	for (const [index, expected] of [0, 2, 5, 10, 10, 10].entries()) {
+		expect(pauses[index]).toBeGreaterThanOrEqual(expected * 1000);
+		expect(pauses[index]).toBeLessThan((expected + 3) * 1000);
+	}
+
+	isUpdating = false;
+	await expect(page.getByTestId('message-no-camera')).toBeVisible({
+		timeout: 15_000,
+	});
 });

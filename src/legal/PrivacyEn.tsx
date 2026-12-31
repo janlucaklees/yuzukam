@@ -73,17 +73,17 @@ export default function PrivacyEn(): JSX.Element {
 				</li>
 				<li>a note that keeps the app from reloading itself again and again</li>
 				<li>
-					whether camera, microphone and sound are switched on, and how far you
-					have scrolled, until you close the tab
+					whether camera, microphone and sound are switched on, until you close
+					the tab
 				</li>
 				<li>a copy of the app, so that it starts without internet too</li>
 			</ul>
 			<p>
 				All of it is needed for what you use the app for. That is why the app
 				does not ask for your consent (section 25(2) no. 2 of the German TDDDG).
-				“Leave the family” deletes all of it except the copy of the app and the
-				scroll position, which say nothing about you. To delete everything,
-				clear the site data in your browser.
+				“Leave the family” deletes all of it except the copy of the app, which
+				says nothing about you. To delete everything, clear the site data in
+				your browser.
 			</p>
 
 			<h2>Who gets the data</h2>
@@ -126,7 +126,7 @@ export default function PrivacyEn(): JSX.Element {
 				decisions about you.
 			</p>
 
-			<p>As of 30 December 2026</p>
+			<p>As of 31 December 2026</p>
 		</>
 	);
 }

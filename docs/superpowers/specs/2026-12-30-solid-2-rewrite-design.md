@@ -251,9 +251,10 @@ that learns it is outdated reloads at once, without a limit. With two servers it
 the 60 connections of its household.
 
 - Page and backend come from the same image, so they differ only while one of the two restarts.
-- After "you are outdated" the page reloads once at once, then waits longer each time, up to a minute. It counts in
-  `sessionStorage`, and starts over once it is connected. This is the one change to how the app behaves, and only
-  shows where the old one would go in circles. Open: JLK asked for the same functions, so it needs his consent.
+- After "you are outdated" the page reloads at once, then after 2, 5 and 10 seconds, and from then on every 10 seconds.
+  JLK decided on 2026-12-31 that the pause must not keep growing: an app that waits for half an hour has to be reloaded
+  by hand after the server is repaired. It counts in `sessionStorage`, and starts over once it is connected. This is the
+  one change to how the app behaves, and only shows where the old one would go in circles.
 
 ### One image, two entries
 
@@ -304,7 +305,7 @@ but can't tell that it is wrong.
 | mistakes Solid only reports in development                 | the smoke tests once more against the development build; any of Solid's own warnings fails the run                                                                                                            |
 | the update from Svelte to Solid on a device that is paired | new cases: the copy of 1.0.0 with a family, mode, name and language in its storage gets the new version; all of it is still there, it connects without a question, and the old copy is gone. And the way back |
 | what the frontend server gets to know                      | new case, see above                                                                                                                                                                                           |
-| page and backend of different versions                     | new case: no more than two reloads in the first ten seconds, and it connects once both are equal                                                                                                              |
+| page and backend of different versions                     | X-2: the pauses between the reloads, and it connects once both are equal                                                                                                                                      |
 | one broken connection                                      | new case: a component that throws takes neither the other pictures nor the page with it                                                                                                                       |
 
 ## Order of work
@@ -352,7 +353,7 @@ New features such as T-001 come after this.
 - **`securityHeaders.ts`:** without the search for scripts inside pages; used by both servers.
 - **README.md:** the path to the settings, running the server with two entries. **NOTICE.md:** Solid instead of Svelte.
 - **Privacy notice, three languages:** one sentence says that the browser remembers how far one has scrolled. That was
-  SvelteKit and is no longer true. It goes, with JLK's consent, because these are the only texts that change.
+  SvelteKit's doing and is no longer true, so it goes. JLK agreed on 2026-12-31. These are the only texts that change.
 - **`docs/deviations.md`:** a new entry. With two parts, the standard asks for a description of the interface in OpenAPI, or for
   JLK's consent to do without, which is open. The recommendation is to do without: the interface is a WebSocket, which
   OpenAPI can't describe, and one address that answers without content. Its types are shared in `src/types/`.
@@ -366,8 +367,8 @@ What turned out differently, on 2026-12-31:
   every commit, so a half-moved app could not have been committed.
 - **"Yes, join" (K-21, K-22),** added to 1.0.0 after this plan, is carried over unchanged: it counts only once the
   question has been visible and in focus for a second. `FamilyConfirmation.tsx` starts anew for each link.
-- **The pause between reloads isn't built.** It needs JLK's consent, see "Two versions at the same time". Without it, a
-  page that is newer than the backend reloads about seven times a second until both are equal. Tried out.
+- **The pause between reloads** (`OutdatedReload.ts`) is needed: without it, a page that is newer than the backend
+  reloaded about seven times a second until both were equal. Tried out.
 - **The update** from 1.0.0 and the way back were tried with a script that isn't kept, because a test against one past
   version is worth something only once. With the pages open and closed, everything stored was still there, the picture
   came back by itself, and the app opened without a network. The old copy goes once all its pages are closed, as before.
@@ -376,7 +377,7 @@ What turned out differently, on 2026-12-31:
 - **Size:** the scripts are 73 kB compressed, 90 kB before. Risk 8 didn't come true.
 - **Closing the settings.** While they disappear, they are `inert`, as Svelte had done unasked. Otherwise a tap on the
   page right after closing them would be lost (C-25).
-- **New test cases:** W-10 and W-11 (one connection breaks, the app itself breaks), T-6 (what the server of the pages
+- **New test cases:** X-2 (see above), W-10 and W-11 (one connection breaks, the app itself breaks), T-6 (what the server of the pages
   gets to know).
 - **Not checked:** Safari and iPhones, and the front door of StorageBaby.
 

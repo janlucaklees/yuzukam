@@ -8,6 +8,7 @@ import { family } from '$stores/family';
 import { reachServer } from '$stores/server';
 
 import type { Device } from '$lib/family/device';
+import OutdatedReload from '$lib/OutdatedReload';
 import SignalingSocket from '$lib/SignalingSocket';
 import CloseCodes from '$types/CloseCodes';
 
@@ -32,11 +33,13 @@ export default function SignalingSocketProvider(props: Props): JSX.Element {
 	onCleanup(() => socket.close());
 
 	// Reload the app if a version mismatch is detected.
+	const outdatedReload = new OutdatedReload();
+	onCleanup(() => outdatedReload.cancel());
 	socket.on('close', (code) => {
 		if (code === CloseCodes.VERSION_MISMATCH) {
 			console.log('version mismatch');
 
-			location.reload();
+			outdatedReload.schedule();
 		}
 	});
 
@@ -57,6 +60,7 @@ export default function SignalingSocketProvider(props: Props): JSX.Element {
 	// components.
 	socket.onMessage('connection-confirmed', () => {
 		setReloadCount(0);
+		outdatedReload.settle();
 	});
 
 	return <SocketContext value={socket}>{props.children}</SocketContext>;

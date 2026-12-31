@@ -20,3 +20,11 @@ export function recall(key: string): unknown {
 		return null;
 	}
 }
+
+export function forget(key: string): void {
+	try {
+		sessionStorage.removeItem(key);
+	} catch (error: unknown) {
+		console.error(error);
+	}
+}

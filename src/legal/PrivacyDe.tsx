@@ -77,17 +77,16 @@ export default function PrivacyDe(): JSX.Element {
 					lädt
 				</li>
 				<li>
-					ob Kamera, Mikrofon und Ton gerade an sind und wie weit du gescrollt
-					hast, bis du den Tab schließt
+					ob Kamera, Mikrofon und Ton gerade an sind, bis du den Tab schließt
 				</li>
 				<li>eine Kopie der App, damit sie auch ohne Internet startet</li>
 			</ul>
 			<p>
 				All das ist für die Funktion nötig, die du benutzt. Deshalb fragt dich
 				die App nicht um Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). „Familie
-				verlassen“ löscht alles davon bis auf die Kopie der App und die
-				Scrollposition, die nichts über dich verraten. Alles zusammen löschst du
-				in deinem Browser über die Websitedaten.
+				verlassen“ löscht alles davon bis auf die Kopie der App, die nichts über
+				dich verrät. Alles zusammen löschst du in deinem Browser über die
+				Websitedaten.
 			</p>
 
 			<h2>Wer die Daten bekommt</h2>
@@ -131,7 +130,7 @@ export default function PrivacyDe(): JSX.Element {
 				Entscheidungen über dich gibt es nicht.
 			</p>
 
-			<p>Stand: 30. Dezember 2026</p>
+			<p>Stand: 31. Dezember 2026</p>
 		</>
 	);
 }
