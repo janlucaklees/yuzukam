@@ -1,0 +1,436 @@
+# firefox 162.0
+{
+ "kind": "real",
+ "log": [
+  "0.2 A gather=gathering",
+  "0.2 A gather=complete",
+  "0.2 B gather=gathering",
+  "0.2 B gather=complete",
+  "0.4 A ice=checking",
+  "0.4 A conn=connecting",
+  "0.4 B ice=checking",
+  "0.4 B conn=connecting",
+  "0.4 A ice=connected",
+  "0.4 B ice=connected",
+  "0.4 B conn=connected",
+  "0.4 A conn=connected"
+ ],
+ "snaps": {
+  "1.2": {
+   "pr": [
+    "succeeded sent=undefined recv=1 rtt=0"
+   ],
+   "n": 1,
+   "rc": 2
+  },
+  "6.2": {
+   "pr": [
+    "succeeded sent=undefined recv=2 rtt=0"
+   ],
+   "n": 1,
+   "rc": 2
+  }
+ },
+ "cands": [
+  "A candidate:0 1 UDP 2122252543 e759bfc7-2528-4ab2-85cc-f54c8d967692.local 40748 typ host",
+  "A candidate:1 1 TCP 2105524479 e759bfc7-2528-4ab2-85cc-f54c8d967692.local 9 typ host tcptype active",
+  "A ",
+  "A candidate:0 1 UDP 2122252543 e759bfc7-2528-4ab2-85cc-f54c8d967692.local 33134 typ host",
+  "A candidate:1 1 TCP 2105524479 e759bfc7-2528-4ab2-85cc-f54c8d967692.local 9 typ host tcptype active",
+  "A candidate:0 2 UDP 2122252542 e759bfc7-2528-4ab2-85cc-f54c8d967692.local 46107 typ host"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:0 1 UDP 2122252543 e759bfc7-2528-4ab2-85cc-f54c8d967692.local 33134 typ host",
+  "a=candidate:1 1 TCP 2105524479 e759bfc7-2528-4ab2-85cc-f54c8d967692.local 9 typ host tcptype active",
+  "a=candidate:0 2 UDP 2122252542 e759bfc7-2528-4ab2-85cc-f54c8d967692.local 46107 typ host",
+  "a=candidate:1 2 TCP 2105524478 e759bfc7-2528-4ab2-85cc-f54c8d967692.local 9 typ host tcptype active",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "connected",
+  "connected"
+ ]
+}
+{
+ "kind": "ip",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 A gather=complete",
+  "0.0 B gather=gathering",
+  "0.0 B gather=complete",
+  "0.0 add ok",
+  "0.0 A ice=checking",
+  "0.0 A conn=connecting",
+  "0.0 add ok",
+  "0.0 B ice=checking",
+  "0.0 B conn=connecting",
+  "11.1 A ice=failed",
+  "11.1 A conn=failed",
+  "11.1 B ice=failed",
+  "11.1 B conn=failed"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [
+    "in-progress sent=undefined recv=0 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "6.0": {
+   "pr": [
+    "in-progress sent=undefined recv=0 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "12.0": {
+   "pr": [
+    "failed sent=undefined recv=0 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "15.0": {
+   "pr": [
+    "failed sent=undefined recv=0 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "16.0": {
+   "pr": [
+    "failed sent=undefined recv=0 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  }
+ },
+ "cands": [
+  "A candidate:0 1 UDP 2122252543 658587ef-10fe-4e09-966a-0a70ee3487e3.local 55759 typ host",
+  "A candidate:1 1 TCP 2105524479 658587ef-10fe-4e09-966a-0a70ee3487e3.local 9 typ host tcptype active",
+  "A ",
+  "A candidate:0 1 UDP 2122252543 658587ef-10fe-4e09-966a-0a70ee3487e3.local 36014 typ host",
+  "A candidate:1 1 TCP 2105524479 658587ef-10fe-4e09-966a-0a70ee3487e3.local 9 typ host tcptype active",
+  "A candidate:0 2 UDP 2122252542 658587ef-10fe-4e09-966a-0a70ee3487e3.local 51984 typ host"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:0 1 UDP 2122252543 658587ef-10fe-4e09-966a-0a70ee3487e3.local 36014 typ host",
+  "a=candidate:1 1 TCP 2105524479 658587ef-10fe-4e09-966a-0a70ee3487e3.local 9 typ host tcptype active",
+  "a=candidate:0 2 UDP 2122252542 658587ef-10fe-4e09-966a-0a70ee3487e3.local 51984 typ host",
+  "a=candidate:1 2 TCP 2105524478 658587ef-10fe-4e09-966a-0a70ee3487e3.local 9 typ host tcptype active",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "failed",
+  "failed"
+ ]
+}
+{
+ "kind": "mdns",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 A gather=complete",
+  "0.0 B gather=gathering",
+  "0.0 B gather=complete",
+  "0.0 add ok",
+  "0.0 add ok",
+  "5.0 B ice=failed",
+  "5.0 B conn=failed",
+  "5.0 A ice=failed",
+  "5.0 A conn=failed"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "6.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "15.1": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "16.1": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  }
+ },
+ "cands": [
+  "A candidate:0 1 UDP 2122252543 c6e3a32c-e5a6-4134-8498-674fa0ec09a0.local 48976 typ host",
+  "A candidate:1 1 TCP 2105524479 c6e3a32c-e5a6-4134-8498-674fa0ec09a0.local 9 typ host tcptype active",
+  "A ",
+  "A candidate:0 1 UDP 2122252543 c6e3a32c-e5a6-4134-8498-674fa0ec09a0.local 52250 typ host",
+  "A candidate:1 1 TCP 2105524479 c6e3a32c-e5a6-4134-8498-674fa0ec09a0.local 9 typ host tcptype active",
+  "A candidate:0 2 UDP 2122252542 c6e3a32c-e5a6-4134-8498-674fa0ec09a0.local 58861 typ host"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:0 1 UDP 2122252543 c6e3a32c-e5a6-4134-8498-674fa0ec09a0.local 52250 typ host",
+  "a=candidate:1 1 TCP 2105524479 c6e3a32c-e5a6-4134-8498-674fa0ec09a0.local 9 typ host tcptype active",
+  "a=candidate:0 2 UDP 2122252542 c6e3a32c-e5a6-4134-8498-674fa0ec09a0.local 58861 typ host",
+  "a=candidate:1 2 TCP 2105524478 c6e3a32c-e5a6-4134-8498-674fa0ec09a0.local 9 typ host tcptype active",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "failed",
+  "failed"
+ ]
+}
+{
+ "kind": "none",
+ "log": [
+  "0.2 A gather=gathering",
+  "0.2 A gather=complete",
+  "0.3 B gather=gathering",
+  "0.3 B gather=complete",
+  "5.3 B ice=failed",
+  "5.3 B conn=failed",
+  "5.3 A ice=failed",
+  "5.3 A conn=failed"
+ ],
+ "snaps": {
+  "1.3": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "6.3": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "15.3": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "16.3": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  }
+ },
+ "cands": [
+  "A candidate:0 1 UDP 2122252543 ebe37656-b39b-4b88-9963-61c3daa6ea46.local 60358 typ host",
+  "A candidate:1 1 TCP 2105524479 ebe37656-b39b-4b88-9963-61c3daa6ea46.local 9 typ host tcptype active",
+  "A ",
+  "A candidate:0 1 UDP 2122252543 ebe37656-b39b-4b88-9963-61c3daa6ea46.local 45789 typ host",
+  "A candidate:1 1 TCP 2105524479 ebe37656-b39b-4b88-9963-61c3daa6ea46.local 9 typ host tcptype active",
+  "A candidate:0 2 UDP 2122252542 ebe37656-b39b-4b88-9963-61c3daa6ea46.local 53250 typ host"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:0 1 UDP 2122252543 ebe37656-b39b-4b88-9963-61c3daa6ea46.local 45789 typ host",
+  "a=candidate:1 1 TCP 2105524479 ebe37656-b39b-4b88-9963-61c3daa6ea46.local 9 typ host tcptype active",
+  "a=candidate:0 2 UDP 2122252542 ebe37656-b39b-4b88-9963-61c3daa6ea46.local 53250 typ host",
+  "a=candidate:1 2 TCP 2105524478 ebe37656-b39b-4b88-9963-61c3daa6ea46.local 9 typ host tcptype active",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "failed",
+  "failed"
+ ]
+}
+{
+ "kind": "ip-end",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 A gather=complete",
+  "0.0 B gather=gathering",
+  "0.0 B gather=complete",
+  "0.0 add ok",
+  "0.0 A ice=checking",
+  "0.0 A conn=connecting",
+  "0.0 end ok",
+  "0.0 add ok",
+  "0.0 B ice=checking",
+  "0.0 B conn=connecting",
+  "0.0 end ok",
+  "11.1 A ice=failed",
+  "11.1 A conn=failed",
+  "11.1 B ice=failed",
+  "11.1 B conn=failed"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [
+    "in-progress sent=undefined recv=0 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "6.0": {
+   "pr": [
+    "in-progress sent=undefined recv=0 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "12.0": {
+   "pr": [
+    "failed sent=undefined recv=0 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "15.0": {
+   "pr": [
+    "failed sent=undefined recv=0 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  },
+  "16.0": {
+   "pr": [
+    "failed sent=undefined recv=0 rtt=0"
+   ],
+   "n": 1,
+   "rc": 1
+  }
+ },
+ "cands": [
+  "A candidate:0 1 UDP 2122252543 27f04820-e657-48f6-b217-18712aa61977.local 51032 typ host",
+  "A candidate:1 1 TCP 2105524479 27f04820-e657-48f6-b217-18712aa61977.local 9 typ host tcptype active",
+  "A ",
+  "A candidate:0 1 UDP 2122252543 27f04820-e657-48f6-b217-18712aa61977.local 57197 typ host",
+  "A candidate:1 1 TCP 2105524479 27f04820-e657-48f6-b217-18712aa61977.local 9 typ host tcptype active",
+  "A candidate:0 2 UDP 2122252542 27f04820-e657-48f6-b217-18712aa61977.local 45389 typ host"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:0 1 UDP 2122252543 27f04820-e657-48f6-b217-18712aa61977.local 57197 typ host",
+  "a=candidate:1 1 TCP 2105524479 27f04820-e657-48f6-b217-18712aa61977.local 9 typ host tcptype active",
+  "a=candidate:0 2 UDP 2122252542 27f04820-e657-48f6-b217-18712aa61977.local 45389 typ host",
+  "a=candidate:1 2 TCP 2105524478 27f04820-e657-48f6-b217-18712aa61977.local 9 typ host tcptype active",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "failed",
+  "failed"
+ ]
+}
+{
+ "kind": "mdns-end",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 A gather=complete",
+  "0.0 B gather=gathering",
+  "0.0 add ok",
+  "0.0 B gather=complete",
+  "0.0 end ok",
+  "0.0 add ok",
+  "0.0 end ok",
+  "5.0 A ice=failed",
+  "5.0 A conn=failed",
+  "5.0 B ice=failed",
+  "5.0 B conn=failed"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "6.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "15.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "16.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  }
+ },
+ "cands": [
+  "A candidate:0 1 UDP 2122252543 ecb917d8-2cf3-4751-bebd-c911ca54574a.local 37639 typ host",
+  "A candidate:1 1 TCP 2105524479 ecb917d8-2cf3-4751-bebd-c911ca54574a.local 9 typ host tcptype active",
+  "A ",
+  "A candidate:0 1 UDP 2122252543 ecb917d8-2cf3-4751-bebd-c911ca54574a.local 54050 typ host",
+  "A candidate:1 1 TCP 2105524479 ecb917d8-2cf3-4751-bebd-c911ca54574a.local 9 typ host tcptype active",
+  "A candidate:0 2 UDP 2122252542 ecb917d8-2cf3-4751-bebd-c911ca54574a.local 58503 typ host"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:0 1 UDP 2122252543 ecb917d8-2cf3-4751-bebd-c911ca54574a.local 54050 typ host",
+  "a=candidate:1 1 TCP 2105524479 ecb917d8-2cf3-4751-bebd-c911ca54574a.local 9 typ host tcptype active",
+  "a=candidate:0 2 UDP 2122252542 ecb917d8-2cf3-4751-bebd-c911ca54574a.local 58503 typ host",
+  "a=candidate:1 2 TCP 2105524478 ecb917d8-2cf3-4751-bebd-c911ca54574a.local 9 typ host tcptype active",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "failed",
+  "failed"
+ ]
+}
+{
+ "kind": "none-end",
+ "log": [
+  "0.0 A gather=gathering",
+  "0.0 A gather=complete",
+  "0.0 B gather=gathering",
+  "0.0 B gather=complete",
+  "0.0 end ok",
+  "0.0 end ok",
+  "5.0 B ice=failed",
+  "5.0 B conn=failed",
+  "5.0 A ice=failed",
+  "5.0 A conn=failed"
+ ],
+ "snaps": {
+  "1.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "6.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "15.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  },
+  "16.0": {
+   "pr": [],
+   "n": 0,
+   "rc": 0
+  }
+ },
+ "cands": [
+  "A candidate:0 1 UDP 2122252543 6b56bd88-80b5-42b7-a1ed-b089bb99f0d5.local 41301 typ host",
+  "A candidate:1 1 TCP 2105524479 6b56bd88-80b5-42b7-a1ed-b089bb99f0d5.local 9 typ host tcptype active",
+  "A ",
+  "A candidate:0 1 UDP 2122252543 6b56bd88-80b5-42b7-a1ed-b089bb99f0d5.local 48888 typ host",
+  "A candidate:1 1 TCP 2105524479 6b56bd88-80b5-42b7-a1ed-b089bb99f0d5.local 9 typ host tcptype active",
+  "A candidate:0 2 UDP 2122252542 6b56bd88-80b5-42b7-a1ed-b089bb99f0d5.local 55946 typ host"
+ ],
+ "sdpc": [
+  "c=IN IP4 0.0.0.0",
+  "a=candidate:0 1 UDP 2122252543 6b56bd88-80b5-42b7-a1ed-b089bb99f0d5.local 48888 typ host",
+  "a=candidate:1 1 TCP 2105524479 6b56bd88-80b5-42b7-a1ed-b089bb99f0d5.local 9 typ host tcptype active",
+  "a=candidate:0 2 UDP 2122252542 6b56bd88-80b5-42b7-a1ed-b089bb99f0d5.local 55946 typ host",
+  "a=candidate:1 2 TCP 2105524478 6b56bd88-80b5-42b7-a1ed-b089bb99f0d5.local 9 typ host tcptype active",
+  "c=IN IP4 0.0.0.0"
+ ],
+ "end": [
+  "failed",
+  "failed"
+ ]
+}

@@ -1,0 +1,436 @@
+== different-chromium-chromium/camera
+  0.165s icegatheringstatechange: new new gathering
+  0.166s own: candidate:142901520 1 udp 2122260223 172.16.52.3 59815 typ host generation 0 ufrag dqLT network-id 1
+  0.167s own: candidate:142901520 1 udp 2122260223 172.16.52.3 57722 typ host generation 0 ufrag dqLT network-id 1
+  0.169s stats: no pair; remote: []
+  0.29s own: candidate:795826064 1 tcp 1518280447 172.16.52.3 9 typ host tcptype active generation 0 ufrag dqLT network-id 1
+  0.291s own: candidate:795826064 1 tcp 1518280447 172.16.52.3 9 typ host tcptype active generation 0 ufrag dqLT network-id 1
+  0.291s icegatheringstatechange: new new complete
+  0.291s own: (end)
+  0.402s description: answer
+  0.403s added: candidate:3869982313 1 udp 2113937151 8aa30c62-a935-46e0-97b6-1d3f504a5a1d.local 41380 typ host generation 0 ufrag aAAp network-cost 999
+  45.083s end: new new
+== different-chromium-chromium/monitor
+  0.02s stats: no pair; remote: []
+  0.232s description: offer
+  0.244s added: candidate:142901520 1 udp 2122260223 172.16.52.3 59815 typ host generation 0 ufrag dqLT network-id 1
+  0.246s icegatheringstatechange: new new gathering
+  0.247s iceconnectionstatechange: checking new gathering
+  0.248s own: candidate:3869982313 1 udp 2113937151 8aa30c62-a935-46e0-97b6-1d3f504a5a1d.local 41380 typ host generation 0 ufrag aAAp network-cost 999
+  0.25s connectionstatechange: checking connecting gathering
+  0.253s added: candidate:142901520 1 udp 2122260223 172.16.52.3 57722 typ host generation 0 ufrag dqLT network-id 1
+  0.272s stats: host  udp unknown -> host 172.16.52.3 udp: in-progress sent=true answered=false rtt=false
+  0.362s icegatheringstatechange: checking connecting complete
+  0.362s own: (end)
+  0.483s added: candidate:795826064 1 tcp 1518280447 172.16.52.3 9 typ host tcptype active generation 0 ufrag dqLT network-id 1
+  0.495s added: candidate:795826064 1 tcp 1518280447 172.16.52.3 9 typ host tcptype active generation 0 ufrag dqLT network-id 1
+  15.298s iceconnectionstatechange: disconnected connecting complete
+  15.298s connectionstatechange: disconnected failed complete
+  15.472s stats: no pair; remote: []
+  45.177s end: disconnected failed
+== different-chromium-firefox/camera
+  0.066s icegatheringstatechange: new new gathering
+  0.067s own: candidate:3366133050 1 udp 2122260223 172.16.52.4 56861 typ host generation 0 ufrag 4aZA network-id 1
+  0.068s own: candidate:3366133050 1 udp 2122260223 172.16.52.4 55099 typ host generation 0 ufrag 4aZA network-id 1
+  0.072s stats: no pair; remote: []
+  0.188s own: candidate:2223447037 1 tcp 1518280447 172.16.52.4 9 typ host tcptype active generation 0 ufrag 4aZA network-id 1
+  0.188s own: candidate:2223447037 1 tcp 1518280447 172.16.52.4 9 typ host tcptype active generation 0 ufrag 4aZA network-id 1
+  0.188s icegatheringstatechange: new new complete
+  0.188s own: (end)
+  0.278s description: answer
+  0.279s added: candidate:0 1 UDP 2122252543 388054e4-21cd-4c80-8ea7-d1cd72fbeb2f.local 35448 typ host
+  0.486s added: candidate:1 1 TCP 2105524479 388054e4-21cd-4c80-8ea7-d1cd72fbeb2f.local 9 typ host tcptype active
+  0.487s added: 
+  45.111s end: new new
+== different-chromium-firefox/monitor
+  0.016s stats: no pair; remote: []
+  0.242s description: offer
+  0.247s icegatheringstatechange: new new gathering
+  0.247s own: candidate:0 1 UDP 2122252543 388054e4-21cd-4c80-8ea7-d1cd72fbeb2f.local 35448 typ host
+  0.248s own: candidate:1 1 TCP 2105524479 388054e4-21cd-4c80-8ea7-d1cd72fbeb2f.local 9 typ host tcptype active
+  0.248s own: 
+  0.249s icegatheringstatechange: new new complete
+  0.249s own: (end)
+  0.249s added: candidate:3366133050 1 udp 2122260223 172.16.52.4 56861 typ host generation 0 ufrag 4aZA network-id 1
+  0.249s iceconnectionstatechange: checking connecting complete
+  0.25s connectionstatechange: checking connecting complete
+  0.281s added: candidate:3366133050 1 udp 2122260223 172.16.52.4 55099 typ host generation 0 ufrag 4aZA network-id 1
+  0.284s added: candidate:2223447037 1 tcp 1518280447 172.16.52.4 9 typ host tcptype active generation 0 ufrag 4aZA network-id 1
+  0.287s added: candidate:2223447037 1 tcp 1518280447 172.16.52.4 9 typ host tcptype active generation 0 ufrag 4aZA network-id 1
+  0.29s stats: host 388054e4-21cd-4c80-8ea7-d1cd72fbeb2f.local udp -> host 172.16.52.4 udp: in-progress sent=false answered=false rtt=true | host 388054e4-21cd-4c80-8ea7-d1cd72fbeb2f.local udp -> host 172.16.52.4 udp: in-progress sent=false answered=false rtt=true
+  11.381s iceconnectionstatechange: failed failed complete
+  11.382s connectionstatechange: failed failed complete
+  11.506s stats: host 388054e4-21cd-4c80-8ea7-d1cd72fbeb2f.local udp -> host 172.16.52.4 udp: failed sent=false answered=false rtt=true | host 388054e4-21cd-4c80-8ea7-d1cd72fbeb2f.local udp -> host 172.16.52.4 udp: failed sent=false answered=false rtt=true
+  45.097s end: failed failed
+== different-firefox-chromium/camera
+  0.02s icegatheringstatechange: new new gathering
+  0.02s own: candidate:0 1 UDP 2122252543 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 34438 typ host
+  0.021s own: candidate:1 1 TCP 2105524479 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 9 typ host tcptype active
+  0.021s own: 
+  0.021s own: candidate:0 1 UDP 2122252543 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 59651 typ host
+  0.022s own: candidate:1 1 TCP 2105524479 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 9 typ host tcptype active
+  0.023s own: candidate:0 2 UDP 2122252542 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 49927 typ host
+  0.023s own: candidate:1 2 TCP 2105524478 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 9 typ host tcptype active
+  0.023s own: 
+  0.023s icegatheringstatechange: new new complete
+  0.024s own: (end)
+  0.037s stats: no pair; remote: []
+  0.245s description: answer
+  0.247s added: candidate:3267354427 1 udp 2113937151 359807c6-e414-4dbc-ac36-7d4f72c75379.local 45136 typ host generation 0 ufrag QSR4 network-cost 999
+  5.245s iceconnectionstatechange: failed failed complete
+  5.245s connectionstatechange: failed failed complete
+  45.188s end: failed failed
+== different-firefox-chromium/monitor
+  0.006s stats: no pair; remote: []
+  0.215s description: offer
+  0.222s added: candidate:0 1 UDP 2122252543 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 34438 typ host
+  0.222s icegatheringstatechange: new new gathering
+  0.223s own: candidate:3267354427 1 udp 2113937151 359807c6-e414-4dbc-ac36-7d4f72c75379.local 45136 typ host generation 0 ufrag QSR4 network-cost 999
+  0.225s added: candidate:1 1 TCP 2105524479 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 9 typ host tcptype active
+  0.227s added: 
+  0.229s added: candidate:0 1 UDP 2122252543 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 59651 typ host
+  0.231s added: candidate:1 1 TCP 2105524479 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 9 typ host tcptype active
+  0.233s added: candidate:0 2 UDP 2122252542 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 49927 typ host
+  0.236s added: candidate:1 2 TCP 2105524478 c1322b63-2abe-486a-a8fb-96ebb22059d1.local 9 typ host tcptype active
+  0.237s added: 
+  0.346s icegatheringstatechange: new new complete
+  0.347s own: (end)
+  45.06s end: new new
+== different-firefox-firefox/camera
+  0.053s icegatheringstatechange: new new gathering
+  0.055s own: candidate:0 1 UDP 2122252543 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 58825 typ host
+  0.056s own: candidate:1 1 TCP 2105524479 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 9 typ host tcptype active
+  0.056s own: 
+  0.057s own: candidate:0 1 UDP 2122252543 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 41786 typ host
+  0.057s own: candidate:1 1 TCP 2105524479 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 9 typ host tcptype active
+  0.058s own: candidate:0 2 UDP 2122252542 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 39552 typ host
+  0.058s own: candidate:1 2 TCP 2105524478 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 9 typ host tcptype active
+  0.059s own: 
+  0.059s icegatheringstatechange: new new complete
+  0.06s own: (end)
+  0.064s stats: no pair; remote: []
+  0.502s description: answer
+  0.502s added: candidate:0 1 UDP 2122252543 b42e4af9-acc1-4e7d-a6f6-9bd8805321c7.local 45701 typ host
+  0.511s added: candidate:1 1 TCP 2105524479 b42e4af9-acc1-4e7d-a6f6-9bd8805321c7.local 9 typ host tcptype active
+  0.515s added: 
+  5.501s iceconnectionstatechange: failed failed complete
+  5.502s connectionstatechange: failed failed complete
+  45.033s end: failed failed
+== different-firefox-firefox/monitor
+  0.021s stats: no pair; remote: []
+  0.346s description: offer
+  0.354s added: candidate:0 1 UDP 2122252543 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 58825 typ host
+  0.356s icegatheringstatechange: new new gathering
+  0.356s own: candidate:0 1 UDP 2122252543 b42e4af9-acc1-4e7d-a6f6-9bd8805321c7.local 45701 typ host
+  0.358s own: candidate:1 1 TCP 2105524479 b42e4af9-acc1-4e7d-a6f6-9bd8805321c7.local 9 typ host tcptype active
+  0.358s own: 
+  0.359s icegatheringstatechange: new new complete
+  0.359s own: (end)
+  0.398s added: candidate:1 1 TCP 2105524479 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 9 typ host tcptype active
+  0.423s added: 
+  0.435s added: candidate:0 1 UDP 2122252543 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 41786 typ host
+  0.443s added: candidate:1 1 TCP 2105524479 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 9 typ host tcptype active
+  0.445s added: candidate:0 2 UDP 2122252542 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 39552 typ host
+  0.449s added: candidate:1 2 TCP 2105524478 0d3a8974-2e3b-4608-b5fc-3d9e30947ead.local 9 typ host tcptype active
+  0.456s added: 
+  5.356s iceconnectionstatechange: failed failed complete
+  5.356s connectionstatechange: failed failed complete
+  45.067s end: failed failed
+== guest-chromium-chromium/camera
+  0.083s icegatheringstatechange: new new gathering
+  0.085s own: candidate:1223829104 1 udp 2122260223 172.16.54.2 50040 typ host generation 0 ufrag Gcx+ network-id 1
+  0.086s own: candidate:1223829104 1 udp 2122260223 172.16.54.2 53001 typ host generation 0 ufrag Gcx+ network-id 1
+  0.094s stats: no pair; remote: []
+  0.202s own: candidate:3554356295 1 tcp 1518280447 172.16.54.2 9 typ host tcptype active generation 0 ufrag Gcx+ network-id 1
+  0.203s own: candidate:3554356295 1 tcp 1518280447 172.16.54.2 9 typ host tcptype active generation 0 ufrag Gcx+ network-id 1
+  0.203s icegatheringstatechange: new new complete
+  0.203s own: (end)
+  0.298s description: answer
+  0.298s added: candidate:51911784 1 udp 2113937151 276ca1f4-4073-4959-ae88-e0f6a0199688.local 36235 typ host generation 0 ufrag mplC network-cost 999
+  45.164s end: new new
+== guest-chromium-chromium/monitor
+  0.017s stats: no pair; remote: []
+  0.223s description: offer
+  0.226s added: candidate:1223829104 1 udp 2122260223 172.16.54.2 50040 typ host generation 0 ufrag Gcx+ network-id 1
+  0.226s icegatheringstatechange: new new gathering
+  0.226s iceconnectionstatechange: checking new gathering
+  0.227s own: candidate:51911784 1 udp 2113937151 276ca1f4-4073-4959-ae88-e0f6a0199688.local 36235 typ host generation 0 ufrag mplC network-cost 999
+  0.227s connectionstatechange: checking connecting gathering
+  0.228s added: candidate:1223829104 1 udp 2122260223 172.16.54.2 53001 typ host generation 0 ufrag Gcx+ network-id 1
+  0.231s added: candidate:3554356295 1 tcp 1518280447 172.16.54.2 9 typ host tcptype active generation 0 ufrag Gcx+ network-id 1
+  0.232s added: candidate:3554356295 1 tcp 1518280447 172.16.54.2 9 typ host tcptype active generation 0 ufrag Gcx+ network-id 1
+  0.233s stats: host  udp unknown -> host 172.16.54.2 udp: in-progress sent=true answered=false rtt=false
+  0.338s icegatheringstatechange: checking connecting complete
+  0.338s own: (end)
+  15.275s iceconnectionstatechange: disconnected connecting complete
+  15.276s connectionstatechange: disconnected failed complete
+  15.399s stats: no pair; remote: []
+  45.106s end: disconnected failed
+== guest-chromium-firefox/camera
+  0.058s icegatheringstatechange: new new gathering
+  0.059s own: candidate:1704597755 1 udp 2122260223 172.16.54.2 41891 typ host generation 0 ufrag sdql network-id 1
+  0.06s own: candidate:1704597755 1 udp 2122260223 172.16.54.2 55798 typ host generation 0 ufrag sdql network-id 1
+  0.071s stats: no pair; remote: []
+  0.183s own: candidate:1999996830 1 tcp 1518280447 172.16.54.2 9 typ host tcptype active generation 0 ufrag sdql network-id 1
+  0.183s own: candidate:1999996830 1 tcp 1518280447 172.16.54.2 9 typ host tcptype active generation 0 ufrag sdql network-id 1
+  0.183s icegatheringstatechange: new new complete
+  0.183s own: (end)
+  0.277s description: answer
+  0.278s added: candidate:0 1 UDP 2122252543 e9bc8868-4910-497b-8fb6-fe3a79833b7e.local 59479 typ host
+  0.284s added: candidate:1 1 TCP 2105524479 e9bc8868-4910-497b-8fb6-fe3a79833b7e.local 9 typ host tcptype active
+  0.287s added: 
+  45.104s end: new new
+== guest-chromium-firefox/monitor
+  0.021s stats: no pair; remote: []
+  0.252s description: offer
+  0.262s icegatheringstatechange: new new gathering
+  0.262s own: candidate:0 1 UDP 2122252543 e9bc8868-4910-497b-8fb6-fe3a79833b7e.local 59479 typ host
+  0.263s own: candidate:1 1 TCP 2105524479 e9bc8868-4910-497b-8fb6-fe3a79833b7e.local 9 typ host tcptype active
+  0.263s own: 
+  0.263s icegatheringstatechange: new new complete
+  0.263s own: (end)
+  0.263s added: candidate:1704597755 1 udp 2122260223 172.16.54.2 41891 typ host generation 0 ufrag sdql network-id 1
+  0.264s iceconnectionstatechange: checking connecting complete
+  0.264s connectionstatechange: checking connecting complete
+  0.282s added: candidate:1704597755 1 udp 2122260223 172.16.54.2 55798 typ host generation 0 ufrag sdql network-id 1
+  0.285s added: candidate:1999996830 1 tcp 1518280447 172.16.54.2 9 typ host tcptype active generation 0 ufrag sdql network-id 1
+  0.289s added: candidate:1999996830 1 tcp 1518280447 172.16.54.2 9 typ host tcptype active generation 0 ufrag sdql network-id 1
+  0.295s stats: host e9bc8868-4910-497b-8fb6-fe3a79833b7e.local udp -> host 172.16.54.2 udp: in-progress sent=false answered=false rtt=true | host e9bc8868-4910-497b-8fb6-fe3a79833b7e.local udp -> host 172.16.54.2 udp: in-progress sent=false answered=false rtt=true
+  11.384s iceconnectionstatechange: failed failed complete
+  11.384s connectionstatechange: failed failed complete
+  11.444s stats: host e9bc8868-4910-497b-8fb6-fe3a79833b7e.local udp -> host 172.16.54.2 udp: failed sent=false answered=false rtt=true | host e9bc8868-4910-497b-8fb6-fe3a79833b7e.local udp -> host 172.16.54.2 udp: failed sent=false answered=false rtt=true
+  45.047s end: failed failed
+== guest-firefox-chromium/camera
+  0.029s icegatheringstatechange: new new gathering
+  0.03s own: candidate:0 1 UDP 2122252543 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 40135 typ host
+  0.031s own: candidate:1 1 TCP 2105524479 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 9 typ host tcptype active
+  0.032s own: 
+  0.032s own: candidate:0 1 UDP 2122252543 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 59798 typ host
+  0.033s own: candidate:1 1 TCP 2105524479 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 9 typ host tcptype active
+  0.033s own: candidate:0 2 UDP 2122252542 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 50693 typ host
+  0.033s own: candidate:1 2 TCP 2105524478 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 9 typ host tcptype active
+  0.033s own: 
+  0.034s icegatheringstatechange: new new complete
+  0.034s own: (end)
+  0.061s stats: no pair; remote: []
+  0.266s description: answer
+  0.267s added: candidate:2657642443 1 udp 2113937151 5cbaee4d-ee7b-4382-9ef2-4573ec6432d1.local 32950 typ host generation 0 ufrag 2xSd network-cost 999
+  5.267s iceconnectionstatechange: failed failed complete
+  5.267s connectionstatechange: failed failed complete
+  45.028s end: failed failed
+== guest-firefox-chromium/monitor
+  0.021s stats: no pair; remote: []
+  0.228s description: offer
+  0.231s added: candidate:0 1 UDP 2122252543 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 40135 typ host
+  0.231s icegatheringstatechange: new new gathering
+  0.232s own: candidate:2657642443 1 udp 2113937151 5cbaee4d-ee7b-4382-9ef2-4573ec6432d1.local 32950 typ host generation 0 ufrag 2xSd network-cost 999
+  0.233s added: candidate:1 1 TCP 2105524479 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 9 typ host tcptype active
+  0.237s added: 
+  0.239s added: candidate:0 1 UDP 2122252543 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 59798 typ host
+  0.241s added: candidate:1 1 TCP 2105524479 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 9 typ host tcptype active
+  0.243s added: candidate:0 2 UDP 2122252542 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 50693 typ host
+  0.245s added: candidate:1 2 TCP 2105524478 fd91387c-e7a0-4048-8ba4-fef374db92f2.local 9 typ host tcptype active
+  0.247s added: 
+  0.353s icegatheringstatechange: new new complete
+  0.353s own: (end)
+  45.088s end: new new
+== guest-firefox-firefox/camera
+  0.076s icegatheringstatechange: new new gathering
+  0.077s own: candidate:0 1 UDP 2122252543 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 49750 typ host
+  0.078s own: candidate:1 1 TCP 2105524479 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 9 typ host tcptype active
+  0.078s own: 
+  0.079s own: candidate:0 1 UDP 2122252543 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 46947 typ host
+  0.08s own: candidate:1 1 TCP 2105524479 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 9 typ host tcptype active
+  0.08s own: candidate:0 2 UDP 2122252542 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 51394 typ host
+  0.081s own: candidate:1 2 TCP 2105524478 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 9 typ host tcptype active
+  0.081s own: 
+  0.082s icegatheringstatechange: new new complete
+  0.082s own: (end)
+  0.17s stats: no pair; remote: []
+  0.58s description: answer
+  0.58s added: candidate:0 1 UDP 2122252543 41c4b118-ff61-4b77-a314-f2ea965592ff.local 48358 typ host
+  0.584s added: candidate:1 1 TCP 2105524479 41c4b118-ff61-4b77-a314-f2ea965592ff.local 9 typ host tcptype active
+  0.587s added: 
+  5.581s iceconnectionstatechange: failed failed complete
+  5.581s connectionstatechange: failed failed complete
+  45.181s end: failed failed
+== guest-firefox-firefox/monitor
+  0.032s stats: no pair; remote: []
+  0.67s description: offer
+  0.678s added: candidate:0 1 UDP 2122252543 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 49750 typ host
+  0.68s icegatheringstatechange: new new gathering
+  0.68s own: candidate:0 1 UDP 2122252543 41c4b118-ff61-4b77-a314-f2ea965592ff.local 48358 typ host
+  0.681s own: candidate:1 1 TCP 2105524479 41c4b118-ff61-4b77-a314-f2ea965592ff.local 9 typ host tcptype active
+  0.682s own: 
+  0.682s icegatheringstatechange: new new complete
+  0.682s own: (end)
+  0.684s added: candidate:1 1 TCP 2105524479 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 9 typ host tcptype active
+  0.694s added: 
+  0.705s added: candidate:0 1 UDP 2122252543 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 46947 typ host
+  0.741s added: candidate:1 1 TCP 2105524479 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 9 typ host tcptype active
+  0.745s added: candidate:0 2 UDP 2122252542 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 51394 typ host
+  0.749s added: candidate:1 2 TCP 2105524478 dc275e7c-32d1-4b65-833c-453a8645b6b8.local 9 typ host tcptype active
+  0.753s added: 
+  5.68s iceconnectionstatechange: failed failed complete
+  5.68s connectionstatechange: failed failed complete
+  45.162s end: failed failed
+== same-chromium-chromium/camera
+  0.044s icegatheringstatechange: new new gathering
+  0.045s own: candidate:1357462943 1 udp 2122260223 172.16.52.4 52465 typ host generation 0 ufrag DwdI network-id 1
+  0.045s own: candidate:1357462943 1 udp 2122260223 172.16.52.4 39880 typ host generation 0 ufrag DwdI network-id 1
+  0.049s stats: no pair; remote: []
+  0.156s own: candidate:1418477569 1 tcp 1518280447 172.16.52.4 9 typ host tcptype active generation 0 ufrag DwdI network-id 1
+  0.156s own: candidate:1418477569 1 tcp 1518280447 172.16.52.4 9 typ host tcptype active generation 0 ufrag DwdI network-id 1
+  0.156s icegatheringstatechange: new new complete
+  0.157s own: (end)
+  0.229s iceconnectionstatechange: checking new complete
+  0.23s connectionstatechange: checking connecting complete
+  0.253s iceconnectionstatechange: connected connecting complete
+  0.253s description: answer
+  0.254s added: candidate:521171751 1 udp 2113937151 5bb2dc51-2730-4e90-97fc-a8bca826c4bf.local 49363 typ host generation 0 ufrag tJCm network-cost 999
+  0.254s connectionstatechange: connected connected complete
+  0.257s stats: host 172.16.52.4 udp ethernet -> host  udp: succeeded sent=true answered=true rtt=true
+  45.119s end: connected connected
+== same-chromium-chromium/monitor
+  0.006s stats: no pair; remote: []
+  0.21s description: offer
+  0.213s added: candidate:1357462943 1 udp 2122260223 172.16.52.4 52465 typ host generation 0 ufrag DwdI network-id 1
+  0.213s icegatheringstatechange: new new gathering
+  0.214s iceconnectionstatechange: checking new gathering
+  0.214s own: candidate:521171751 1 udp 2113937151 5bb2dc51-2730-4e90-97fc-a8bca826c4bf.local 49363 typ host generation 0 ufrag tJCm network-cost 999
+  0.215s connectionstatechange: checking connecting gathering
+  0.215s iceconnectionstatechange: connected connecting gathering
+  0.215s icegatheringstatechange: connected connecting complete
+  0.215s own: (end)
+  0.216s added: candidate:1357462943 1 udp 2122260223 172.16.52.4 39880 typ host generation 0 ufrag DwdI network-id 1
+  0.219s added: candidate:1418477569 1 tcp 1518280447 172.16.52.4 9 typ host tcptype active generation 0 ufrag DwdI network-id 1
+  0.22s added: candidate:1418477569 1 tcp 1518280447 172.16.52.4 9 typ host tcptype active generation 0 ufrag DwdI network-id 1
+  0.222s stats: host  udp unknown -> host 172.16.52.4 udp: succeeded sent=true answered=true rtt=true
+  0.238s connectionstatechange: connected connected complete
+  45.097s end: connected connected
+== same-chromium-firefox/camera
+  0.063s icegatheringstatechange: new new gathering
+  0.067s own: candidate:4264869127 1 udp 2122260223 172.16.52.3 47707 typ host generation 0 ufrag G552 network-id 1
+  0.067s own: candidate:4264869127 1 udp 2122260223 172.16.52.3 56951 typ host generation 0 ufrag G552 network-id 1
+  0.08s stats: no pair; remote: []
+  0.177s own: candidate:959711909 1 tcp 1518280447 172.16.52.3 9 typ host tcptype active generation 0 ufrag G552 network-id 1
+  0.177s own: candidate:959711909 1 tcp 1518280447 172.16.52.3 9 typ host tcptype active generation 0 ufrag G552 network-id 1
+  0.178s icegatheringstatechange: new new complete
+  0.178s own: (end)
+  0.241s iceconnectionstatechange: checking new complete
+  0.241s connectionstatechange: checking connecting complete
+  0.289s iceconnectionstatechange: connected connecting complete
+  0.29s description: answer
+  0.291s added: candidate:0 1 UDP 2122252543 bb2d9dd5-e353-4be4-aa50-6764e103fd8e.local 54312 typ host
+  0.299s added: candidate:1 1 TCP 2105524479 bb2d9dd5-e353-4be4-aa50-6764e103fd8e.local 9 typ host tcptype active
+  0.299s connectionstatechange: connected connected complete
+  0.302s added: 
+  0.308s stats: host 172.16.52.3 udp ethernet -> host  udp: succeeded sent=true answered=true rtt=true
+  45.16s end: connected connected
+== same-chromium-firefox/monitor
+  0.02s stats: no pair; remote: []
+  0.252s description: offer
+  0.257s icegatheringstatechange: new new gathering
+  0.257s added: candidate:4264869127 1 udp 2122260223 172.16.52.3 47707 typ host generation 0 ufrag G552 network-id 1
+  0.257s own: candidate:0 1 UDP 2122252543 bb2d9dd5-e353-4be4-aa50-6764e103fd8e.local 54312 typ host
+  0.258s own: candidate:1 1 TCP 2105524479 bb2d9dd5-e353-4be4-aa50-6764e103fd8e.local 9 typ host tcptype active
+  0.258s own: 
+  0.259s icegatheringstatechange: new new complete
+  0.259s own: (end)
+  0.259s iceconnectionstatechange: checking connecting complete
+  0.259s connectionstatechange: checking connecting complete
+  0.266s added: candidate:4264869127 1 udp 2122260223 172.16.52.3 56951 typ host generation 0 ufrag G552 network-id 1
+  0.287s added: candidate:959711909 1 tcp 1518280447 172.16.52.3 9 typ host tcptype active generation 0 ufrag G552 network-id 1
+  0.297s added: candidate:959711909 1 tcp 1518280447 172.16.52.3 9 typ host tcptype active generation 0 ufrag G552 network-id 1
+  0.301s stats: host bb2d9dd5-e353-4be4-aa50-6764e103fd8e.local udp -> host 172.16.52.3 udp: succeeded sent=false answered=true rtt=true | host bb2d9dd5-e353-4be4-aa50-6764e103fd8e.local udp -> host 172.16.52.3 udp: succeeded sent=false answered=true rtt=true
+  0.304s iceconnectionstatechange: connected connecting complete
+  0.322s connectionstatechange: connected connected complete
+  45.1s end: connected connected
+== same-firefox-chromium/camera
+  0.02s icegatheringstatechange: new new gathering
+  0.021s own: candidate:0 1 UDP 2122252543 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 53862 typ host
+  0.021s own: candidate:1 1 TCP 2105524479 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 9 typ host tcptype active
+  0.021s own: 
+  0.022s own: candidate:0 1 UDP 2122252543 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 59820 typ host
+  0.022s own: candidate:1 1 TCP 2105524479 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 9 typ host tcptype active
+  0.023s own: candidate:0 2 UDP 2122252542 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 50342 typ host
+  0.023s own: candidate:1 2 TCP 2105524478 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 9 typ host tcptype active
+  0.023s own: 
+  0.023s icegatheringstatechange: new new complete
+  0.023s own: (end)
+  0.033s stats: no pair; remote: []
+  0.24s description: answer
+  0.241s added: candidate:621546906 1 udp 2113937151 ea146e15-931a-4402-bd07-17a8ee7e62ce.local 34441 typ host generation 0 ufrag DDr/ network-cost 999
+  0.244s iceconnectionstatechange: checking connecting complete
+  0.244s connectionstatechange: checking connecting complete
+  0.245s iceconnectionstatechange: connected connecting complete
+  0.276s connectionstatechange: connected connected complete
+  0.445s stats: host ff0f6226-5ebb-4257-9816-a907b7fd3e25.local udp -> host ea146e15-931a-4402-bd07-17a8ee7e62ce.local udp: succeeded sent=false answered=true rtt=true
+  45.189s end: connected connected
+== same-firefox-chromium/monitor
+  0.008s description: offer
+  0.012s added: candidate:0 1 UDP 2122252543 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 53862 typ host
+  0.012s icegatheringstatechange: new new gathering
+  0.014s own: candidate:621546906 1 udp 2113937151 ea146e15-931a-4402-bd07-17a8ee7e62ce.local 34441 typ host generation 0 ufrag DDr/ network-cost 999
+  0.017s added: candidate:1 1 TCP 2105524479 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 9 typ host tcptype active
+  0.019s added: 
+  0.021s added: candidate:0 1 UDP 2122252543 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 59820 typ host
+  0.024s added: candidate:1 1 TCP 2105524479 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 9 typ host tcptype active
+  0.026s added: candidate:0 2 UDP 2122252542 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 50342 typ host
+  0.027s added: candidate:1 2 TCP 2105524478 ff0f6226-5ebb-4257-9816-a907b7fd3e25.local 9 typ host tcptype active
+  0.029s added: 
+  0.031s stats: no pair; remote: []
+  0.124s icegatheringstatechange: new new complete
+  0.124s own: (end)
+  0.212s iceconnectionstatechange: checking new complete
+  0.212s connectionstatechange: checking connecting complete
+  0.213s iceconnectionstatechange: connected connecting complete
+  0.216s connectionstatechange: connected connected complete
+  0.235s stats: host  udp unknown -> prflx  udp: succeeded sent=true answered=true rtt=true
+  45.069s end: connected connected
+== same-firefox-firefox/camera
+  0.09s icegatheringstatechange: new new gathering
+  0.091s own: candidate:0 1 UDP 2122252543 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 43487 typ host
+  0.092s own: candidate:1 1 TCP 2105524479 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 9 typ host tcptype active
+  0.092s own: 
+  0.093s own: candidate:0 1 UDP 2122252543 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 36260 typ host
+  0.094s own: candidate:1 1 TCP 2105524479 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 9 typ host tcptype active
+  0.095s own: candidate:0 2 UDP 2122252542 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 46018 typ host
+  0.102s own: candidate:1 2 TCP 2105524478 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 9 typ host tcptype active
+  0.102s own: 
+  0.103s icegatheringstatechange: new new complete
+  0.104s own: (end)
+  0.134s stats: no pair; remote: []
+  0.359s description: answer
+  0.363s added: candidate:0 1 UDP 2122252543 4006fdfd-503b-4038-b60b-8bc58e66dc64.local 39040 typ host
+  0.373s added: candidate:1 1 TCP 2105524479 4006fdfd-503b-4038-b60b-8bc58e66dc64.local 9 typ host tcptype active
+  0.623s iceconnectionstatechange: checking connecting complete
+  0.623s connectionstatechange: checking connecting complete
+  0.628s added: 
+  0.63s iceconnectionstatechange: connected connecting complete
+  0.643s stats: host b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local udp -> host 4006fdfd-503b-4038-b60b-8bc58e66dc64.local udp: succeeded sent=false answered=true rtt=true
+  0.661s connectionstatechange: connected connected complete
+  45.064s end: connected connected
+== same-firefox-firefox/monitor
+  0.021s stats: no pair; remote: []
+  0.267s description: offer
+  0.275s added: candidate:0 1 UDP 2122252543 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 43487 typ host
+  0.275s icegatheringstatechange: new new gathering
+  0.277s own: candidate:0 1 UDP 2122252543 4006fdfd-503b-4038-b60b-8bc58e66dc64.local 39040 typ host
+  0.278s own: candidate:1 1 TCP 2105524479 4006fdfd-503b-4038-b60b-8bc58e66dc64.local 9 typ host tcptype active
+  0.279s own: 
+  0.279s icegatheringstatechange: new new complete
+  0.28s own: (end)
+  0.304s added: candidate:1 1 TCP 2105524479 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 9 typ host tcptype active
+  0.32s added: 
+  0.356s added: candidate:0 1 UDP 2122252543 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 36260 typ host
+  0.377s added: candidate:1 1 TCP 2105524479 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 9 typ host tcptype active
+  0.398s added: candidate:0 2 UDP 2122252542 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 46018 typ host
+  0.402s added: candidate:1 2 TCP 2105524478 b3c3f4a6-c946-4dd9-be8d-bd9cd205b45d.local 9 typ host tcptype active
+  0.413s added: 
+  0.643s iceconnectionstatechange: checking connecting complete
+  0.643s connectionstatechange: checking connecting complete
+  0.647s iceconnectionstatechange: connected connecting complete
+  0.668s connectionstatechange: connected connected complete
+  0.857s stats: host 4006fdfd-503b-4038-b60b-8bc58e66dc64.local udp -> prflx ? udp: succeeded sent=false answered=true rtt=true
+  45.079s end: connected connected
