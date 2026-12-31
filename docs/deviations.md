@@ -24,3 +24,10 @@ Reason: a tag can be moved to other code. That code would run with the right to
 move `stable` and to publish the image all families get.
 Ends: permanent
 Approved: JLK, 2026-12-30
+
+**Interfaces are specified in OpenAPI.**
+Instead: the types that server and app share are in `src/types/`.
+Reason: the interface is a WebSocket, which OpenAPI can't describe, and one
+address that answers without content.
+Ends: permanent
+Approved: open, JLK has been asked

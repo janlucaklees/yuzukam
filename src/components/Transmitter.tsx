@@ -53,11 +53,9 @@ export default function Transmitter(props: Props): JSX.Element {
 	const isReachable = createMemo(() => props.peer.isReachable);
 
 	const channel = socket.createChannel(uuid);
+	onCleanup(() => channel.close());
 	const connection = new PeerConnectionHandler(channel, untrack(ownDetails));
-	onCleanup(() => {
-		connection.close();
-		channel.close();
-	});
+	onCleanup(() => connection.close());
 
 	connection.on('details', (details) => peers.update(uuid, { details }));
 	connection.on('connectionstatechange', (newState) =>

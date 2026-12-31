@@ -54,11 +54,9 @@ export default function Receiver(props: Props): JSX.Element {
 	);
 
 	const channel = socket.createChannel(uuid);
+	onCleanup(() => channel.close());
 	const connection = new PeerConnectionHandler(channel, untrack(ownDetails));
-	onCleanup(() => {
-		connection.close();
-		channel.close();
-	});
+	onCleanup(() => connection.close());
 
 	connection.on('stream', (stream) => setRemoteStream(stream));
 	connection.on('details', (details) => peers.update(uuid, { details }));

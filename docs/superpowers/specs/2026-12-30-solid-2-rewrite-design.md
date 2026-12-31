@@ -1,6 +1,6 @@
 # Rewriting the app in Solid 2
 
-Asked for by JLK on 2026-12-30 ([T-009](../../todos/T-009-rewrite-in-solid-2.md)): the app moves from Svelte 5 to
+Asked for by JLK on 2026-12-30 (T-009 on the to-do list): the app moves from Svelte 5 to
 Solid 2, with the existing structure carried over as directly as sensible. On the same day he decided that the frontend
 gets a server of its own.
 
@@ -27,30 +27,30 @@ only the notation changes. Names, test ids, class names and texts stay.
 
 ### Kinds of things
 
-| Today                                                         | In Solid 2                                                                                             | 1:1?              |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------- |
-| `src/lib` (connections, encryption, pairing, battery)         | the same files; only the type `SvelteMap` in `filterPeersByType.ts` becomes `ReadonlyMap`              | same              |
-| `src/types`, `messages/`, `src/app.css`, fonts, `static/`     | the same files                                                                                         | same              |
-| store (`stores/family.ts`, `server.ts`, `mediaDevices.ts`)    | signal at the top of the same file, with the same functions around it; `$family` becomes `family()`    | same              |
-| `persistentStore.ts`                                          | signal whose setter also writes to `localStorage`                                                      | nearly, see 1     |
-| `stores/locale.ts`                                            | signal, plus Paraglide's `overwriteGetLocale` as today                                                 | same              |
-| guard (`guards/Require….svelte`)                              | component with `<Show>` or `<Switch>` around `props.children`                                          | same              |
-| `$state`, `$derived`                                          | `createSignal`, `createMemo`                                                                           | same, but see 2   |
-| `$effect`                                                     | `createEffect(what it follows, what it does)`                                                          | nearly, see 3     |
-| `onMount` with cleanup                                        | what is created goes into the body of the component with `onCleanup`, what is started into `onSettled` | **no**, see 4     |
-| `SvelteMap` of the peers                                      | signal holding a `Map`; each change sets a new one                                                     | nearly, see 5     |
-| `{#each … (peer.session)}`                                    | `<For keyed={(peer) => peer.session}>`                                                                 | same, but see 5   |
-| `{#key $family}`                                              | `<Show when={family()} keyed>`                                                                         | same              |
-| context (`setContext('peers')`)                               | `createContext`, one typed file `src/contexts.ts`                                                      | same              |
-| snippets `info`, `notice`, `controls` of `Screen`             | props that hold elements                                                                               | same              |
-| `<video>`                                                     | component `Video.tsx`, used by `Screen` only                                                           | **no**, see 6     |
-| `bind:this`, `bind:root`                                      | `ref`                                                                                                  | same              |
-| `<svelte:window>`, `<svelte:document>`                        | listener with cleanup                                                                                  | same              |
-| `transition:fade`, `transition:slide` (settings only)         | `src/lib/slide.ts` with the browser's own `element.animate()`, same times and curves                   | **no**, see 7     |
-| `<style>` in Transmitter, Camera, BatteryIndicator, LegalPage | Tailwind classes on the element; the rules for the legal texts as a named block in `app.css`           | **no**, see 8     |
-| `svelte-ionicons` (10 icons)                                  | the 10 drawings as components in `src/components/icons/`                                               | **no**, see 8     |
-| routes `/`, `/privacy`, `/imprint`                            | three entries, plain links between them, no router                                                     | see "Two servers" |
-| `/mockup` (made the picture in the README)                    | leaves the app that is delivered; a page in `scripts/mockup/`                                          | **no**            |
+| Today                                                         | In Solid 2                                                                                                | 1:1?              |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------- |
+| `src/lib` (connections, encryption, pairing, battery)         | the same files; only the type `SvelteMap` in `filterPeersByType.ts` becomes `ReadonlyMap`                 | same              |
+| `src/types`, `messages/`, `src/app.css`, fonts, `static/`     | the same files                                                                                            | same              |
+| store (`stores/family.ts`, `server.ts`, `mediaDevices.ts`)    | signal at the top of the same file, with the same functions around it; `$family` becomes `family()`       | same              |
+| `persistentStore.ts`                                          | signal whose setter also writes to `localStorage`                                                         | nearly, see 1     |
+| `stores/locale.ts`                                            | signal, plus Paraglide's `overwriteGetLocale` as today                                                    | same              |
+| guard (`guards/Require….svelte`)                              | component with `<Show>` or `<Switch>` around `props.children`                                             | same              |
+| `$state`, `$derived`                                          | `createSignal`, `createMemo`                                                                              | same, but see 2   |
+| `$effect`                                                     | `createEffect(what it follows, what it does)`                                                             | nearly, see 3     |
+| `onMount` with cleanup                                        | what is created goes into the body of the component with `onCleanup`, what is started into `onSettled`    | **no**, see 4     |
+| `SvelteMap` of the peers                                      | signal holding a `Map`; each change sets a new one                                                        | nearly, see 5     |
+| `{#each … (peer.session)}`                                    | `<For keyed={(peer) => peer.session}>`                                                                    | same, but see 5   |
+| `{#key $family}`                                              | `<Show when={family()} keyed>`                                                                            | same              |
+| context (`setContext('peers')`)                               | `createContext`, one typed file `src/contexts.ts`                                                         | same              |
+| snippets `info`, `notice`, `controls` of `Screen`             | props that hold elements                                                                                  | same              |
+| `<video>`                                                     | component `Video.tsx`, used by `Screen` only                                                              | **no**, see 6     |
+| `bind:this`, `bind:root`                                      | `ref`                                                                                                     | same              |
+| `<svelte:window>`, `<svelte:document>`                        | listener with cleanup                                                                                     | same              |
+| `transition:fade`, `transition:slide` (settings only)         | `Transition.tsx` and `src/lib/looks.ts` with the browser's own `element.animate()`, same times and curves | **no**, see 7     |
+| `<style>` in Transmitter, Camera, BatteryIndicator, LegalPage | Tailwind classes on the element; the rules for the legal texts as a named block in `app.css`              | **no**, see 8     |
+| `svelte-ionicons` (10 icons)                                  | the 10 drawings as components in `src/components/icons/`                                                  | **no**, see 8     |
+| routes `/`, `/privacy`, `/imprint`                            | three entries, plain links between them, no router                                                        | see "Two servers" |
+| `/mockup` (made the picture in the README)                    | leaves the app that is delivered; a page in `scripts/mockup/`                                             | **no**            |
 
 ### Where it is not 1:1, and why
 
@@ -209,7 +209,7 @@ Yuzukam and run on the same machine.
 
 - The worker stays the one written by hand, under the same address `/service-worker.js`, with the same rules: built
   files from the cache first, everything else from the network first. One rule is added, for the legal pages, see below. Its list of files came from SvelteKit and now
-  comes from a small plugin of our own in `vite.config.ts`.
+  comes from `scripts/build-service-worker.ts`, which runs after the build.
 - `/` is the same for everybody and contains no text, so a stored copy is as good as a fresh one. That is why the frame
   leaves the language out: the app sets it, as today.
 - The legal pages depend on the language of the browser and say so (`Vary: Accept-Language`). Without internet, the
@@ -357,6 +357,26 @@ New features such as T-001 come after this.
   JLK's consent to do without, which is open. The recommendation is to do without: the interface is a WebSocket, which
   OpenAPI can't describe, and one address that answers without content. Its types are shared in `src/types/`.
 - **To-do list:** T-009 is deleted with the pull request.
+
+## As built
+
+What turned out differently, on 2026-12-31:
+
+- **Order of work.** First the split into two servers, still with Svelte, then the app in one go. The smoke tests run on
+  every commit, so a half-moved app could not have been committed.
+- **"Yes, join" (K-21, K-22),** added to 1.0.0 after this plan, is carried over unchanged: it counts only once the
+  question has been visible and in focus for a second. `FamilyConfirmation.tsx` starts anew for each link.
+- **The pause between reloads isn't built.** It needs JLK's consent, see "Two versions at the same time". Without it, a
+  page that is newer than the backend reloads about seven times a second until both are equal. Tried out.
+- **The update** from 1.0.0 and the way back were tried with a script that isn't kept, because a test against one past
+  version is worth something only once. With the pages open and closed, everything stored was still there, the picture
+  came back by itself, and the app opened without a network. The old copy goes once all its pages are closed, as before.
+- **The look** was compared in pictures of 21 screens, in three languages and four sizes. All texts and positions are the
+  same. In the settings, the edges of letters are drawn minimally differently.
+- **Size:** the scripts are 73 kB compressed, 90 kB before. Risk 8 didn't come true.
+- **New test cases:** W-10 and W-11 (one connection breaks, the app itself breaks), T-6 (what the server of the pages
+  gets to know).
+- **Not checked:** Safari and iPhones, and the front door of StorageBaby.
 
 ## Not part of it
 
