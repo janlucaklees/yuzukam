@@ -14,7 +14,7 @@ jobs:
         run: grep -qxE 'v[0-9]+\.[0-9]+\.[0-9]+' <<<"$GITHUB_REF_NAME"
 
   # Release Please sets the tag while the tests of that commit still run. When
-  # they fail, this job ends red after its timeout and no image carries the version.
+  # `stable` doesn't get there in time, this job ends red: start it again later.
   image:
     needs: version
     runs-on: ubuntu-latest
