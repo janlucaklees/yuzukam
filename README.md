@@ -199,12 +199,13 @@ new connections, then one per second; 4 MB of messages, then 64 kB per second. E
 bytes, and one to several devices counts once for each of them. The app waits longer after each failed attempt, up to 30
 seconds. Somebody with very many addresses can still use up all connections.
 
-The image is `ghcr.io/janlucaklees/yuzukam`. `latest` always is the newest one. To decide yourself when a new version
-runs, name the hash of an image instead, in Docker as in Podman: `ghcr.io/janlucaklees/yuzukam@sha256:…`. This command
-shows the current one:
+The image is `ghcr.io/janlucaklees/yuzukam`. `latest` always is the newest one, also between two releases. To
+decide yourself when a new version runs, name the version of a [release](https://github.com/janlucaklees/yuzukam/releases),
+such as `ghcr.io/janlucaklees/yuzukam:1.0.0`. To be sure that nobody can exchange it, name its hash, in Docker as in
+Podman: `ghcr.io/janlucaklees/yuzukam@sha256:…`. This command shows it:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/janlucaklees/yuzukam:latest
+docker buildx imagetools inspect ghcr.io/janlucaklees/yuzukam:1.0.0
 ```
 
 ### Texts and languages
