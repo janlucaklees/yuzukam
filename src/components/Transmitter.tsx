@@ -15,6 +15,7 @@ import { m } from '$paraglide/messages';
 
 import type { Peer } from '$types/Peer';
 
+import createPatience from '$lib/createPatience';
 import PeerConnectionHandler from '$lib/PeerConnectionHandler';
 
 import ConnectionStateIndicator from '$components/ConnectionStateIndicator';
@@ -48,6 +49,7 @@ export default function Transmitter(props: Props): JSX.Element {
 
 	const [connectionState, setConnectionState] =
 		createSignal<RTCPeerConnectionState>();
+	const patience = createPatience(connectionState);
 	const [restartCount, setRestartCount] = createSignal(0);
 	// The other device reports its battery all the time. That must not start the wait below anew.
 	const isReachable = createMemo(() => props.peer.isReachable);
@@ -104,6 +106,20 @@ export default function Transmitter(props: Props): JSX.Element {
 		connection.restart(props.stream);
 	}
 
+	function describe(): string {
+		if (patience() === 'over') {
+			return m.no_connection_to_monitor();
+		}
+
+		if (patience() === 'slow') {
+			return m.connecting_slowly();
+		}
+
+		return props.peer.details
+			? m.watching({ name: props.peer.details.name })
+			: m.connecting();
+	}
+
 	return (
 		<div
 			data-testid={`watching-monitor-${uuid}`}
@@ -111,9 +127,7 @@ export default function Transmitter(props: Props): JSX.Element {
 		>
 			<ConnectionStateIndicator state={connectionState()} />
 
-			{props.peer.details
-				? m.watching({ name: props.peer.details.name })
-				: m.connecting()}
+			{describe()}
 		</div>
 	);
 }

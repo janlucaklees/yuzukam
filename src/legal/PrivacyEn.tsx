@@ -34,6 +34,12 @@ export default function PrivacyEn(): JSX.Element {
 				</li>
 			</ul>
 			<p>
+				The server compares the internet addresses of two devices that want to
+				connect, and tells both whether they are probably in the same network.
+				That way the app can advise you when it does not work. It does not pass
+				on the addresses themselves.
+			</p>
+			<p>
 				This is needed to deliver the app and to connect your devices. The legal
 				basis is my legitimate interest in offering the service and running it
 				safely (Art. 6(1)(f) GDPR).
@@ -126,7 +132,7 @@ export default function PrivacyEn(): JSX.Element {
 				decisions about you.
 			</p>
 
-			<p>As of 31 December 2026</p>
+			<p>As of 1 January 2027</p>
 		</>
 	);
 }

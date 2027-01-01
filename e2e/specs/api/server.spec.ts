@@ -710,6 +710,66 @@ test.describe('Passing messages on', () => {
 		);
 	});
 
+	for (const { title, addresses, network } of [
+		{
+			title: 'one IPv4 address',
+			addresses: ['198.51.100.50', '198.51.100.50'],
+			network: 'same',
+		},
+		{
+			title: 'the IPv6 addresses of one network',
+			addresses: ['2001:db8:5:1::1', '2001:db8:5:1:a:b:c:d'],
+			network: 'same',
+		},
+		{
+			title: 'two IPv4 addresses',
+			addresses: ['198.51.100.51', '203.0.113.51'],
+			network: 'different',
+		},
+		{
+			title: 'the home of the server and the internet',
+			addresses: ['192.168.5.1', '203.0.113.52'],
+			network: 'different',
+		},
+		{
+			title: 'IPv6 addresses far apart',
+			addresses: ['2001:db8:6:1::1', '2001:db8:7:1::1'],
+			network: 'different',
+		},
+		{
+			title: 'IPv6 addresses that can be of one home',
+			addresses: ['2001:db8:8:1::1', '2001:db8:8:2::1'],
+			network: 'unknown',
+		},
+		{
+			title: 'IPv4 and IPv6',
+			addresses: ['198.51.100.53', '2001:db8:9:1::1'],
+			network: 'unknown',
+		},
+		{
+			title: 'two local addresses',
+			addresses: ['192.168.5.3', '10.0.5.3'],
+			network: 'unknown',
+		},
+	]) {
+		test(`I-44 a description says how the networks compare: ${title}`, async ({
+			connect,
+		}) => {
+			const first = await connect({ address: addresses[0] });
+			const second = await connect({ address: addresses[1] });
+			first.send(second.uuid, 'description', { type: 'offer', sdp: 'v=0' });
+			second.send(first.uuid, 'description', { type: 'answer', sdp: 'v=0' });
+			first.send(second.uuid, 'icecandidate', { candidate: '' });
+
+			await second.expectMessage({ subject: 'description', network });
+			await first.expectMessage({ subject: 'description', network });
+			await second.expectMessage({ subject: 'icecandidate' });
+			expect(
+				second.received.find(({ subject }) => subject === 'icecandidate'),
+			).not.toHaveProperty('network');
+		});
+	}
+
 	test('I-14 a message to an unknown client is answered with an error', async ({
 		connect,
 	}) => {

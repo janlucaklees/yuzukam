@@ -16,6 +16,7 @@ import { m } from '$paraglide/messages';
 import type { Peer } from '$types/Peer';
 
 import createListener from '$lib/createListener';
+import createPatience from '$lib/createPatience';
 import PeerConnectionHandler from '$lib/PeerConnectionHandler';
 import { isAudible, setAudible } from '$lib/audibleCameras';
 
@@ -26,6 +27,9 @@ import VolumeMute from '$components/icons/VolumeMute';
 import BatteryIndicator from '$components/BatteryIndicator';
 import ToggleButtonIcon from '$components/ToggleButtonIcon';
 import ConnectionStateIndicator from '$components/ConnectionStateIndicator';
+import NoConnectionNotice, {
+	type Obstacle,
+} from '$components/NoConnectionNotice';
 import Screen from './Screen';
 
 interface Props {
@@ -42,6 +46,8 @@ export default function Receiver(props: Props): JSX.Element {
 
 	const [connectionState, setConnectionState] =
 		createSignal<RTCPeerConnectionState>();
+	const patience = createPatience(connectionState);
+	const [obstacle, setObstacle] = createSignal<Obstacle>('not-ready');
 	const [remoteStream, setRemoteStream] = createSignal<MediaStream>();
 	const [isSoundOn, setIsSoundOn] = createSignal(isAudible(uuid));
 	const [isSoundBlocked, setIsSoundBlocked] = createSignal(false);
@@ -55,14 +61,21 @@ export default function Receiver(props: Props): JSX.Element {
 
 	const channel = socket.createChannel(uuid);
 	onCleanup(() => channel.close());
+	channel.onMessage('description', ({ network }) =>
+		setObstacle(network ?? 'unknown'),
+	);
 	const connection = new PeerConnectionHandler(channel, untrack(ownDetails));
 	onCleanup(() => connection.close());
 
 	connection.on('stream', (stream) => setRemoteStream(stream));
 	connection.on('details', (details) => peers.update(uuid, { details }));
-	connection.on('connectionstatechange', (newState) =>
-		setConnectionState(newState),
-	);
+	connection.on('connectionstatechange', (newState) => {
+		setConnectionState(newState);
+		// Should it get lost, the camera starts a new one. Until then, the camera itself is missing.
+		if (newState === 'connected') {
+			setObstacle('gone');
+		}
+	});
 	connection.setToReceive();
 
 	createEffect(ownDetails, (details) => connection.setDetails(details), {
@@ -95,6 +108,16 @@ export default function Receiver(props: Props): JSX.Element {
 		change?.catch((error: unknown) => console.error(error));
 	}
 
+	function describe(): string {
+		const name = props.peer.details?.name;
+		// Once the notice is there, the name tells which camera it is about.
+		if (patience() === 'usual' || (patience() === 'over' && name)) {
+			return name ?? m.connecting();
+		}
+
+		return m.connecting_slowly();
+	}
+
 	return (
 		<Screen
 			testId={`remote-screen-${uuid}`}
@@ -107,7 +130,7 @@ export default function Receiver(props: Props): JSX.Element {
 			info={
 				<>
 					<ConnectionStateIndicator state={connectionState()} />
-					{props.peer.details?.name ?? m.connecting()}
+					{describe()}
 					<Show when={props.peer.details?.batteryStatus}>
 						{(batteryStatus) => (
 							<BatteryIndicator
@@ -142,7 +165,14 @@ export default function Receiver(props: Props): JSX.Element {
 				</>
 			}
 			notice={
-				<Show when={isSoundBlocked()}>
+				<Show
+					when={patience() !== 'over' && isSoundBlocked()}
+					fallback={
+						<Show when={patience() === 'over'}>
+							<NoConnectionNotice obstacle={obstacle()} />
+						</Show>
+					}
+				>
 					<button
 						type="button"
 						data-testid="sound-blocked"

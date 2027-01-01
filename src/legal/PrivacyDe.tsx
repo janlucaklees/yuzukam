@@ -33,6 +33,12 @@ export default function PrivacyDe(): JSX.Element {
 				</li>
 			</ul>
 			<p>
+				Der Server vergleicht die Internetadressen von zwei Geräten, die sich
+				verbinden wollen, und sagt beiden, ob sie wahrscheinlich im selben Netz
+				sind. So kann dir die App raten, was zu tun ist, wenn es nicht klappt.
+				Die Adressen selbst gibt er nicht weiter.
+			</p>
+			<p>
 				Das ist nötig, um die App auszuliefern und deine Geräte zu verbinden.
 				Rechtsgrundlage ist mein berechtigtes Interesse, den Dienst anzubieten
 				und sicher zu betreiben (Art. 6 Abs. 1 Buchst. f DSGVO).
@@ -128,7 +134,7 @@ export default function PrivacyDe(): JSX.Element {
 				Entscheidungen über dich gibt es nicht.
 			</p>
 
-			<p>Stand: 31. Dezember 2026</p>
+			<p>Stand: 1. Januar 2027</p>
 		</>
 	);
 }
