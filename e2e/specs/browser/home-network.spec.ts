@@ -1,7 +1,14 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
-import { expect, screenOf, test } from '../../support/devices';
+import { recordCaptures } from '../../support/captures';
+import {
+	confirmDeviceSelection,
+	expect,
+	screenOf,
+	test,
+} from '../../support/devices';
 import { expectMovingPicture } from '../../support/media';
+import { breakVideoConnections } from '../../support/outages';
 import { Client } from '../../support/server';
 
 const PUBLIC_ADDRESSES = [
@@ -80,7 +87,7 @@ async function recordAccepted(context: BrowserContext): Promise<void> {
 	});
 }
 
-/** Keeps the browser from naming any address of its own, until `reconnect`. */
+/** Keeps the browser from naming any address of its own, until `setCutOff`. */
 async function cutOff(context: BrowserContext): Promise<void> {
 	await context.addInitScript(() => {
 		const state = { isCutOff: true };
@@ -98,14 +105,15 @@ async function cutOff(context: BrowserContext): Promise<void> {
 			});
 		} as typeof original;
 	});
+	await recordCaptures(context);
 	await context.clock.install();
 }
 
-function reconnect(page: Page): Promise<void> {
-	return page.evaluate(() => {
+function setCutOff(page: Page, isCutOff: boolean): Promise<void> {
+	return page.evaluate((isCutOff) => {
 		(window as unknown as { network: { isCutOff: boolean } }).network.isCutOff =
-			false;
-	});
+			isCutOff;
+	}, isCutOff);
 }
 
 function acceptedBy(page: Page): Promise<string> {
@@ -242,13 +250,28 @@ test.describe('Home network', () => {
 		await expect(notice).toBeVisible();
 		await expect(watcher).toContainText('No connection.');
 
-		await reconnect(camera.page);
-		await reconnect(monitor.page);
+		await setCutOff(camera.page, false);
+		await setCutOff(monitor.page, false);
 		await pass('00:16');
 		await expectMovingPicture(screen);
 		await expect(notice).toHaveCount(0);
 		await expect(info).toHaveText('Nursery');
 		await expect(watcher).toContainText('Kitchen');
+
+		// The same when a connection is lost. The camera notices it after a few seconds.
+		await setCutOff(camera.page, true);
+		await setCutOff(monitor.page, true);
+		await breakVideoConnections(monitor.page);
+		await expect(watcher.getByTestId('connection-connected')).toHaveCount(0);
+		await pass('00:05');
+		await expect(watcher).toHaveText('This is taking longer than usual ...');
+		await expect(screen.getByTestId('connection-connected')).toHaveCount(0);
+		await pass('00:05');
+		await expect(info).toHaveText('This is taking longer than usual ...');
+		await pass('00:10');
+		await expect(notice).toContainText('guest Wi-Fi');
+		await expect(info).toHaveText('Nursery');
+		await expect(watcher).toContainText('No connection.');
 	});
 
 	// The server sees the browsers of the tests at 127.0.0.1.
@@ -302,4 +325,24 @@ test.describe('Home network', () => {
 			await camera.close();
 		});
 	}
+
+	test('H-6 a camera that has not been set up is no matter of the network', async ({
+		devices,
+	}) => {
+		const camera = await devices.openUnpreparedCamera('Nursery');
+		const monitor = await devices.openMonitor('Kitchen', {
+			prepare: (context) => context.clock.install(),
+		});
+		const screen = screenOf(monitor, camera);
+		await expect(screen).toBeVisible();
+
+		await monitor.page.clock.fastForward('00:15');
+		const notice = screen.getByTestId('no-connection');
+		await expect(notice).toContainText('isn’t ready yet');
+		await expect(notice).not.toContainText('Wi-Fi');
+
+		await confirmDeviceSelection(camera.page);
+		await expectMovingPicture(screen);
+		await expect(notice).toHaveCount(0);
+	});
 });

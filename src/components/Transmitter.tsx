@@ -111,11 +111,13 @@ export default function Transmitter(props: Props): JSX.Element {
 			return m.no_connection_to_monitor();
 		}
 
-		if (props.peer.details) {
-			return m.watching({ name: props.peer.details.name });
+		if (patience() === 'slow') {
+			return m.connecting_slowly();
 		}
 
-		return patience() === 'slow' ? m.connecting_slowly() : m.connecting();
+		return props.peer.details
+			? m.watching({ name: props.peer.details.name })
+			: m.connecting();
 	}
 
 	return (

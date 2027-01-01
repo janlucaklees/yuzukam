@@ -61,6 +61,8 @@
 	"no_connection_hint_same": "Wahrscheinlich trennt etwas die beiden Geräte, zum Beispiel ein Gäste-WLAN. Verbinde beide mit deinem normalen WLAN. Ich versuche es weiter.",
 	"no_connection_hint_unknown": "Sind beide Geräte im selben WLAN, und nicht in einem Gäste-WLAN? Wenn du unterwegs bist, schalte das VPN zu dir nach Hause ein. Ich versuche es weiter.",
 	"no_connection_to_monitor": "Keine Verbindung. Auf dem Monitor steht, was helfen kann.",
+	"camera_not_ready": "Das andere Gerät ist noch nicht so weit!",
+	"camera_not_ready_hint": "Schau bitte beim Gerät beim Baby nach. Vielleicht wartet es darauf, dass du Kamera und Mikrofon auswählst oder erlaubst.",
 	"unknown_device": "deinen kleinen Schatz",
 	"done": "Fertig",
 	"back": "Zurück",

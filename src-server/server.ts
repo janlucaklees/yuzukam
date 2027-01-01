@@ -309,9 +309,19 @@ Bun.serve<ClientData>({
 				return;
 			}
 
+			const recipient =
+				message.recipient === 'all'
+					? undefined
+					: rooms.find(ws.data.roomId, message.recipient);
+
 			const checkedMessage = toText({
 				sender: ws.data.uuid,
 				...message,
+				// A connection starts with it. Only the server can tell why none may come about.
+				...(recipient !== undefined &&
+					message.subject === 'description' && {
+						network: compareNetworks(ws.data.address, recipient.data.address),
+					}),
 			});
 
 			// A message to all is passed on once for each of them. The first time is counted already.
@@ -338,23 +348,10 @@ Bun.serve<ClientData>({
 			}
 
 			// Return error when recipient was not found.
-			const recipient = rooms.find(ws.data.roomId, message.recipient);
 			if (!recipient) {
 				ws.send(
 					toText({
 						error: 'Invalid Recipient.',
-					}),
-				);
-				return;
-			}
-
-			// The start of a connection. Only the server can tell both why it may not come about.
-			if (message.subject === 'description') {
-				recipient.send(
-					toText({
-						sender: ws.data.uuid,
-						...message,
-						network: compareNetworks(ws.data.address, recipient.data.address),
 					}),
 				);
 				return;

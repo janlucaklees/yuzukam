@@ -61,6 +61,8 @@
 	"no_connection_hint_same": "Something probably keeps the two devices apart, such as a guest Wi-Fi. Connect both to your normal Wi-Fi. I keep trying.",
 	"no_connection_hint_unknown": "Are both devices in the same Wi-Fi, and not in a guest Wi-Fi? If you are away from home, turn on the VPN to your home. I keep trying.",
 	"no_connection_to_monitor": "No connection. The monitor says what can help.",
+	"camera_not_ready": "The other device isn’t ready yet!",
+	"camera_not_ready_hint": "Please look at the device with the baby. It may be waiting for you to choose or allow camera and microphone.",
 	"unknown_device": "your little one",
 	"done": "Done",
 	"back": "Back",

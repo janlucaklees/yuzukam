@@ -46,7 +46,7 @@ export default function Receiver(props: Props): JSX.Element {
 	const [connectionState, setConnectionState] =
 		createSignal<RTCPeerConnectionState>();
 	const patience = createPatience(connectionState);
-	const [network, setNetwork] = createSignal<NetworkComparison>('unknown');
+	const [network, setNetwork] = createSignal<NetworkComparison>();
 	const [remoteStream, setRemoteStream] = createSignal<MediaStream>();
 	const [isSoundOn, setIsSoundOn] = createSignal(isAudible(uuid));
 	const [isSoundBlocked, setIsSoundBlocked] = createSignal(false);
@@ -68,9 +68,13 @@ export default function Receiver(props: Props): JSX.Element {
 
 	connection.on('stream', (stream) => setRemoteStream(stream));
 	connection.on('details', (details) => peers.update(uuid, { details }));
-	connection.on('connectionstatechange', (newState) =>
-		setConnectionState(newState),
-	);
+	connection.on('connectionstatechange', (newState) => {
+		setConnectionState(newState);
+		// What was said for this connection does not count for the next one.
+		if (newState === 'connected') {
+			setNetwork(undefined);
+		}
+	});
 	connection.setToReceive();
 
 	createEffect(ownDetails, (details) => connection.setDetails(details), {
@@ -103,6 +107,16 @@ export default function Receiver(props: Props): JSX.Element {
 		change?.catch((error: unknown) => console.error(error));
 	}
 
+	function describe(): string {
+		const name = props.peer.details?.name;
+		// Once the notice is there, the name tells which camera it is about.
+		if (patience() === 'usual' || (patience() === 'over' && name)) {
+			return name ?? m.connecting();
+		}
+
+		return m.connecting_slowly();
+	}
+
 	return (
 		<Screen
 			testId={`remote-screen-${uuid}`}
@@ -115,8 +129,7 @@ export default function Receiver(props: Props): JSX.Element {
 			info={
 				<>
 					<ConnectionStateIndicator state={connectionState()} />
-					{props.peer.details?.name ??
-						(patience() === 'usual' ? m.connecting() : m.connecting_slowly())}
+					{describe()}
 					<Show when={props.peer.details?.batteryStatus}>
 						{(batteryStatus) => (
 							<BatteryIndicator
