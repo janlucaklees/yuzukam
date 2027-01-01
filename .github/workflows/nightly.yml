@@ -33,7 +33,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$last" != "$GITHUB_SHA" ]; then
             echo 'run=true' >>"$GITHUB_OUTPUT"
           fi
-      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         if: steps.changed.outputs.run
       - run: mise run test:regression
         if: steps.changed.outputs.run
