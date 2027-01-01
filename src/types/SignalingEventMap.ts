@@ -1,6 +1,7 @@
 import type { ClientType } from './ClientType';
 import type { Message } from './Message';
 import type { SealedPayload } from './SealedPayload';
+import type { NetworkComparison } from './transport';
 
 /** A device is there. The others need to know its type, as a camera connects to monitors only. */
 type Presence = { type: ClientType };
@@ -31,7 +32,10 @@ interface SignalingEventMap {
 	'client-connected': Message<'client-connected', { uuid: string }>;
 	'client-disconnected': Message<'client-disconnected', { uuid: string }>;
 	introduction: Message<'introduction', Presence>;
-	description: Message<'description', RTCSessionDescriptionInit>;
+	/** The server adds how the networks of both devices compare. Not sealed, so good for an advice only. */
+	description: Message<'description', RTCSessionDescriptionInit> & {
+		network?: NetworkComparison;
+	};
 	icecandidate: Message<'icecandidate', RTCIceCandidateInit>;
 	presence: Message<'presence', Presence>;
 }

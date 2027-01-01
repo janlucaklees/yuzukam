@@ -14,8 +14,10 @@ import { DetailsContext, PeersContext, SocketContext } from '../contexts';
 import { m } from '$paraglide/messages';
 
 import type { Peer } from '$types/Peer';
+import type { NetworkComparison } from '$types/transport';
 
 import createListener from '$lib/createListener';
+import createPatience from '$lib/createPatience';
 import PeerConnectionHandler from '$lib/PeerConnectionHandler';
 import { isAudible, setAudible } from '$lib/audibleCameras';
 
@@ -26,6 +28,7 @@ import VolumeMute from '$components/icons/VolumeMute';
 import BatteryIndicator from '$components/BatteryIndicator';
 import ToggleButtonIcon from '$components/ToggleButtonIcon';
 import ConnectionStateIndicator from '$components/ConnectionStateIndicator';
+import NoConnectionNotice from '$components/NoConnectionNotice';
 import Screen from './Screen';
 
 interface Props {
@@ -42,6 +45,8 @@ export default function Receiver(props: Props): JSX.Element {
 
 	const [connectionState, setConnectionState] =
 		createSignal<RTCPeerConnectionState>();
+	const patience = createPatience(connectionState);
+	const [network, setNetwork] = createSignal<NetworkComparison>('unknown');
 	const [remoteStream, setRemoteStream] = createSignal<MediaStream>();
 	const [isSoundOn, setIsSoundOn] = createSignal(isAudible(uuid));
 	const [isSoundBlocked, setIsSoundBlocked] = createSignal(false);
@@ -55,6 +60,9 @@ export default function Receiver(props: Props): JSX.Element {
 
 	const channel = socket.createChannel(uuid);
 	onCleanup(() => channel.close());
+	channel.onMessage('description', ({ network }) =>
+		setNetwork(network ?? 'unknown'),
+	);
 	const connection = new PeerConnectionHandler(channel, untrack(ownDetails));
 	onCleanup(() => connection.close());
 
@@ -107,7 +115,8 @@ export default function Receiver(props: Props): JSX.Element {
 			info={
 				<>
 					<ConnectionStateIndicator state={connectionState()} />
-					{props.peer.details?.name ?? m.connecting()}
+					{props.peer.details?.name ??
+						(patience() === 'usual' ? m.connecting() : m.connecting_slowly())}
 					<Show when={props.peer.details?.batteryStatus}>
 						{(batteryStatus) => (
 							<BatteryIndicator
@@ -142,7 +151,14 @@ export default function Receiver(props: Props): JSX.Element {
 				</>
 			}
 			notice={
-				<Show when={isSoundBlocked()}>
+				<Show
+					when={patience() !== 'over' && isSoundBlocked()}
+					fallback={
+						<Show when={patience() === 'over'}>
+							<NoConnectionNotice network={network()} />
+						</Show>
+					}
+				>
 					<button
 						type="button"
 						data-testid="sound-blocked"

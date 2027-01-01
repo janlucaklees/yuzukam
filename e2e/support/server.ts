@@ -43,6 +43,8 @@ type Message = {
 	subject?: string;
 	payload?: Record<string, unknown>;
 	error?: string;
+	/** How the networks of both clients compare, added by the server. */
+	network?: string;
 };
 
 /** A client that speaks the server's WebSocket interface without a browser. */

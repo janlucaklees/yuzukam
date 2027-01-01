@@ -6,6 +6,7 @@ import { toProtocols } from '$types/roomProtocol';
 import { PING } from '$types/signsOfLife';
 import type {
 	DeviceSubject,
+	NetworkComparison,
 	SealedMessage,
 	ServerSubject,
 } from '$types/transport';
@@ -33,6 +34,12 @@ type UnsealedMessage = {
 	subject: DeviceSubject;
 	content: object;
 };
+
+type IncomingMessage = Partial<Message<string, object>> & { network?: unknown };
+
+function isNetworkComparison(value: unknown): value is NetworkComparison {
+	return value === 'same' || value === 'different' || value === 'unknown';
+}
 
 /** What only the server has to say. Everything else comes from other devices, and is sealed. */
 const SERVER_SUBJECTS: ServerSubject[] = [
@@ -200,8 +207,8 @@ export default class SignalingSocket {
 	}
 
 	private async handleMessage(data: string): Promise<void> {
-		const message = JSON.parse(data) as Partial<Message<string, object>>;
-		const { sender, recipient, subject, payload } = message;
+		const message = JSON.parse(data) as IncomingMessage;
+		const { sender, recipient, subject, payload, network } = message;
 		if (!sender || !recipient || !subject || !payload) {
 			return;
 		}
@@ -240,11 +247,12 @@ export default class SignalingSocket {
 				recipient,
 				subject,
 				payload: parsedPayload,
+				network: isNetworkComparison(network) ? network : undefined,
 			});
 		}
 	}
 
-	private dispatchMessage(message: Partial<Message<string, object>>): void {
+	private dispatchMessage(message: IncomingMessage): void {
 		const subject = message.subject as keyof SignalingEventMap;
 
 		this.messages.dispatch(subject, [message as never]);

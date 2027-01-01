@@ -80,6 +80,34 @@ async function recordAccepted(context: BrowserContext): Promise<void> {
 	});
 }
 
+/** Keeps the browser from naming any address of its own, until `reconnect`. */
+async function cutOff(context: BrowserContext): Promise<void> {
+	await context.addInitScript(() => {
+		const state = { isCutOff: true };
+		Object.assign(window, { network: state });
+		const original = RTCPeerConnection.prototype.addEventListener;
+		RTCPeerConnection.prototype.addEventListener = function (
+			this: RTCPeerConnection,
+			type: string,
+			listener: EventListenerOrEventListenerObject,
+		): void {
+			original.call(this, type, (event) => {
+				if (type !== 'icecandidate' || !state.isCutOff) {
+					(listener as (event: unknown) => void)(event);
+				}
+			});
+		} as typeof original;
+	});
+	await context.clock.install();
+}
+
+function reconnect(page: Page): Promise<void> {
+	return page.evaluate(() => {
+		(window as unknown as { network: { isCutOff: boolean } }).network.isCutOff =
+			false;
+	});
+}
+
 function acceptedBy(page: Page): Promise<string> {
 	return page.evaluate(() =>
 		(window as unknown as { accepted: string[] }).accepted.join('\n'),
@@ -182,4 +210,96 @@ test.describe('Home network', () => {
 		}
 		await observer.close();
 	});
+
+	test('H-4 both sides say that there is no connection, until there is one', async ({
+		devices,
+	}) => {
+		const camera = await devices.openCamera('Nursery', { prepare: cutOff });
+		const monitor = await devices.openMonitor('Kitchen', { prepare: cutOff });
+		const screen = screenOf(monitor, camera);
+		const info = screen.getByTestId('screen-info');
+		const watcher = camera.page.getByTestId(`watching-monitor-${monitor.uuid}`);
+		const notice = screen.getByTestId('no-connection');
+		const pass = async (time: string): Promise<void> => {
+			await camera.page.clock.fastForward(time);
+			await monitor.page.clock.fastForward(time);
+		};
+
+		await expect(info).toHaveText('Connecting ...');
+		await expect(watcher).toHaveText('Connecting ...');
+
+		await pass('00:05');
+		await expect(info).toHaveText('This is taking longer than usual ...');
+		await expect(watcher).toHaveText('This is taking longer than usual ...');
+		await expect(notice).toHaveCount(0);
+
+		await pass('00:10');
+		await expect(notice).toBeVisible();
+		await expect(watcher).toContainText('No connection.');
+
+		// The camera has started over by then, which looks like a first attempt.
+		await pass('00:16');
+		await expect(notice).toBeVisible();
+		await expect(watcher).toContainText('No connection.');
+
+		await reconnect(camera.page);
+		await reconnect(monitor.page);
+		await pass('00:16');
+		await expectMovingPicture(screen);
+		await expect(notice).toHaveCount(0);
+		await expect(info).toHaveText('Nursery');
+		await expect(watcher).toContainText('Kitchen');
+	});
+
+	// The server sees the browsers of the tests at 127.0.0.1.
+	for (const { title, address, advice } of [
+		{
+			title: 'in different networks',
+			address: '198.51.100.7',
+			advice: 'probably in different networks',
+		},
+		{
+			title: 'in one network',
+			address: '127.0.0.1',
+			advice: 'guest Wi-Fi. Connect both to your normal Wi-Fi',
+		},
+		{
+			title: 'somewhere, one of them with IPv6',
+			address: '2001:db8:1:2::7',
+			advice: 'Are both devices in the same Wi-Fi',
+		},
+	]) {
+		test(`H-5 the advice fits devices ${title}`, async ({ devices }) => {
+			const camera = new Client({ address });
+			await camera.expectMessage({ subject: 'connection-confirmed' });
+			const monitor = await devices.openMonitor('Kitchen', {
+				prepare: (context) => context.clock.install(),
+			});
+			await camera.expectMessage({
+				sender: monitor.uuid,
+				subject: 'introduction',
+			});
+			camera.send(monitor.uuid, 'introduction', { type: 'camera' });
+			const screen = monitor.page.getByTestId(`remote-screen-${camera.uuid}`);
+			await expect(screen).toBeVisible();
+			camera.send(monitor.uuid, 'description', {
+				type: 'offer',
+				sdp: await monitor.page.evaluate(async () => {
+					const connection = new RTCPeerConnection();
+					connection.addTransceiver('video');
+					return (await connection.createOffer()).sdp!;
+				}),
+			});
+			await camera.expectMessage({
+				sender: monitor.uuid,
+				subject: 'description',
+			});
+
+			await monitor.page.clock.fastForward('00:15');
+			await expect(screen.getByTestId('no-connection-hint')).toContainText(
+				advice,
+			);
+			await camera.close();
+		});
+	}
 });

@@ -42,7 +42,9 @@ takes: what keeps it private is the encryption. ([Why](docs/research/local-route
 
 **The server only introduces your devices to each other.** It delivers the web page and passes on the few messages
 with which two devices find each other. Everything else, such as the name and the battery level of a device, goes
-directly between the devices.
+directly between the devices. When two devices want to connect, it compares their internet addresses and tells both
+whether they are probably in the same network, but not the addresses. With that the app can say what may help when no
+connection comes about.
 
 **Not even the server can listen in or put itself in between.** Your devices share a secret that the server never
 gets. With it they encrypt every message they send over the server, and recognise whether a message really comes
@@ -81,7 +83,8 @@ The privacy notice is in the app, linked from the first page and from the settin
 - Yuzukam doesn't make sure that the connection stays in your home. In a hotel, or where a provider puts several
   customers into one network, the picture can travel through that network, encrypted. The same goes for a VPN.
 - Some networks keep devices apart from each other, mostly guest networks. No picture gets through there. It can also
-  fail where something between the devices translates addresses, such as a second router.
+  fail where something between the devices translates addresses, such as a second router. After 15 seconds the app says
+  so, but it can only guess the reason.
 - When you pair a device, someone who has seen the code can answer it first and take it into a family of their own,
   and then watch through it. The devices you already have stay safe. So compare the numbers: if the first device
   shows none, or another one, leave the family on the new device and start over.

@@ -16,6 +16,7 @@ import type { ServerMessage } from '../src/types/transport';
 import AddressLimits from './AddressLimits';
 import Allowance from './Allowance';
 import Rooms from './Rooms';
+import compareNetworks from './compareNetworks';
 import SECURITY_HEADERS from './securityHeaders';
 import isOwnPage from './isOwnPage';
 import parseMessage, { MAX_MESSAGE_SIZE } from './parseMessage';
@@ -342,6 +343,18 @@ Bun.serve<ClientData>({
 				ws.send(
 					toText({
 						error: 'Invalid Recipient.',
+					}),
+				);
+				return;
+			}
+
+			// The start of a connection. Only the server can tell both why it may not come about.
+			if (message.subject === 'description') {
+				recipient.send(
+					toText({
+						sender: ws.data.uuid,
+						...message,
+						network: compareNetworks(ws.data.address, recipient.data.address),
 					}),
 				);
 				return;
