@@ -63,6 +63,8 @@
 	"no_connection_to_monitor": "つながりません。見守る側の端末に、対処方法が表示されています。",
 	"camera_not_ready": "もう一台の端末は、まだ準備中だよ！",
 	"camera_not_ready_hint": "赤ちゃんのそばの端末を確認してください。カメラとマイクの選択や許可を待っているかもしれません。",
+	"camera_gone": "接続が切れちゃった！",
+	"camera_gone_hint": "赤ちゃんのそばの端末を確認してください。電源とWi-Fiは入っていますか？Yuzukamは開いていますか？つながるまで、ためしつづけます。",
 	"unknown_device": "赤ちゃん",
 	"done": "完了",
 	"back": "もどる",

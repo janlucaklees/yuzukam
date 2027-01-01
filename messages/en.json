@@ -63,6 +63,8 @@
 	"no_connection_to_monitor": "No connection. The monitor says what can help.",
 	"camera_not_ready": "The other device isn’t ready yet!",
 	"camera_not_ready_hint": "Please look at the device with the baby. It may be waiting for you to choose or allow camera and microphone.",
+	"camera_gone": "The connection is gone!",
+	"camera_gone_hint": "Please look at the device with the baby. Is it on, in the Wi-Fi, and is Yuzukam open there? I keep trying.",
 	"unknown_device": "your little one",
 	"done": "Done",
 	"back": "Back",

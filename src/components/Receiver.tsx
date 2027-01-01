@@ -14,7 +14,6 @@ import { DetailsContext, PeersContext, SocketContext } from '../contexts';
 import { m } from '$paraglide/messages';
 
 import type { Peer } from '$types/Peer';
-import type { NetworkComparison } from '$types/transport';
 
 import createListener from '$lib/createListener';
 import createPatience from '$lib/createPatience';
@@ -28,7 +27,9 @@ import VolumeMute from '$components/icons/VolumeMute';
 import BatteryIndicator from '$components/BatteryIndicator';
 import ToggleButtonIcon from '$components/ToggleButtonIcon';
 import ConnectionStateIndicator from '$components/ConnectionStateIndicator';
-import NoConnectionNotice from '$components/NoConnectionNotice';
+import NoConnectionNotice, {
+	type Obstacle,
+} from '$components/NoConnectionNotice';
 import Screen from './Screen';
 
 interface Props {
@@ -46,7 +47,7 @@ export default function Receiver(props: Props): JSX.Element {
 	const [connectionState, setConnectionState] =
 		createSignal<RTCPeerConnectionState>();
 	const patience = createPatience(connectionState);
-	const [network, setNetwork] = createSignal<NetworkComparison>();
+	const [obstacle, setObstacle] = createSignal<Obstacle>('not-ready');
 	const [remoteStream, setRemoteStream] = createSignal<MediaStream>();
 	const [isSoundOn, setIsSoundOn] = createSignal(isAudible(uuid));
 	const [isSoundBlocked, setIsSoundBlocked] = createSignal(false);
@@ -61,7 +62,7 @@ export default function Receiver(props: Props): JSX.Element {
 	const channel = socket.createChannel(uuid);
 	onCleanup(() => channel.close());
 	channel.onMessage('description', ({ network }) =>
-		setNetwork(network ?? 'unknown'),
+		setObstacle(network ?? 'unknown'),
 	);
 	const connection = new PeerConnectionHandler(channel, untrack(ownDetails));
 	onCleanup(() => connection.close());
@@ -70,9 +71,9 @@ export default function Receiver(props: Props): JSX.Element {
 	connection.on('details', (details) => peers.update(uuid, { details }));
 	connection.on('connectionstatechange', (newState) => {
 		setConnectionState(newState);
-		// What was said for this connection does not count for the next one.
+		// Should it get lost, the camera starts a new one. Until then, the camera itself is missing.
 		if (newState === 'connected') {
-			setNetwork(undefined);
+			setObstacle('gone');
 		}
 	});
 	connection.setToReceive();
@@ -168,7 +169,7 @@ export default function Receiver(props: Props): JSX.Element {
 					when={patience() !== 'over' && isSoundBlocked()}
 					fallback={
 						<Show when={patience() === 'over'}>
-							<NoConnectionNotice network={network()} />
+							<NoConnectionNotice obstacle={obstacle()} />
 						</Show>
 					}
 				>

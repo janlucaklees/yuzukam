@@ -95,6 +95,17 @@ export class Line {
 		await server.close({ code: 3000 });
 	}
 
+	/**
+	 * Nothing of the device gets through any more, and nobody is told, as when its battery is empty. To the
+	 * server it still seems to be there.
+	 */
+	vanish(): void {
+		this.isDown = true;
+		const { page } = this.ends.at(-1)!;
+		page.onMessage(() => undefined);
+		page.onClose(() => undefined);
+	}
+
 	repair(): void {
 		this.isDown = false;
 	}

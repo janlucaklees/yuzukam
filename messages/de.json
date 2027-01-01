@@ -63,6 +63,8 @@
 	"no_connection_to_monitor": "Keine Verbindung. Auf dem Monitor steht, was helfen kann.",
 	"camera_not_ready": "Das andere Gerät ist noch nicht so weit!",
 	"camera_not_ready_hint": "Schau bitte beim Gerät beim Baby nach. Vielleicht wartet es darauf, dass du Kamera und Mikrofon auswählst oder erlaubst.",
+	"camera_gone": "Die Verbindung ist weg!",
+	"camera_gone_hint": "Schau bitte beim Gerät beim Baby nach. Ist es an, im WLAN und Yuzukam dort offen? Ich versuche es weiter.",
 	"unknown_device": "deinen kleinen Schatz",
 	"done": "Fertig",
 	"back": "Zurück",

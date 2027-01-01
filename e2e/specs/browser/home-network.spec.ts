@@ -8,7 +8,7 @@ import {
 	test,
 } from '../../support/devices';
 import { expectMovingPicture } from '../../support/media';
-import { breakVideoConnections } from '../../support/outages';
+import { breakVideoConnections, Line } from '../../support/outages';
 import { Client } from '../../support/server';
 
 const PUBLIC_ADDRESSES = [
@@ -231,6 +231,9 @@ test.describe('Home network', () => {
 		const pass = async (time: string): Promise<void> => {
 			await camera.page.clock.fastForward(time);
 			await monitor.page.clock.fastForward(time);
+			// With the time, the next question for a sign of life comes. The server has to answer in between,
+			// or the app takes it for lost.
+			await monitor.page.waitForTimeout(250);
 		};
 
 		await expect(info).toHaveText('Connecting ...');
@@ -344,5 +347,30 @@ test.describe('Home network', () => {
 		await confirmDeviceSelection(camera.page);
 		await expectMovingPicture(screen);
 		await expect(notice).toHaveCount(0);
+	});
+
+	test('H-7 a camera that vanishes is no matter of the network', async ({
+		devices,
+	}) => {
+		const line = new Line();
+		const camera = await devices.openCamera('Nursery', {
+			prepare: async (context) => {
+				await line.lay(context);
+				await recordCaptures(context);
+			},
+		});
+		const monitor = await devices.openMonitor('Kitchen', {
+			prepare: (context) => context.clock.install(),
+		});
+		const screen = screenOf(monitor, camera);
+		await expectMovingPicture(screen);
+
+		line.vanish();
+		await breakVideoConnections(camera.page);
+		await expect(screen.getByTestId('connection-connected')).toHaveCount(0);
+		await monitor.page.clock.fastForward('00:15');
+		const notice = screen.getByTestId('no-connection');
+		await expect(notice).toContainText('The connection is gone!');
+		await expect(notice).toContainText('look at the device with the baby');
 	});
 });
